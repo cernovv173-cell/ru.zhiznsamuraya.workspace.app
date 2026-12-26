@@ -97,7 +97,8 @@ export const ProjectChangeRequests = ({
       description="Запишите дополнительную работу, цену и сдвиг срока до того, как брать её в работу."
       summary={
         <>
-          <AnimatedNumber value={openRequests} /> требуют решения или выполнения
+          Требуют решения или выполнения:{" "}
+          <AnimatedNumber value={openRequests} />
         </>
       }
       records={changeRequests}

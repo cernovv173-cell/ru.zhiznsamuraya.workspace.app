@@ -44,6 +44,7 @@ import {
   type NewProject,
   type WorkspaceProject,
 } from "@/features/workspace/workspace.api"
+import { pluralizeRu } from "@/lib/russianPlural"
 
 const statusLabels: Record<WorkspaceProject["status"], string> = {
   ACCEPTED: "В работе",
@@ -196,8 +197,18 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
               <option value="">Без шаблона · стандартный чек-лист</option>
               {(templatesQuery.data?.templates ?? []).map((template) => (
                 <option key={template.id} value={template.id}>
-                  {template.title} · {template.taskTitles.length} задач,{" "}
-                  {template.checkTitles.length} проверок
+                  {template.title} · {template.taskTitles.length}{" "}
+                  {pluralizeRu(template.taskTitles.length, [
+                    "задача",
+                    "задачи",
+                    "задач",
+                  ])}
+                  , {template.checkTitles.length}{" "}
+                  {pluralizeRu(template.checkTitles.length, [
+                    "проверка",
+                    "проверки",
+                    "проверок",
+                  ])}
                 </option>
               ))}
             </select>
@@ -364,8 +375,17 @@ const ProjectCard = ({ project }: { project: WorkspaceProject }) => {
         <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-4 text-xs text-muted-foreground">
           <span>
             <AnimatedNumber value={project.payments.length} />{" "}
-            {project.payments.length === 1 ? "оплата" : "оплат"} ·{" "}
-            <AnimatedNumber value={project.expenses.length} /> расходов
+            {pluralizeRu(project.payments.length, [
+              "оплата",
+              "оплаты",
+              "оплат",
+            ])}{" "}
+            · <AnimatedNumber value={project.expenses.length} />{" "}
+            {pluralizeRu(project.expenses.length, [
+              "расход",
+              "расхода",
+              "расходов",
+            ])}
           </span>
           <div className="flex flex-wrap items-center gap-4">
             <Link
@@ -443,7 +463,7 @@ const ProjectsPage = () => {
         <div>
           <p className="text-sm font-semibold">
             <AnimatedNumber value={projects.length} />{" "}
-            {projects.length === 1 ? "проект" : "проектов"}
+            {pluralizeRu(projects.length, ["проект", "проекта", "проектов"])}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             Все заказы и их состояние

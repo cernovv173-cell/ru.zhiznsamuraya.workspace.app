@@ -43,6 +43,7 @@ import {
   type WorkspaceProjectCheck,
   type WorkspaceProjectFile,
 } from "@/features/workspace/workspace.api"
+import { pluralizeRu } from "@/lib/russianPlural"
 
 export const ProjectWebsiteChecklist = ({
   projectId,
@@ -131,7 +132,8 @@ export const ProjectWebsiteChecklist = ({
             </span>
             <span className="text-xs font-normal text-muted-foreground">
               Выполнено <AnimatedNumber value={completedCount} /> из{" "}
-              <AnimatedNumber value={checks.length} /> пунктов ·{" "}
+              <AnimatedNumber value={checks.length} />{" "}
+              {pluralizeRu(checks.length, ["пункт", "пункта", "пунктов"])} ·{" "}
               <AnimatedNumber value={progress} suffix="%" />
             </span>
           </span>

@@ -36,6 +36,7 @@ import {
   getWorkspace,
 } from "@/features/workspace/workspace.api"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
+import { pluralizeRu } from "@/lib/russianPlural"
 
 const ProjectDetailsPage = () => {
   const { projectId } = Route.useParams()
@@ -114,8 +115,12 @@ const ProjectDetailsPage = () => {
           value={<AnimatedMoney amount={paid} />}
           detail={
             <>
-              <AnimatedNumber value={project.payments.length} /> записей об
-              оплате
+              <AnimatedNumber value={project.payments.length} />{" "}
+              {pluralizeRu(project.payments.length, [
+                "запись об оплате",
+                "записи об оплате",
+                "записей об оплате",
+              ])}
             </>
           }
           icon={CircleDollarSign}

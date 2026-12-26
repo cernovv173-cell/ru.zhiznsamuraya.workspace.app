@@ -116,8 +116,8 @@ export const ProjectRenewals = ({
       description="Сохраните даты продления домена, хостинга и SSL — они появятся в напоминаниях на главной."
       summary={
         <>
-          <AnimatedNumber value={upcoming.length} /> в ближайшие 30 дней ·{" "}
-          <AnimatedNumber value={overdue.length} /> просрочено
+          Ближайшие 30 дней: <AnimatedNumber value={upcoming.length} /> ·{" "}
+          Просрочено: <AnimatedNumber value={overdue.length} />
         </>
       }
       records={renewals}

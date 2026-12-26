@@ -35,6 +35,7 @@ import {
   type WorkspaceClient,
   type WorkspaceProject,
 } from "@/features/workspace/workspace.api"
+import { pluralizeRu } from "@/lib/russianPlural"
 
 const statusLabels: Record<ClientStatus, string> = {
   LEAD: "Новый",
@@ -184,7 +185,12 @@ const ClientCard = ({
         <div className="client-card-footer">
           <span>
             <BriefcaseBusiness size={14} aria-hidden="true" />
-            <AnimatedNumber value={clientProjects.length} /> проектов
+            <AnimatedNumber value={clientProjects.length} />{" "}
+            {pluralizeRu(clientProjects.length, [
+              "проект",
+              "проекта",
+              "проектов",
+            ])}
           </span>
           <span
             className={
@@ -290,7 +296,7 @@ const ClientsPage = () => {
             {visibleClients.length === clients.length ? (
               <>
                 <AnimatedNumber value={clients.length} />{" "}
-                {clients.length === 1 ? "клиент" : "клиентов"}
+                {pluralizeRu(clients.length, ["клиент", "клиента", "клиентов"])}
               </>
             ) : (
               <>

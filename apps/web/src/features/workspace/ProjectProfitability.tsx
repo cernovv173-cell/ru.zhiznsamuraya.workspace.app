@@ -7,6 +7,7 @@ import {
   AnimatedNumber,
 } from "@/features/workspace/AnimatedNumber"
 import { type WorkspaceProject } from "@/features/workspace/workspace.api"
+import { pluralizeRu } from "@/lib/russianPlural"
 
 export const ProjectProfitability = ({
   project,
@@ -32,7 +33,12 @@ export const ProjectProfitability = ({
       value: <AnimatedMoney amount={income} />,
       detail: (
         <>
-          <AnimatedNumber value={project.payments.length} /> записей об оплате
+          <AnimatedNumber value={project.payments.length} />{" "}
+          {pluralizeRu(project.payments.length, [
+            "запись об оплате",
+            "записи об оплате",
+            "записей об оплате",
+          ])}
         </>
       ),
       icon: Coins,
@@ -43,7 +49,12 @@ export const ProjectProfitability = ({
       value: <AnimatedMoney amount={expenses} />,
       detail: (
         <>
-          <AnimatedNumber value={project.expenses.length} /> учтённых затрат
+          <AnimatedNumber value={project.expenses.length} />{" "}
+          {pluralizeRu(project.expenses.length, [
+            "учтённая затрата",
+            "учтённые затраты",
+            "учтённых затрат",
+          ])}
         </>
       ),
       icon: Banknote,
@@ -68,7 +79,15 @@ export const ProjectProfitability = ({
                 .length
             }
           />{" "}
-          записей с учётом времени
+          {pluralizeRu(
+            project.workLogs.filter((entry) => entry.durationMinutes > 0)
+              .length,
+            [
+              "запись с учётом времени",
+              "записи с учётом времени",
+              "записей с учётом времени",
+            ]
+          )}
         </>
       ),
       icon: Clock3,

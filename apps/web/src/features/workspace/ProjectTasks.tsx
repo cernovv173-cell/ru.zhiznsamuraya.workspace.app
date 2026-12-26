@@ -21,6 +21,7 @@ import {
   ProjectResourceSection,
   ResourceFormActions,
 } from "@/features/workspace/ProjectResourceSection"
+import { pluralizeRu } from "@/lib/russianPlural"
 
 const statusLabels: Record<WorkspaceProjectTaskStatus, string> = {
   TODO: "К выполнению",
@@ -84,7 +85,12 @@ export const ProjectTasks = ({
       description="Разбейте следующий шаг на конкретные дела и сроки."
       summary={
         <>
-          <AnimatedNumber value={active.length} /> активных задач
+          <AnimatedNumber value={active.length} />{" "}
+          {pluralizeRu(active.length, [
+            "активная задача",
+            "активные задачи",
+            "активных задач",
+          ])}
         </>
       }
       records={tasks}

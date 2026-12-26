@@ -60,7 +60,7 @@ export const ProjectMaterials = ({
       description="Список логотипов, текстов, фотографий и других вводных."
       summary={
         <>
-          <AnimatedNumber value={waiting.length} /> ожидаем от клиента
+          Ожидаем от клиента: <AnimatedNumber value={waiting.length} />
         </>
       }
       records={materials}

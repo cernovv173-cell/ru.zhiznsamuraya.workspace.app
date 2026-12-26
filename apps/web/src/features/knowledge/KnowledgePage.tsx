@@ -26,21 +26,7 @@ import {
   knowledgeCategories,
   type KnowledgeCategory,
 } from "@/features/knowledge/knowledgeContent"
-
-const pluralizeArticles = (count: number) => {
-  const lastTwoDigits = count % 100
-  const lastDigit = count % 10
-  const word =
-    lastTwoDigits >= 11 && lastTwoDigits <= 14
-      ? "материалов"
-      : lastDigit === 1
-        ? "материал"
-        : lastDigit >= 2 && lastDigit <= 4
-          ? "материала"
-          : "материалов"
-
-  return word
-}
+import { pluralizeRu } from "@/lib/russianPlural"
 
 export const KnowledgePage = () => {
   const [search, setSearch] = useState("")
@@ -142,7 +128,11 @@ export const KnowledgePage = () => {
 
         <p className="text-sm text-muted-foreground" aria-live="polite">
           <AnimatedNumber value={articles.length} />{" "}
-          {pluralizeArticles(articles.length)}
+          {pluralizeRu(articles.length, [
+            "материал",
+            "материала",
+            "материалов",
+          ])}
           {normalizedSearch
             ? ` по запросу «${search.trim()}»`
             : " в справочнике"}

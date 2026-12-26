@@ -65,7 +65,7 @@ export const ProjectApprovals = ({
       description="Фиксируйте, что отправили на проверку и какое решение получил клиент."
       summary={
         <>
-          <AnimatedNumber value={waiting.length} /> ожидают ответа
+          Ждут ответа: <AnimatedNumber value={waiting.length} />
         </>
       }
       records={approvals}
