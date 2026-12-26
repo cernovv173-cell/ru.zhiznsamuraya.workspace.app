@@ -141,6 +141,34 @@ const expenseBodySchema = z.object({
 });
 
 const projectParamsSchema = z.object({ projectId: z.uuid() });
+const projectContactParamsSchema = z.object({
+  projectId: z.uuid(),
+  contactId: z.uuid(),
+});
+const projectContactBodySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  phone: z.string().trim().min(3).max(32),
+  question: z.string().trim().max(2000).default(""),
+});
+const projectContactUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    phone: z.string().trim().min(3).max(32).optional(),
+    question: z.string().trim().max(2000).optional(),
+  })
+  .refine(
+    (input) => Object.keys(input).length > 0,
+    "Укажите хотя бы одно поле для изменения.",
+  );
+const projectContactSelect = {
+  id: true,
+  projectId: true,
+  name: true,
+  phone: true,
+  question: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 const getDatabase = (database?: DatabaseClient) => {
   if (!database) {
@@ -198,6 +226,7 @@ export const createWorkspaceRouter = ({
           client: { select: { name: true } },
           payments: { orderBy: { paidAt: "desc" } },
           expenses: { orderBy: { spentAt: "desc" } },
+          contacts: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
         },
         orderBy: [{ updatedAt: "desc" }, { title: "asc" }],
       }),
@@ -438,6 +467,7 @@ export const createWorkspaceRouter = ({
           clientName: relatedClient.name,
           payments: [],
           expenses: [],
+          contacts: [],
         },
       });
     },
@@ -494,6 +524,109 @@ export const createWorkspaceRouter = ({
         }
         next(error);
       }
+    },
+  );
+
+  router.post(
+    "/projects/:projectId/contacts",
+    validateRequest({
+      params: projectParamsSchema,
+      body: projectContactBodySchema,
+    }),
+    async (_request, response, next) => {
+      const { projectId } = response.locals.input.params as z.infer<
+        typeof projectParamsSchema
+      >;
+      const input = response.locals.input.body as z.infer<
+        typeof projectContactBodySchema
+      >;
+      if (normalizePhoneKey(input.phone).replace(/\D/gu, "").length < 4) {
+        next(
+          new HttpError(
+            400,
+            "INVALID_PHONE",
+            "Укажите рабочий номер телефона.",
+          ),
+        );
+        return;
+      }
+      const client = getDatabase(database);
+      const project = await client.workspaceProject.findUnique({
+        where: { id: projectId },
+        select: { id: true },
+      });
+      if (!project) {
+        next(new HttpError(404, "PROJECT_NOT_FOUND", "Проект не найден."));
+        return;
+      }
+      const contact = await client.workspaceProjectContact.create({
+        data: { projectId, ...input },
+        select: projectContactSelect,
+      });
+      response.status(201).json({ contact });
+    },
+  );
+
+  router.patch(
+    "/projects/:projectId/contacts/:contactId",
+    validateRequest({
+      params: projectContactParamsSchema,
+      body: projectContactUpdateSchema,
+    }),
+    async (_request, response, next) => {
+      const { projectId, contactId } = response.locals.input.params as z.infer<
+        typeof projectContactParamsSchema
+      >;
+      const input = response.locals.input.body as z.infer<
+        typeof projectContactUpdateSchema
+      >;
+      if (
+        input.phone !== undefined &&
+        normalizePhoneKey(input.phone).replace(/\D/gu, "").length < 4
+      ) {
+        next(
+          new HttpError(
+            400,
+            "INVALID_PHONE",
+            "Укажите рабочий номер телефона.",
+          ),
+        );
+        return;
+      }
+      const client = getDatabase(database);
+      const existing = await client.workspaceProjectContact.findFirst({
+        where: { id: contactId, projectId },
+        select: { id: true },
+      });
+      if (!existing) {
+        next(new HttpError(404, "CONTACT_NOT_FOUND", "Контакт не найден."));
+        return;
+      }
+      const contact = await client.workspaceProjectContact.update({
+        where: { id: contactId },
+        data: input,
+        select: projectContactSelect,
+      });
+      response.json({ contact });
+    },
+  );
+
+  router.delete(
+    "/projects/:projectId/contacts/:contactId",
+    validateRequest({ params: projectContactParamsSchema }),
+    async (_request, response) => {
+      const { projectId, contactId } = response.locals.input.params as z.infer<
+        typeof projectContactParamsSchema
+      >;
+      const result = await getDatabase(
+        database,
+      ).workspaceProjectContact.deleteMany({
+        where: { id: contactId, projectId },
+      });
+      if (result.count === 0) {
+        throw new HttpError(404, "CONTACT_NOT_FOUND", "Контакт не найден.");
+      }
+      response.status(204).end();
     },
   );
 

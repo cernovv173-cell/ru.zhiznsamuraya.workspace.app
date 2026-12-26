@@ -52,6 +52,21 @@ export type WorkspaceExpense = {
   spentAt: string
 }
 
+export type WorkspaceProjectContact = {
+  id: string
+  projectId: string
+  name: string
+  phone: string
+  question: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type ProjectContactInput = Pick<
+  WorkspaceProjectContact,
+  "name" | "phone" | "question"
+>
+
 export type WorkspaceProject = {
   id: string
   clientId: string
@@ -67,6 +82,7 @@ export type WorkspaceProject = {
   notes: string
   payments: WorkspacePayment[]
   expenses: WorkspaceExpense[]
+  contacts: WorkspaceProjectContact[]
 }
 
 export type WorkspaceData = {
@@ -180,6 +196,35 @@ export const updateProject = (
       body: input,
     }
   )
+
+export const createProjectContact = (
+  projectId: string,
+  input: ProjectContactInput
+) =>
+  fetchJson<{ contact: WorkspaceProjectContact }>(
+    `/api/workspace/projects/${projectId}/contacts`,
+    { method: "POST", body: input }
+  )
+
+export const updateProjectContact = (
+  projectId: string,
+  contactId: string,
+  input: ProjectContactInput
+) =>
+  fetchJson<{ contact: WorkspaceProjectContact }>(
+    `/api/workspace/projects/${projectId}/contacts/${contactId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deleteProjectContact = async (
+  projectId: string,
+  contactId: string
+) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/contacts/${contactId}`,
+    { method: "DELETE" }
+  )
+}
 
 export const createPayment = (projectId: string, input: NewPayment) =>
   fetchJson<{ payment: WorkspacePayment }>(

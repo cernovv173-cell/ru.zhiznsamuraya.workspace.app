@@ -19,6 +19,7 @@ import {
   ErrorState,
   LoadingState,
 } from "@/features/workspace/WorkspaceUI"
+import { ProjectContacts } from "@/features/workspace/ProjectContacts"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
   createProject,
@@ -312,6 +313,7 @@ const ProjectCard = ({ project }: { project: WorkspaceProject }) => {
           </div>
         </div>
         {project.notes && <p className="project-note">{project.notes}</p>}
+        <ProjectContacts projectId={project.id} contacts={project.contacts} />
         <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-4 text-xs text-muted-foreground">
           <span>
             {project.payments.length}{" "}
