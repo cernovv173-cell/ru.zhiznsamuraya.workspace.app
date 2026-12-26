@@ -15,8 +15,9 @@ const config = readConfig({
   ADMIN_PASSWORD_HASH: "a".repeat(128),
   SESSION_SECRET: "s".repeat(64),
   NODE_ENV: "production",
-  WEB_ORIGINS:
-    "https://xn--80aaqee0af0agw9gwb.xn--p1ai,https://f7c2e18a-e7c6-4c7f-a82d-fb2469f58f18.projects.8evo.ru",
+  AMAZI_PUBLIC_URL:
+    "https://f7c2e18a-e7c6-4c7f-a82d-fb2469f58f18.projects.8evo.ru",
+  WEB_ORIGINS: "https://xn--80aaqee0af0agw9gwb.xn--p1ai",
 });
 
 test("production serves SPA routes and assets without exposing API data", async () => {

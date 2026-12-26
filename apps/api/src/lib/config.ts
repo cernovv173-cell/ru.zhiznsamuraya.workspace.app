@@ -25,6 +25,14 @@ const environmentSchema = z.object({
   ADMIN_PASSWORD_SALT: z.string().regex(/^[\da-f]{32}$/iu),
   ADMIN_PASSWORD_HASH: z.string().regex(/^[\da-f]{128}$/iu),
   SESSION_SECRET: z.string().min(64),
+  AMAZI_PUBLIC_URL: z
+    .string()
+    .url()
+    .refine((value) => {
+      const protocol = new URL(value).protocol;
+      return protocol === "http:" || protocol === "https:";
+    }, "AMAZI_PUBLIC_URL must use the http or https protocol.")
+    .optional(),
   WEB_ORIGINS: z
     .string()
     .default("http://127.0.0.1:5173,http://localhost:5173")
@@ -77,6 +85,11 @@ export const readConfig = (
       sessionSecret: parsed.SESSION_SECRET,
       secureCookies: parsed.NODE_ENV === "production",
     },
-    allowedOrigins: parsed.WEB_ORIGINS,
+    allowedOrigins: [
+      ...parsed.WEB_ORIGINS,
+      ...(parsed.AMAZI_PUBLIC_URL
+        ? [new URL(parsed.AMAZI_PUBLIC_URL).origin]
+        : []),
+    ],
   };
 };
