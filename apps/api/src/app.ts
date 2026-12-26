@@ -1,0 +1,78 @@
+import express, { type Express } from "express";
+import helmet from "helmet";
+import type { Logger } from "pino";
+import { pinoHttp } from "pino-http";
+
+import type { AppConfig } from "./lib/config.js";
+import type { Database } from "./lib/database/database.js";
+import { errorHandler } from "./lib/http/error-handler.js";
+import { HttpError } from "./lib/http/http-error.js";
+import { notFoundHandler } from "./lib/http/not-found-handler.js";
+import { createApiRouter } from "./routes.js";
+
+type CreateAppOptions = {
+  readonly config: AppConfig;
+  readonly database?: Database;
+  readonly logger: Logger;
+};
+
+export const createApp = ({
+  config,
+  database,
+  logger,
+}: CreateAppOptions): Express => {
+  const app = express();
+  const allowedOrigins = new Set(config.allowedOrigins);
+
+  app.disable("x-powered-by");
+  app.use(helmet());
+  app.use(
+    pinoHttp({
+      autoLogging: {
+        ignore: (request) =>
+          request.method === "GET" && request.url === "/health",
+      },
+      logger,
+    }),
+  );
+  app.use((request, response, next) => {
+    const origin = request.header("origin");
+    if (origin && !allowedOrigins.has(origin)) {
+      next(
+        new HttpError(
+          403,
+          "ORIGIN_NOT_ALLOWED",
+          "Этот источник не может обращаться к рабочей зоне.",
+        ),
+      );
+      return;
+    }
+    if (origin) {
+      response.setHeader("Access-Control-Allow-Origin", origin);
+      response.setHeader("Access-Control-Allow-Credentials", "true");
+      response.setHeader("Vary", "Origin");
+    }
+    if (request.method === "OPTIONS") {
+      response.setHeader(
+        "Access-Control-Allow-Methods",
+        "GET, POST, PATCH, OPTIONS",
+      );
+      response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      response.status(204).end();
+      return;
+    }
+    next();
+  });
+  app.use(express.json({ limit: "1mb" }));
+
+  app.get("/health", (_request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    response.json({ status: "ok" });
+  });
+  app.use("/api", createApiRouter({ database, config }));
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+};

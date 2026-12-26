@@ -1,0 +1,82 @@
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
+import { z } from "zod";
+
+import { optionalEnvironmentValue } from "./optional-environment.js";
+
+const ENV_PATH = ".env";
+
+if (existsSync(ENV_PATH)) loadEnvFile(ENV_PATH);
+
+const databaseUrlSchema = z
+  .string()
+  .url()
+  .refine((value) => {
+    const protocol = new URL(value).protocol;
+    return protocol === "postgres:" || protocol === "postgresql:";
+  }, "DATABASE_URL must use the postgres or postgresql protocol.");
+
+const environmentSchema = z.object({
+  ADMIN_USERNAME: z
+    .string()
+    .min(3)
+    .max(64)
+    .regex(/^[A-Za-z0-9._@-]+$/u),
+  ADMIN_PASSWORD_SALT: z.string().regex(/^[\da-f]{32}$/iu),
+  ADMIN_PASSWORD_HASH: z.string().regex(/^[\da-f]{128}$/iu),
+  SESSION_SECRET: z.string().min(64),
+  WEB_ORIGINS: z
+    .string()
+    .default("http://127.0.0.1:5173,http://localhost:5173")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    )
+    .refine((origins) =>
+      origins.every((origin) => z.string().url().safeParse(origin).success),
+    ),
+  DATABASE_URL: optionalEnvironmentValue(databaseUrlSchema),
+  NODE_ENV: z
+    .enum(["development", "production", "test"])
+    .default("development"),
+  PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+});
+
+export type AppConfig = {
+  readonly databaseUrl: string | undefined;
+  readonly nodeEnv: z.infer<typeof environmentSchema>["NODE_ENV"];
+  readonly port: number;
+  readonly auth: {
+    readonly username: string;
+    readonly passwordSalt: string;
+    readonly passwordHash: string;
+    readonly sessionSecret: string;
+    readonly secureCookies: boolean;
+  };
+  readonly allowedOrigins: readonly string[];
+};
+
+export const requireDatabaseUrl = (
+  environment: NodeJS.ProcessEnv = process.env,
+): string => databaseUrlSchema.parse(environment.DATABASE_URL);
+
+export const readConfig = (
+  environment: NodeJS.ProcessEnv = process.env,
+): AppConfig => {
+  const parsed = environmentSchema.parse(environment);
+  return {
+    databaseUrl: parsed.DATABASE_URL,
+    nodeEnv: parsed.NODE_ENV,
+    port: parsed.PORT,
+    auth: {
+      username: parsed.ADMIN_USERNAME,
+      passwordSalt: parsed.ADMIN_PASSWORD_SALT,
+      passwordHash: parsed.ADMIN_PASSWORD_HASH,
+      sessionSecret: parsed.SESSION_SECRET,
+      secureCookies: parsed.NODE_ENV === "production",
+    },
+    allowedOrigins: parsed.WEB_ORIGINS,
+  };
+};

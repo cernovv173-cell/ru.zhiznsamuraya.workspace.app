@@ -1,0 +1,11 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store

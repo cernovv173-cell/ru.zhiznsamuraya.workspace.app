@@ -1,0 +1,5 @@
+{
+  "quoteStyle": "double",
+  "semicolons": false,
+  "routeFileIgnorePattern": "\\.(test|spec)\\.[tj]sx?$"
+}

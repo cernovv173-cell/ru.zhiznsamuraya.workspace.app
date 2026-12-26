@@ -1,0 +1,207 @@
+import { fetchJson } from "@/lib/fetchJson"
+
+export type WorkspaceClient = {
+  id: string
+  name: string
+  phone: string
+  website: string
+  address: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type WorkspacePayment = {
+  id: string
+  projectId: string
+  amountKopecks: string
+  kind: "ADVANCE" | "PARTIAL" | "FINAL"
+  paidAt: string
+  note: string
+}
+
+export type WorkspaceExpense = {
+  id: string
+  projectId: string
+  amountKopecks: string
+  title: string
+  spentAt: string
+}
+
+export type WorkspaceProject = {
+  id: string
+  clientId: string
+  clientName: string
+  title: string
+  totalKopecks: string
+  status: "ACCEPTED" | "REVISION" | "COMPLETED"
+  createdAt: string
+  updatedAt: string
+  deadlineAt: string | null
+  nextAction: string
+  nextActionAt: string | null
+  notes: string
+  payments: WorkspacePayment[]
+  expenses: WorkspaceExpense[]
+}
+
+export type WorkspaceData = {
+  clients: WorkspaceClient[]
+  projects: WorkspaceProject[]
+}
+
+export type NewClient = Pick<
+  WorkspaceClient,
+  "name" | "phone" | "website" | "address"
+>
+
+export type NewProject = {
+  clientId: string
+  title: string
+  totalKopecks: string
+  deadlineAt: string | null
+  nextAction: string
+  nextActionAt: string | null
+  notes: string
+}
+
+export type NewPayment = {
+  amountKopecks: string
+  kind: WorkspacePayment["kind"]
+  paidAt: string
+  note: string
+}
+
+export type NewExpense = {
+  amountKopecks: string
+  title: string
+  spentAt: string
+}
+
+const requireData = <T>(value: T | null): T => {
+  if (value === null) throw new Error("Сервер вернул пустой ответ.")
+  return value
+}
+
+export const getWorkspace = async () =>
+  requireData(await fetchJson<WorkspaceData>("/api/workspace"))
+
+export const createClient = (input: NewClient) =>
+  fetchJson<{ client: WorkspaceClient }>("/api/workspace/clients", {
+    method: "POST",
+    body: input,
+  })
+
+export const createProject = (input: NewProject) =>
+  fetchJson<{ project: WorkspaceProject }>("/api/workspace/projects", {
+    method: "POST",
+    body: input,
+  })
+
+export const updateProject = (
+  projectId: string,
+  input: Partial<
+    Pick<
+      WorkspaceProject,
+      "status" | "nextAction" | "nextActionAt" | "deadlineAt"
+    >
+  >
+) =>
+  fetchJson<{ project: Partial<WorkspaceProject> }>(
+    `/api/workspace/projects/${projectId}`,
+    {
+      method: "PATCH",
+      body: input,
+    }
+  )
+
+export const createPayment = (projectId: string, input: NewPayment) =>
+  fetchJson<{ payment: WorkspacePayment }>(
+    `/api/workspace/projects/${projectId}/payments`,
+    {
+      method: "POST",
+      body: input,
+    }
+  )
+
+export const createExpense = (projectId: string, input: NewExpense) =>
+  fetchJson<{ expense: WorkspaceExpense }>(
+    `/api/workspace/projects/${projectId}/expenses`,
+    {
+      method: "POST",
+      body: input,
+    }
+  )
+
+export const rublesToKopecks = (value: string) => {
+  const normalized = value.trim().replace(",", ".")
+  if (!/^\d+(?:\.\d{1,2})?$/u.test(normalized)) return null
+  const [rubles = "0", kopecks = ""] = normalized.split(".")
+  const amount = BigInt(rubles) * 100n + BigInt(kopecks.padEnd(2, "0"))
+  return amount > 0n && amount.toString().length <= 16
+    ? amount.toString()
+    : null
+}
+
+export const formatMoney = (kopecks: string | bigint) =>
+  new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(kopecks) / 100)
+
+export const formatDate = (value: string | null | undefined) => {
+  if (!value) return "Без срока"
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return "Без срока"
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date)
+}
+
+export const formatDateTime = (value: string | null | undefined) => {
+  if (!value) return "Не назначено"
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return "Не назначено"
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date)
+}
+
+export const toDateInputValue = (value: string | null | undefined) => {
+  if (!value) return ""
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 10)
+}
+
+export const toDateTimeLocalValue = (value: string | null | undefined) => {
+  if (!value) return ""
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16)
+}
+
+export const fromDateInputValue = (value: string) =>
+  value ? new Date(`${value}T12:00:00`).toISOString() : null
+
+export const fromDateTimeLocalValue = (value: string) =>
+  value ? new Date(value).toISOString() : null
+
+export const getProjectPaidKopecks = (project: WorkspaceProject) =>
+  project.payments.reduce(
+    (sum, payment) => sum + BigInt(payment.amountKopecks),
+    0n
+  )
+
+export const getProjectBalanceKopecks = (project: WorkspaceProject) =>
+  BigInt(project.totalKopecks) - getProjectPaidKopecks(project)

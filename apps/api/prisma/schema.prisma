@@ -1,0 +1,96 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProjectStatus {
+  ACCEPTED
+  REVISION
+  COMPLETED
+
+  @@map("project_status")
+}
+
+enum PaymentKind {
+  ADVANCE
+  PARTIAL
+  FINAL
+
+  @@map("payment_kind")
+}
+
+model AppSetting {
+  key       String   @id
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  value     Json
+
+  @@map("app_settings")
+}
+
+model WorkspaceClient {
+  id        String             @id @default(uuid()) @db.Uuid
+  name      String             @db.VarChar(120)
+  phone     String             @db.VarChar(32)
+  phoneKey  String             @unique @map("phone_key") @db.VarChar(32)
+  website   String             @default("") @db.VarChar(255)
+  address   String             @default("") @db.VarChar(500)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  projects  WorkspaceProject[]
+
+  @@index([updatedAt])
+  @@map("workspace_clients")
+}
+
+model WorkspaceProject {
+  id           String             @id @default(uuid()) @db.Uuid
+  clientId     String             @map("client_id") @db.Uuid
+  title        String             @db.VarChar(160)
+  totalKopecks BigInt             @map("total_kopecks")
+  status       ProjectStatus      @default(ACCEPTED)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deadlineAt   DateTime?          @map("deadline_at") @db.Timestamptz(3)
+  nextAction   String             @default("") @map("next_action") @db.VarChar(500)
+  nextActionAt DateTime?          @map("next_action_at") @db.Timestamptz(3)
+  notes        String             @default("") @db.VarChar(5000)
+  client       WorkspaceClient    @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  payments     WorkspacePayment[]
+  expenses     WorkspaceExpense[]
+
+  @@index([status, deadlineAt])
+  @@index([clientId, createdAt])
+  @@map("workspace_projects")
+}
+
+model WorkspacePayment {
+  id            String           @id @default(uuid()) @db.Uuid
+  projectId     String           @map("project_id") @db.Uuid
+  amountKopecks BigInt           @map("amount_kopecks")
+  kind          PaymentKind
+  paidAt        DateTime         @default(now()) @map("paid_at") @db.Timestamptz(3)
+  note          String           @default("") @db.VarChar(500)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  project       WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, paidAt])
+  @@map("workspace_payments")
+}
+
+model WorkspaceExpense {
+  id            String           @id @default(uuid()) @db.Uuid
+  projectId     String           @map("project_id") @db.Uuid
+  amountKopecks BigInt           @map("amount_kopecks")
+  title         String           @db.VarChar(160)
+  spentAt       DateTime         @default(now()) @map("spent_at") @db.Timestamptz(3)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  project       WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, spentAt])
+  @@map("workspace_expenses")
+}

@@ -1,0 +1,151 @@
+import { useQuery } from "@tanstack/react-query"
+import { Link, createFileRoute } from "@tanstack/react-router"
+import { ArrowRight, Banknote, BriefcaseBusiness, CalendarClock, Plus, UsersRound } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { EmptyState, ErrorState, LoadingState, MetricCard } from "@/features/workspace/WorkspaceUI"
+import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
+import { formatDate, formatMoney, getProjectBalanceKopecks, getWorkspace, type WorkspaceProject } from "@/features/workspace/workspace.api"
+
+const statusLabels: Record<WorkspaceProject["status"], string> = {
+  ACCEPTED: "В работе",
+  REVISION: "На доработке",
+  COMPLETED: "Завершён",
+}
+
+const DashboardPage = () => {
+  const query = useQuery({ queryKey: ["workspace"], queryFn: getWorkspace })
+
+  if (query.isPending) {
+    return (
+      <WorkspaceLayout title="Сегодня" description="Ваши дела, проекты и движение денег — в одном месте.">
+        <LoadingState />
+      </WorkspaceLayout>
+    )
+  }
+
+  if (query.isError || !query.data) {
+    return (
+      <WorkspaceLayout title="Сегодня" description="Ваши дела, проекты и движение денег — в одном месте.">
+        <ErrorState onRetry={() => void query.refetch()} />
+      </WorkspaceLayout>
+    )
+  }
+
+  const { clients, projects } = query.data
+  const activeProjects = projects.filter((project) => project.status !== "COMPLETED")
+  const outstanding = activeProjects.reduce((sum, project) => {
+    const balance = getProjectBalanceKopecks(project)
+    return sum + (balance > 0n ? balance : 0n)
+  }, 0n)
+  const monthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`
+  const isCurrentMonth = (value: string) => {
+    const date = new Date(value)
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}` === monthKey
+  }
+  const monthIncome = projects
+    .flatMap((project) => project.payments)
+    .filter((payment) => isCurrentMonth(payment.paidAt))
+    .reduce((sum, payment) => sum + BigInt(payment.amountKopecks), 0n)
+  const upcoming = [...activeProjects]
+    .sort((left, right) => {
+      const leftDate = left.nextActionAt ?? left.deadlineAt
+      const rightDate = right.nextActionAt ?? right.deadlineAt
+      return (leftDate ? Date.parse(leftDate) : Number.MAX_SAFE_INTEGER) - (rightDate ? Date.parse(rightDate) : Number.MAX_SAFE_INTEGER)
+    })
+    .slice(0, 5)
+  const recentPayments = projects
+    .flatMap((project) => project.payments.map((payment) => ({ ...payment, projectTitle: project.title, clientName: project.clientName })))
+    .sort((left, right) => Date.parse(right.paidAt) - Date.parse(left.paidAt))
+    .slice(0, 4)
+
+  return (
+    <WorkspaceLayout
+      title="Сегодня"
+      description="Ваши дела, проекты и движение денег — в одном месте."
+      action={
+        <Button asChild className="rounded-xl">
+          <Link to="/projects"><Plus data-icon="inline-start" size={16} />Новый проект</Link>
+        </Button>
+      }
+    >
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Сводка">
+        <MetricCard label="АКТИВНЫЕ ПРОЕКТЫ" value={String(activeProjects.length)} detail="В работе прямо сейчас" icon={BriefcaseBusiness} tone="red" />
+        <MetricCard label="КЛИЕНТЫ" value={String(clients.length)} detail="В вашей базе контактов" icon={UsersRound} tone="sand" />
+        <MetricCard label="ОЖИДАЕТ ОПЛАТЫ" value={formatMoney(outstanding)} detail="По незавершённым проектам" icon={Banknote} tone="green" />
+        <MetricCard label="ПОСТУПИЛО В ЭТОМ МЕСЯЦЕ" value={formatMoney(monthIncome)} detail="Фактические оплаты" icon={CalendarClock} tone="blue" />
+      </section>
+
+      <section className="dashboard-columns">
+        <Card className="workspace-panel">
+          <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
+            <div>
+              <p className="eyebrow">НА БЛИЖАЙШЕЕ ВРЕМЯ</p>
+              <CardTitle className="mt-1 text-lg">Следующие шаги</CardTitle>
+            </div>
+            <Button asChild variant="ghost" size="sm" className="rounded-lg">
+              <Link to="/projects">Все проекты<ArrowRight data-icon="inline-end" size={15} /></Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="p-0">
+            {upcoming.length === 0 ? (
+              <EmptyState
+                title="Пока нет активных проектов"
+                description="Добавьте клиента и первый проект — здесь появятся сроки и следующие шаги."
+                action={<Button asChild variant="outline" className="mt-4 rounded-xl"><Link to="/clients"><Plus data-icon="inline-start" size={16} />Добавить клиента</Link></Button>}
+              />
+            ) : (
+              <ul className="divide-y divide-border/70">
+                {upcoming.map((project) => (
+                  <li key={project.id} className="workspace-list-row">
+                    <span className="list-marker"><BriefcaseBusiness size={16} aria-hidden="true" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{project.title}</p>
+                      <p className="mt-1 truncate text-sm text-muted-foreground">{project.clientName} · {project.nextAction || "Следующий шаг не указан"}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <span className={`status-pill status-${project.status.toLowerCase()}`}>{statusLabels[project.status]}</span>
+                      <p className="mt-2 text-xs text-muted-foreground">{formatDate(project.nextActionAt ?? project.deadlineAt)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="workspace-panel">
+          <CardHeader className="border-b border-border/70 px-5 py-4">
+            <p className="eyebrow">ПОСЛЕДНИЕ ПОСТУПЛЕНИЯ</p>
+            <CardTitle className="mt-1 text-lg">Деньги</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            {recentPayments.length === 0 ? (
+              <div className="px-5 py-8 text-center">
+                <p className="text-sm font-semibold">Поступлений пока нет</p>
+                <p className="mt-1 text-sm text-muted-foreground">Добавьте первую оплату в разделе «Деньги».</p>
+                <Button asChild variant="outline" size="sm" className="mt-4 rounded-lg"><Link to="/money">Перейти к деньгам<ArrowRight data-icon="inline-end" size={15} /></Link></Button>
+              </div>
+            ) : (
+              <ul className="divide-y divide-border/70">
+                {recentPayments.map((payment) => (
+                  <li key={payment.id} className="workspace-list-row">
+                    <span className="list-marker list-marker-green"><Banknote size={16} aria-hidden="true" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{payment.projectTitle}</p>
+                      <p className="mt-1 truncate text-sm text-muted-foreground">{payment.clientName} · {formatDate(payment.paidAt)}</p>
+                    </div>
+                    <p className="shrink-0 font-semibold text-emerald-700">+{formatMoney(payment.amountKopecks)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+    </WorkspaceLayout>
+  )
+}
+
+export const Route = createFileRoute("/")({ component: DashboardPage })
