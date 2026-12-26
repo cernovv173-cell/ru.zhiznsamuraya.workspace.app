@@ -477,6 +477,8 @@
 .workspace-main-column {
   min-height: 100vh;
   margin-left: 252px;
+  background: transparent;
+  backdrop-filter: none;
 }
 
 .workspace-main {
