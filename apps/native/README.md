@@ -46,7 +46,7 @@ pnpm build
 ## Идентификаторы приложения
 
 - Expo slug: `zhizn-samuraya-native`
-- Android package: `ru.zhiznsamuraya.workspace.native`
-- iOS bundle ID: `ru.zhiznsamuraya.workspace.native`
+- Android package: `ru.zhiznsamuraya.workspace.app`
+- iOS bundle ID: `ru.zhiznsamuraya.workspace.app`
 
-Не меняйте package/bundle ID при обновлениях уже установленного приложения.
+Не меняйте package/bundle ID при обновлениях уже установленного приложения. Части Android package не могут быть зарезервированными словами Java (например, `native`): с таким идентификатором сборка Gradle завершается ошибкой.

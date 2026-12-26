@@ -8,10 +8,10 @@
     "platforms": ["android", "ios", "web"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ru.zhiznsamuraya.workspace.native"
+      "bundleIdentifier": "ru.zhiznsamuraya.workspace.app"
     },
     "android": {
-      "package": "ru.zhiznsamuraya.workspace.native"
+      "package": "ru.zhiznsamuraya.workspace.app"
     },
     "web": {
       "bundler": "metro",
