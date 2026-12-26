@@ -60,4 +60,6 @@ APK, ключи и каталог `android/` не добавляются в Git.
 - Android package: `ru.zhiznsamuraya.workspace.app`
 - iOS bundle ID: `ru.zhiznsamuraya.workspace.app`
 
+Прежняя Kotlin-версия 1.9.3 имела package `ru.utp.webuchet` и другой ключ подписи, поэтому новое приложение устанавливается отдельным значком, а не поверх неё.
+
 Не меняйте package/bundle ID при обновлениях уже установленного приложения. Части Android package не могут быть зарезервированными словами Java (например, `native`): с таким идентификатором сборка Gradle завершается ошибкой.
