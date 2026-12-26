@@ -11,6 +11,8 @@
 		A00000000000000000000002 = {isa = PBXBuildFile; fileRef = B00000000000000000000002; };
 		A00000000000000000000003 = {isa = PBXBuildFile; fileRef = B00000000000000000000003; };
 		A00000000000000000000004 = {isa = PBXBuildFile; fileRef = B00000000000000000000004; };
+		A00000000000000000000005 = {isa = PBXBuildFile; fileRef = B00000000000000000000008; };
+		A00000000000000000000006 = {isa = PBXBuildFile; fileRef = B00000000000000000000009; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,6 +23,8 @@
 		B00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B00000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = WebViewApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockStore.swift; sourceTree = "<group>"; };
+		B00000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockScreen.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -41,6 +45,8 @@
 				B00000000000000000000002,
 				B00000000000000000000003,
 				B00000000000000000000005,
+				B00000000000000000000008,
+				B00000000000000000000009,
 			);
 			path = WebViewApp;
 			sourceTree = "<group>";
@@ -63,6 +69,8 @@
 				A00000000000000000000001,
 				A00000000000000000000002,
 				A00000000000000000000003,
+				A00000000000000000000005,
+				A00000000000000000000006,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

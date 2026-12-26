@@ -83,3 +83,42 @@ test("local signing credentials are excluded from version control and packaged r
   assert.ok(signingReference);
   assert.ok(!project.includes(`fileRef = ${signingReference};`));
 });
+
+test("Android app lock requires device-local PIN protection and a strong system biometric", () => {
+  const activity = read("android/app/src/main/java/com/example/webviewapp/MainActivity.java");
+  const store = read("android/app/src/main/java/com/example/webviewapp/AppLockStore.java");
+  const manifest = read("android/app/src/main/AndroidManifest.xml");
+  assert.match(activity, /BiometricManager\.Authenticators\.BIOMETRIC_STRONG/);
+  assert.match(activity, /FLAG_SECURE/);
+  assert.match(activity, /onPause\(\)[\s\S]*?lockScreen\.showLocked/);
+  assert.match(activity, /CookieManager\.getInstance\(\)/);
+  assert.match(activity, /WebStorage\.getInstance\(\)\.deleteAllData\(\)/);
+  assert.match(store, /AndroidKeyStore/);
+  assert.match(store, /HmacSHA256/);
+  const clearStore = store.match(/synchronized void clear\(\) throws Exception \{[\s\S]*?\n    \}/)?.[0];
+  assert.ok(clearStore);
+  assert.ok(clearStore.indexOf("preferences.edit().clear().commit()")
+    < clearStore.indexOf('KeyStore.getInstance("AndroidKeyStore")'));
+  assert.match(manifest, /android\.permission\.USE_BIOMETRIC/);
+});
+
+test("iPhone app lock uses LocalAuthentication and this-device biometric keychain protection", () => {
+  const store = read("ios/WebViewApp/AppLockStore.swift");
+  const controller = read("ios/WebViewApp/BrowserViewController.swift");
+  const screen = read("ios/WebViewApp/AppLockScreen.swift");
+  const info = read("ios/WebViewApp/Info.plist");
+  const project = read("ios/WebViewApp.xcodeproj/project.pbxproj");
+  assert.match(store, /deviceOwnerAuthenticationWithBiometrics/);
+  assert.match(store, /biometryCurrentSet/);
+  assert.match(store, /WhenUnlockedThisDeviceOnly/);
+  const clearStore = store.match(/func clear\(\) throws \{[\s\S]*?\n    \}/)?.[0];
+  assert.ok(clearStore);
+  assert.ok(clearStore.indexOf("defaults.synchronize()")
+    < clearStore.indexOf('deleteItem(account: pinKeyAccount)'));
+  assert.match(controller, /willResignActiveNotification/);
+  assert.match(controller, /WKWebsiteDataStore\.default\(\)\.removeData/);
+  assert.match(screen, /isSecureTextEntry = true/);
+  assert.match(info, /<key>NSFaceIDUsageDescription<\/key>/);
+  assert.match(project, /path = AppLockStore\.swift/);
+  assert.match(project, /path = AppLockScreen\.swift/);
+});
