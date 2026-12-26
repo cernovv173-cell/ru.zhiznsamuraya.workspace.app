@@ -2,7 +2,7 @@
   "expo": {
     "name": "Жизнь самурая",
     "slug": "zhizn-samuraya-native",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "./assets/app-icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "ru.zhiznsamuraya.workspace.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon-foreground.png",
         "backgroundColor": "#fff9fc"
