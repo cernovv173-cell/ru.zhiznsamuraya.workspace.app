@@ -46,6 +46,9 @@ const environmentSchema = z.object({
       origins.every((origin) => z.string().url().safeParse(origin).success),
     ),
   DATABASE_URL: optionalEnvironmentValue(databaseUrlSchema),
+  CREDENTIALS_ENCRYPTION_KEY: optionalEnvironmentValue(
+    z.string().regex(/^[\da-f]{64}$/iu),
+  ),
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
@@ -54,6 +57,7 @@ const environmentSchema = z.object({
 
 export type AppConfig = {
   readonly databaseUrl: string | undefined;
+  readonly credentialsEncryptionKey: string | undefined;
   readonly nodeEnv: z.infer<typeof environmentSchema>["NODE_ENV"];
   readonly port: number;
   readonly auth: {
@@ -76,6 +80,7 @@ export const readConfig = (
   const parsed = environmentSchema.parse(environment);
   return {
     databaseUrl: parsed.DATABASE_URL,
+    credentialsEncryptionKey: parsed.CREDENTIALS_ENCRYPTION_KEY,
     nodeEnv: parsed.NODE_ENV,
     port: parsed.PORT,
     auth: {

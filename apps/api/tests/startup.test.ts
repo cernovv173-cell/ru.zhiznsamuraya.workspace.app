@@ -31,6 +31,15 @@ test("blank optional values do not block startup while invalid supplied values f
   );
   assert.throws(() => requireDatabaseUrl({ DATABASE_URL: "" }));
   assert.throws(() => readConfig(testEnvironment({ PORT: "invalid" })));
+  const encryptionKey = "a".repeat(64);
+  assert.equal(
+    readConfig(testEnvironment({ CREDENTIALS_ENCRYPTION_KEY: encryptionKey }))
+      .credentialsEncryptionKey,
+    encryptionKey,
+  );
+  assert.throws(() =>
+    readConfig(testEnvironment({ CREDENTIALS_ENCRYPTION_KEY: "invalid" })),
+  );
   const email = optionalEnvironmentValue(z.string().email());
   const password = optionalEnvironmentValue(z.string().min(1));
   assert.equal(email.parse(""), undefined);

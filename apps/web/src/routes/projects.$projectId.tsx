@@ -16,6 +16,7 @@ import {
 } from "@/features/workspace/WorkspaceUI"
 import { ProjectEditor } from "@/features/workspace/ProjectEditor"
 import { ProjectContacts } from "@/features/workspace/ProjectContacts"
+import { ProjectRegistrarCredentials } from "@/features/workspace/ProjectRegistrarCredentials"
 import { ProjectWebsiteChecklist } from "@/features/workspace/ProjectWebsiteChecklist"
 import { ProjectWorkLogSection } from "@/features/workspace/ProjectWorkLogSection"
 import {
@@ -120,6 +121,7 @@ const ProjectDetailsPage = () => {
         key={`${project.id}-${project.updatedAt}`}
         project={project}
       />
+      <ProjectRegistrarCredentials projectId={project.id} />
       <ProjectWebsiteChecklist projectId={project.id} checks={project.checks} />
       <ProjectWorkLogSection
         projectId={project.id}

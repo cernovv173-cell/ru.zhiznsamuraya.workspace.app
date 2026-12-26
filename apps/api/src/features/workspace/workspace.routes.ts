@@ -6,6 +6,10 @@ import { HttpError } from "../../lib/http/http-error.js";
 import { validateRequest } from "../../lib/http/validate-request.js";
 import type { AdminAuthConfig } from "../auth/auth.security.js";
 import { requireAdmin } from "../auth/auth.security.js";
+import {
+  decryptProjectRegistrarCredentials,
+  encryptProjectRegistrarCredentials,
+} from "./project-registrar-credentials.crypto.js";
 
 const isoDateSchema = z
   .string()
@@ -143,6 +147,10 @@ const expenseBodySchema = z.object({
 });
 
 const projectParamsSchema = z.object({ projectId: z.uuid() });
+const projectRegistrarCredentialsBodySchema = z.object({
+  login: z.string().trim().min(1).max(255),
+  password: z.string().min(1).max(2048),
+});
 const projectContactParamsSchema = z.object({
   projectId: z.uuid(),
   contactId: z.uuid(),
@@ -258,12 +266,25 @@ const parseAmount = (value: string) => {
   return amount;
 };
 
+const requireCredentialsEncryptionKey = (key: string | undefined) => {
+  if (!key) {
+    throw new HttpError(
+      503,
+      "CREDENTIALS_ENCRYPTION_NOT_CONFIGURED",
+      "Защищённое хранилище пароля REG.RU ещё не настроено.",
+    );
+  }
+  return key;
+};
+
 export const createWorkspaceRouter = ({
   database,
   auth,
+  credentialsEncryptionKey,
 }: {
   readonly database?: DatabaseClient;
   readonly auth: AdminAuthConfig;
+  readonly credentialsEncryptionKey?: string;
 }): Router => {
   const router = Router();
   router.use(requireAdmin(auth));
@@ -600,6 +621,90 @@ export const createWorkspaceRouter = ({
         }
         next(error);
       }
+    },
+  );
+
+  router.get(
+    "/projects/:projectId/regru-credentials",
+    validateRequest({ params: projectParamsSchema }),
+    async (_request, response) => {
+      const { projectId } = response.locals.input.params as z.infer<
+        typeof projectParamsSchema
+      >;
+      const encryptionKey = requireCredentialsEncryptionKey(
+        credentialsEncryptionKey,
+      );
+      const client = getDatabase(database);
+      const project = await client.workspaceProject.findUnique({
+        where: { id: projectId },
+        select: { id: true },
+      });
+      if (!project) {
+        throw new HttpError(404, "PROJECT_NOT_FOUND", "Проект не найден.");
+      }
+      const encrypted =
+        await client.workspaceProjectRegistrarCredential.findUnique({
+          where: { projectId },
+          select: { encryptedPayload: true, iv: true, authTag: true },
+        });
+      if (!encrypted) {
+        response.json({ credentials: null });
+        return;
+      }
+      try {
+        response.json({
+          credentials: decryptProjectRegistrarCredentials(
+            encrypted,
+            encryptionKey,
+            projectId,
+          ),
+        });
+      } catch {
+        throw new HttpError(
+          500,
+          "CREDENTIALS_DECRYPTION_FAILED",
+          "Не удалось открыть сохранённые данные REG.RU.",
+        );
+      }
+    },
+  );
+
+  router.patch(
+    "/projects/:projectId/regru-credentials",
+    validateRequest({
+      params: projectParamsSchema,
+      body: projectRegistrarCredentialsBodySchema,
+    }),
+    async (_request, response) => {
+      const { projectId } = response.locals.input.params as z.infer<
+        typeof projectParamsSchema
+      >;
+      const input = response.locals.input.body as z.infer<
+        typeof projectRegistrarCredentialsBodySchema
+      >;
+      const encryptionKey = requireCredentialsEncryptionKey(
+        credentialsEncryptionKey,
+      );
+      const client = getDatabase(database);
+      const project = await client.workspaceProject.findUnique({
+        where: { id: projectId },
+        select: { id: true },
+      });
+      if (!project) {
+        throw new HttpError(404, "PROJECT_NOT_FOUND", "Проект не найден.");
+      }
+      const encrypted = encryptProjectRegistrarCredentials(
+        input,
+        encryptionKey,
+        projectId,
+      );
+      const saved = await client.workspaceProjectRegistrarCredential.upsert({
+        where: { projectId },
+        create: { projectId, ...encrypted },
+        update: encrypted,
+        select: { updatedAt: true },
+      });
+      response.json({ saved: true, updatedAt: saved.updatedAt });
     },
   );
 

@@ -8,7 +8,7 @@ import type { Database } from "./lib/database/database.js";
 
 type CreateApiRouterOptions = {
   readonly database?: Database;
-  readonly config: Pick<AppConfig, "auth">;
+  readonly config: Pick<AppConfig, "auth" | "credentialsEncryptionKey">;
 };
 
 export const createApiRouter = ({
@@ -21,7 +21,11 @@ export const createApiRouter = ({
   router.use("/auth", createAuthRouter(config.auth));
   router.use(
     "/workspace",
-    createWorkspaceRouter({ database: database?.client, auth: config.auth }),
+    createWorkspaceRouter({
+      database: database?.client,
+      auth: config.auth,
+      credentialsEncryptionKey: config.credentialsEncryptionKey,
+    }),
   );
 
   return router;

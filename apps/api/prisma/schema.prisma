@@ -111,23 +111,24 @@ model WorkspaceClientInteraction {
 }
 
 model WorkspaceProject {
-  id           String                    @id @default(uuid()) @db.Uuid
-  clientId     String                    @map("client_id") @db.Uuid
-  title        String                    @db.VarChar(160)
-  totalKopecks BigInt                    @map("total_kopecks")
-  status       ProjectStatus             @default(ACCEPTED)
-  createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deadlineAt   DateTime?                 @map("deadline_at") @db.Timestamptz(3)
-  nextAction   String                    @default("") @map("next_action") @db.VarChar(500)
-  nextActionAt DateTime?                 @map("next_action_at") @db.Timestamptz(3)
-  notes        String                    @default("") @db.VarChar(5000)
-  client       WorkspaceClient           @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  payments     WorkspacePayment[]
-  expenses     WorkspaceExpense[]
-  contacts     WorkspaceProjectContact[]
-  workLogs     WorkspaceProjectWorkLog[]
-  checks       WorkspaceProjectCheck[]
+  id                  String                               @id @default(uuid()) @db.Uuid
+  clientId            String                               @map("client_id") @db.Uuid
+  title               String                               @db.VarChar(160)
+  totalKopecks        BigInt                               @map("total_kopecks")
+  status              ProjectStatus                        @default(ACCEPTED)
+  createdAt           DateTime                             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deadlineAt          DateTime?                            @map("deadline_at") @db.Timestamptz(3)
+  nextAction          String                               @default("") @map("next_action") @db.VarChar(500)
+  nextActionAt        DateTime?                            @map("next_action_at") @db.Timestamptz(3)
+  notes               String                               @default("") @db.VarChar(5000)
+  client              WorkspaceClient                      @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  payments            WorkspacePayment[]
+  expenses            WorkspaceExpense[]
+  contacts            WorkspaceProjectContact[]
+  workLogs            WorkspaceProjectWorkLog[]
+  checks              WorkspaceProjectCheck[]
+  registrarCredential WorkspaceProjectRegistrarCredential?
 
   @@index([status, deadlineAt])
   @@index([clientId, createdAt])
@@ -201,4 +202,16 @@ model WorkspaceProjectCheck {
 
   @@index([projectId, position])
   @@map("workspace_project_checks")
+}
+
+model WorkspaceProjectRegistrarCredential {
+  projectId        String           @id @map("project_id") @db.Uuid
+  encryptedPayload String           @map("encrypted_payload") @db.Text
+  iv               String           @db.VarChar(32)
+  authTag          String           @map("auth_tag") @db.VarChar(32)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project          WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("workspace_project_registrar_credentials")
 }

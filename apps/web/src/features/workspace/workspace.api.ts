@@ -67,6 +67,11 @@ export type ProjectContactInput = Pick<
   "name" | "phone" | "question"
 >
 
+export type ProjectRegistrarCredentials = {
+  login: string
+  password: string
+}
+
 export type WorkspaceProjectWorkLog = {
   id: string
   projectId: string
@@ -283,6 +288,25 @@ export const deleteProjectCheck = async (
     { method: "DELETE" }
   )
 }
+
+export const getProjectRegistrarCredentials = async (
+  projectId: string,
+  signal?: AbortSignal
+) =>
+  requireData(
+    await fetchJson<{
+      credentials: ProjectRegistrarCredentials | null
+    }>(`/api/workspace/projects/${projectId}/regru-credentials`, { signal })
+  )
+
+export const saveProjectRegistrarCredentials = (
+  projectId: string,
+  input: ProjectRegistrarCredentials
+) =>
+  fetchJson<{ saved: true; updatedAt: string }>(
+    `/api/workspace/projects/${projectId}/regru-credentials`,
+    { method: "PATCH", body: input }
+  )
 
 export const createProjectContact = (
   projectId: string,
