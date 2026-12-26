@@ -32,6 +32,14 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "apiBaseUrl": "https://f13f0169-be20-44ec-a7ac-ae4d781ff422.preview.8evo.ru",
+      "router": {},
+      "eas": {
+        "projectId": "c0c1ca8e-a080-488f-b11b-9cc02f9b2a06"
+      }
+    },
+    "owner": "wowass-team"
   }
 }
