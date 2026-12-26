@@ -77,6 +77,7 @@ export type WorkspaceProjectWorkLog = {
   projectId: string
   title: string
   description: string
+  durationMinutes: number
   createdAt: string
   updatedAt: string
 }
@@ -123,6 +124,8 @@ export type WorkspaceProjectApproval = {
   clientComment: string
   sentAt: string | null
   respondedAt: string | null
+  shareExpiresAt: string | null
+  hasActiveShare: boolean
   createdAt: string
   updatedAt: string
 }
@@ -184,6 +187,32 @@ export type ProjectRenewalInput = Pick<
   "type" | "title" | "provider" | "renewalAt" | "amountKopecks" | "notes"
 >
 
+export type WorkspaceProjectFileContextType =
+  "PROJECT" | "TASK" | "MATERIAL" | "APPROVAL" | "CHECK"
+
+export type WorkspaceProjectFile = {
+  id: string
+  projectId: string
+  fileName: string
+  contentType: string
+  sizeBytes: string
+  caption: string
+  contextType: WorkspaceProjectFileContextType
+  contextId: string | null
+  contextTitle: string | null
+  createdAt: string
+}
+
+export type WorkspaceProjectTemplate = {
+  id: string
+  title: string
+  description: string
+  taskTitles: string[]
+  checkTitles: string[]
+  createdAt: string
+  updatedAt: string
+}
+
 export type WorkspaceProject = {
   id: string
   clientId: string
@@ -201,6 +230,7 @@ export type WorkspaceProject = {
   expenses: WorkspaceExpense[]
   contacts: WorkspaceProjectContact[]
   workLogs: WorkspaceProjectWorkLog[]
+  files: WorkspaceProjectFile[]
   checks: WorkspaceProjectCheck[]
   tasks: WorkspaceProjectTask[]
   approvals: WorkspaceProjectApproval[]
@@ -241,6 +271,7 @@ export type NewClientInteraction = {
 
 export type NewProject = {
   clientId: string
+  templateId: string | null
   title: string
   totalKopecks: string
   deadlineAt: string | null
@@ -304,6 +335,103 @@ export const createProject = (input: NewProject) =>
     body: input,
   })
 
+export const getProjectTemplates = async () =>
+  requireData(
+    await fetchJson<{ templates: WorkspaceProjectTemplate[] }>(
+      "/api/workspace/templates"
+    )
+  )
+
+export type ProjectTemplateInput = Pick<
+  WorkspaceProjectTemplate,
+  "title" | "description" | "taskTitles" | "checkTitles"
+>
+
+export const createProjectTemplate = (input: ProjectTemplateInput) =>
+  fetchJson<{ template: WorkspaceProjectTemplate }>(
+    "/api/workspace/templates",
+    {
+      method: "POST",
+      body: input,
+    }
+  )
+
+export const updateProjectTemplate = (
+  templateId: string,
+  input: Partial<ProjectTemplateInput>
+) =>
+  fetchJson<{ template: WorkspaceProjectTemplate }>(
+    `/api/workspace/templates/${templateId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deleteProjectTemplate = async (templateId: string) => {
+  await fetchJson<null>(`/api/workspace/templates/${templateId}`, {
+    method: "DELETE",
+  })
+}
+
+const projectFileMimeByExtension: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  pdf: "application/pdf",
+  txt: "text/plain",
+  md: "text/markdown",
+  csv: "text/csv",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}
+
+export const uploadProjectFile = async (
+  projectId: string,
+  file: File,
+  caption: string,
+  contextType: WorkspaceProjectFileContextType,
+  contextId: string | null
+) => {
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? ""
+  const contentType = projectFileMimeByExtension[extension]
+  if (!contentType) throw new Error("Этот тип файла не поддерживается.")
+  const response = await fetch(`/api/workspace/projects/${projectId}/files`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-Project-File-Name": encodeURIComponent(file.name),
+      "X-Project-File-Content-Type": encodeURIComponent(contentType),
+      "X-Project-File-Caption": encodeURIComponent(caption),
+      "X-Project-File-Context-Type": contextType,
+      ...(contextId ? { "X-Project-File-Context-Id": contextId } : {}),
+      "X-Project-Upload-Id": crypto.randomUUID(),
+    },
+    body: file,
+  })
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null)
+    const message =
+      payload &&
+      typeof payload === "object" &&
+      "message" in payload &&
+      typeof payload.message === "string"
+        ? payload.message
+        : "Не удалось загрузить файл."
+    throw new Error(message)
+  }
+  return (await response.json()) as { file: WorkspaceProjectFile }
+}
+
+export const deleteProjectFile = async (projectId: string, fileId: string) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/files/${fileId}`,
+    { method: "DELETE" }
+  )
+}
+
 export const updateProject = (
   projectId: string,
   input: Partial<
@@ -328,7 +456,7 @@ export const updateProject = (
 
 export type ProjectWorkLogInput = Pick<
   WorkspaceProjectWorkLog,
-  "title" | "description"
+  "title" | "description" | "durationMinutes"
 >
 
 export const createProjectWorkLog = (
@@ -437,6 +565,54 @@ export const deleteProjectApproval = async (
     { method: "DELETE" }
   )
 }
+
+export const createApprovalShare = async (
+  projectId: string,
+  approvalId: string,
+  expiresInDays: number
+) =>
+  requireData(
+    await fetchJson<{ token: string; expiresAt: string }>(
+      `/api/workspace/projects/${projectId}/approvals/${approvalId}/share`,
+      { method: "POST", body: { expiresInDays } }
+    )
+  )
+
+export const revokeApprovalShare = async (
+  projectId: string,
+  approvalId: string
+) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/approvals/${approvalId}/share`,
+    { method: "DELETE" }
+  )
+}
+
+export type PublicApprovalDetails = {
+  title: string
+  details: string
+  projectTitle: string
+  expiresAt: string
+}
+
+export const getPublicApproval = (token: string) =>
+  fetchJson<{ approval: PublicApprovalDetails }>(
+    "/api/public/approvals/lookup",
+    {
+      method: "POST",
+      body: { token },
+    }
+  )
+
+export const submitPublicApproval = (
+  token: string,
+  decision: "APPROVED" | "CHANGES_REQUESTED",
+  comment: string
+) =>
+  fetchJson<{ submitted: true }>("/api/public/approvals/respond", {
+    method: "POST",
+    body: { token, decision, comment },
+  })
 
 export const createProjectMaterial = (
   projectId: string,

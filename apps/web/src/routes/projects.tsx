@@ -33,6 +33,7 @@ import {
   fromDateInputValue,
   getProjectBalanceKopecks,
   getProjectPaidKopecks,
+  getProjectTemplates,
   getWorkspace,
   rublesToKopecks,
   updateProject,
@@ -49,10 +50,15 @@ const statusLabels: Record<WorkspaceProject["status"], string> = {
 const ProjectForm = ({ onDone }: { onDone: () => void }) => {
   const queryClient = useQueryClient()
   const workspace = useQuery({ queryKey: ["workspace"], queryFn: getWorkspace })
+  const templatesQuery = useQuery({
+    queryKey: ["project-templates"],
+    queryFn: getProjectTemplates,
+  })
   const clients = workspace.data?.clients ?? []
   const [clientId, setClientId] = useState("")
   const selectedClientId = clientId || clients[0]?.id || ""
   const [title, setTitle] = useState("")
+  const [templateId, setTemplateId] = useState("")
   const [total, setTotal] = useState("")
   const [deadline, setDeadline] = useState("")
   const [nextAction, setNextAction] = useState("")
@@ -62,6 +68,7 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["workspace"] })
       setTitle("")
+      setTemplateId("")
       setTotal("")
       setDeadline("")
       setNextAction("")
@@ -83,6 +90,7 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
     }
     mutation.mutate({
       clientId: selectedClientId,
+      templateId: templateId || null,
       title: title.trim(),
       totalKopecks,
       deadlineAt: fromDateInputValue(deadline),
@@ -172,6 +180,28 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Например, сайт компании"
             />
+          </div>
+          <div className="grid gap-2 sm:col-span-2">
+            <Label htmlFor="project-template">Шаблон задач и проверок</Label>
+            <select
+              id="project-template"
+              value={templateId}
+              onChange={(event) => setTemplateId(event.target.value)}
+              className="form-select"
+            >
+              <option value="">Без шаблона · стандартный чек-лист</option>
+              {(templatesQuery.data?.templates ?? []).map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.title} · {template.taskTitles.length} задач,{" "}
+                  {template.checkTitles.length} проверок
+                </option>
+              ))}
+            </select>
+            {templatesQuery.isError && (
+              <p className="text-xs text-muted-foreground">
+                Не удалось загрузить шаблоны. Можно создать проект без шаблона.
+              </p>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="project-deadline">Срок</Label>

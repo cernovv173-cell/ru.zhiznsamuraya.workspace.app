@@ -18,7 +18,9 @@ import { ProjectEditor } from "@/features/workspace/ProjectEditor"
 import { ProjectApprovals } from "@/features/workspace/ProjectApprovals"
 import { ProjectChangeRequests } from "@/features/workspace/ProjectChangeRequests"
 import { ProjectContacts } from "@/features/workspace/ProjectContacts"
+import { ProjectFilesSection } from "@/features/workspace/ProjectFiles"
 import { ProjectMaterials } from "@/features/workspace/ProjectMaterials"
+import { ProjectProfitability } from "@/features/workspace/ProjectProfitability"
 import { ProjectRegistrarCredentials } from "@/features/workspace/ProjectRegistrarCredentials"
 import { ProjectRenewals } from "@/features/workspace/ProjectRenewals"
 import { ProjectTasks } from "@/features/workspace/ProjectTasks"
@@ -126,16 +128,34 @@ const ProjectDetailsPage = () => {
         key={`${project.id}-${project.updatedAt}`}
         project={project}
       />
-      <ProjectTasks projectId={project.id} tasks={project.tasks} />
-      <ProjectApprovals projectId={project.id} approvals={project.approvals} />
-      <ProjectMaterials projectId={project.id} materials={project.materials} />
+      <ProjectProfitability project={project} />
+      <ProjectFilesSection projectId={project.id} files={project.files} />
+      <ProjectTasks
+        projectId={project.id}
+        tasks={project.tasks}
+        files={project.files}
+      />
+      <ProjectApprovals
+        projectId={project.id}
+        approvals={project.approvals}
+        files={project.files}
+      />
+      <ProjectMaterials
+        projectId={project.id}
+        materials={project.materials}
+        files={project.files}
+      />
       <ProjectChangeRequests
         projectId={project.id}
         changeRequests={project.changeRequests}
       />
       <ProjectRenewals projectId={project.id} renewals={project.renewals} />
       <ProjectRegistrarCredentials projectId={project.id} />
-      <ProjectWebsiteChecklist projectId={project.id} checks={project.checks} />
+      <ProjectWebsiteChecklist
+        projectId={project.id}
+        checks={project.checks}
+        files={project.files}
+      />
       <ProjectWorkLogSection
         projectId={project.id}
         workLogs={project.workLogs}

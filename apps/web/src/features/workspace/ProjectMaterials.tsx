@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { ProjectFileAttachments } from "@/features/workspace/ProjectFiles"
 import {
   createProjectMaterial,
   deleteProjectMaterial,
@@ -42,9 +43,11 @@ const toInput = (draft: Draft): ProjectMaterialInput => ({
 export const ProjectMaterials = ({
   projectId,
   materials,
+  files,
 }: {
   projectId: string
   materials: WorkspaceProject["materials"]
+  files: WorkspaceProject["files"]
 }) => {
   const waiting = materials.filter((material) => material.status === "WAITING")
   const prefix = `material-${projectId}`
@@ -167,6 +170,13 @@ export const ProjectMaterials = ({
               ? `Запрошено ${formatDateTime(material.requestedAt)} · срок ${formatDate(material.dueAt)}`
               : `Получено ${formatDateTime(material.receivedAt)}`}
           </p>
+          <ProjectFileAttachments
+            projectId={projectId}
+            files={files}
+            contextType="MATERIAL"
+            contextId={material.id}
+            contextTitle={material.title}
+          />
         </div>
       )}
     />

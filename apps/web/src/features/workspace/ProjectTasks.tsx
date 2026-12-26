@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { ProjectFileAttachments } from "@/features/workspace/ProjectFiles"
 import {
   createProjectTask,
   deleteProjectTask,
@@ -66,9 +67,11 @@ const toInput = (draft: Draft): ProjectTaskInput => ({
 export const ProjectTasks = ({
   projectId,
   tasks,
+  files,
 }: {
   projectId: string
   tasks: WorkspaceProject["tasks"]
+  files: WorkspaceProject["files"]
 }) => {
   const prefix = `task-${projectId}`
   const active = tasks.filter((task) => task.status !== "DONE")
@@ -210,6 +213,13 @@ export const ProjectTasks = ({
           <p className="text-xs text-muted-foreground">
             Срок: {formatDate(task.dueAt)}
           </p>
+          <ProjectFileAttachments
+            projectId={projectId}
+            files={files}
+            contextType="TASK"
+            contextId={task.id}
+            contextTitle={task.title}
+          />
         </div>
       )}
     />

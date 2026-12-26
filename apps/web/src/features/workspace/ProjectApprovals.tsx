@@ -2,6 +2,8 @@ import { Badge } from "@/components/ui/badge"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { ApprovalShareControl } from "@/features/workspace/ApprovalShareControl"
+import { ProjectFileAttachments } from "@/features/workspace/ProjectFiles"
 import {
   createProjectApproval,
   deleteProjectApproval,
@@ -46,9 +48,11 @@ const draftFromRecord = (approval: WorkspaceProjectApproval): Draft => ({
 export const ProjectApprovals = ({
   projectId,
   approvals,
+  files,
 }: {
   projectId: string
   approvals: WorkspaceProject["approvals"]
+  files: WorkspaceProject["files"]
 }) => {
   const waiting = approvals.filter((approval) => approval.status === "WAITING")
   const prefix = `approval-${projectId}`
@@ -190,6 +194,21 @@ export const ProjectApprovals = ({
               ? ` · Ответ ${formatDateTime(approval.respondedAt)}`
               : ""}
           </p>
+          <ProjectFileAttachments
+            projectId={projectId}
+            files={files}
+            contextType="APPROVAL"
+            contextId={approval.id}
+            contextTitle={approval.title}
+          />
+          {approval.status === "WAITING" && (
+            <ApprovalShareControl
+              projectId={projectId}
+              approvalId={approval.id}
+              hasActiveShare={approval.hasActiveShare}
+              shareExpiresAt={approval.shareExpiresAt}
+            />
+          )}
         </div>
       )}
     />

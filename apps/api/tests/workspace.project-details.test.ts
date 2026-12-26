@@ -36,6 +36,7 @@ type StoredWorkLog = {
   projectId: string;
   title: string;
   description: string;
+  durationMinutes: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -86,6 +87,12 @@ const createMemoryDatabase = () => {
   };
   const projects = [project];
   const workLogs: StoredWorkLog[] = [];
+  const templateId = randomUUID();
+  const template = {
+    id: templateId,
+    taskTitles: ["Подготовить тексты", "Согласовать первый экран"],
+    checkTitles: ["Проверить тексты", "Проверить мобильную версию"],
+  };
   const checks: StoredCheck[] = defaultCheckTitles.map((title, position) => ({
     id: randomUUID(),
     projectId,
@@ -105,6 +112,10 @@ const createMemoryDatabase = () => {
         findMany: async () => [],
         findUnique: async ({ where }: { where: { id: string } }) =>
           where.id === clientId ? { id: clientId } : null,
+      },
+      workspaceProjectTemplate: {
+        findUnique: async ({ where }: { where: { id: string } }) =>
+          where.id === templateId ? template : null,
       },
       workspaceProject: {
         findMany: async () =>
@@ -183,14 +194,29 @@ const createMemoryDatabase = () => {
             updatedAt: createdAt,
           }));
           checks.push(...projectChecks);
-          return { ...createdProject, checks: projectChecks, workLogs: [] };
+          const nestedTasks = data.tasks as
+            { create: Array<{ title: string }> } | undefined;
+          const projectTasks = (nestedTasks?.create ?? []).map((task) => ({
+            id: randomUUID(),
+            projectId: createdProject.id,
+            title: task.title,
+          }));
+          return {
+            ...createdProject,
+            checks: projectChecks,
+            tasks: projectTasks,
+            workLogs: [],
+          };
         },
       },
       workspaceProjectWorkLog: {
         create: async ({
           data,
         }: {
-          data: Pick<StoredWorkLog, "projectId" | "title" | "description">;
+          data: Pick<
+            StoredWorkLog,
+            "projectId" | "title" | "description" | "durationMinutes"
+          >;
         }) => {
           const createdAt = new Date();
           const record = {
@@ -216,7 +242,9 @@ const createMemoryDatabase = () => {
           data,
         }: {
           where: { id: string };
-          data: Partial<Pick<StoredWorkLog, "title" | "description">>;
+          data: Partial<
+            Pick<StoredWorkLog, "title" | "description" | "durationMinutes">
+          >;
         }) => {
           const entry = workLogs.find((item) => item.id === where.id);
           if (!entry) throw new Error("Record not found");
@@ -310,12 +338,27 @@ const createMemoryDatabase = () => {
     },
   } as unknown as Database;
 
-  return { database, projectId, clientId, workLogs, checks };
+  return {
+    database,
+    projectId,
+    clientId,
+    workLogs,
+    checks,
+    templateId,
+    template,
+  };
 };
 
 test("project details, work history and readiness checks stay private and project-scoped", async () => {
-  const { database, projectId, clientId, workLogs, checks } =
-    createMemoryDatabase();
+  const {
+    database,
+    projectId,
+    clientId,
+    workLogs,
+    checks,
+    templateId,
+    template,
+  } = createMemoryDatabase();
   const app = createApp({ config, database, logger: pino({ enabled: false }) });
   const server = app.listen(0, "127.0.0.1");
   const cookie = createAdminCookie(
@@ -386,6 +429,7 @@ test("project details, work history and readiness checks stay private and projec
         title: "Подготовлен макет",
         description:
           "Сверстан первый экран и согласована структура главной страницы.",
+        durationMinutes: 90,
       }),
     });
     assert.equal(createdLogResponse.status, 201);
@@ -393,6 +437,7 @@ test("project details, work history and readiness checks stay private and projec
       workLog: StoredWorkLog;
     };
     assert.equal(createdLog.workLog.projectId, projectId);
+    assert.equal(createdLog.workLog.durationMinutes, 90);
     assert.equal(workLogs.length, 1);
 
     const wrongProjectUpdate = await fetch(
@@ -413,6 +458,7 @@ test("project details, work history and readiness checks stay private and projec
         body: JSON.stringify({
           title: "Главная страница готова",
           description: "Макет утверждён заказчиком.",
+          durationMinutes: 45,
         }),
       },
     );
@@ -421,6 +467,7 @@ test("project details, work history and readiness checks stay private and projec
       workLog: StoredWorkLog;
     };
     assert.equal(updatedLog.workLog.title, "Главная страница готова");
+    assert.equal(updatedLog.workLog.durationMinutes, 45);
 
     const addedCheckResponse = await fetch(`${projectUrl}/checks`, {
       method: "POST",
@@ -486,7 +533,11 @@ test("project details, work history and readiness checks stay private and projec
     );
     assert.equal(createdProjectResponse.status, 201);
     const createdProject = (await createdProjectResponse.json()) as {
-      project: { checks: StoredCheck[]; workLogs: StoredWorkLog[] };
+      project: {
+        checks: StoredCheck[];
+        workLogs: StoredWorkLog[];
+        tasks: Array<{ title: string }>;
+      };
     };
     assert.equal(
       createdProject.project.checks.length,
@@ -494,6 +545,40 @@ test("project details, work history and readiness checks stay private and projec
     );
     assert.ok(createdProject.project.checks.every((check) => !check.isCustom));
     assert.deepEqual(createdProject.project.workLogs, []);
+    assert.deepEqual(createdProject.project.tasks, []);
+
+    const templateProjectResponse = await fetch(
+      `${baseUrl}/api/workspace/projects`,
+      {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify({
+          clientId,
+          templateId,
+          title: "Лендинг по шаблону",
+          totalKopecks: "150000",
+          deadlineAt: null,
+          nextAction: "Получить тексты",
+          nextActionAt: null,
+          notes: "",
+        }),
+      },
+    );
+    assert.equal(templateProjectResponse.status, 201);
+    const templateProject = (await templateProjectResponse.json()) as {
+      project: {
+        checks: StoredCheck[];
+        tasks: Array<{ title: string }>;
+      };
+    };
+    assert.deepEqual(
+      templateProject.project.checks.map((check) => check.title),
+      template.checkTitles,
+    );
+    assert.deepEqual(
+      templateProject.project.tasks.map((task) => task.title),
+      template.taskTitles,
+    );
 
     const deletedLog = await fetch(
       `${projectUrl}/work-logs/${createdLog.workLog.id}`,

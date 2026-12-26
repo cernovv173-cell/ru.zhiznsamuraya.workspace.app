@@ -19,6 +19,41 @@ test("use the local port by default and respect the runtime port", () => {
   assert.equal(readConfig(testEnvironment({ PORT: "8080" })).port, 8080);
 });
 
+test("managed object storage accepts secure public or internal endpoints only", () => {
+  const internal = readConfig(
+    testEnvironment({
+      AMAZI_STORAGE_API_URL: "http://storage.project.internal",
+      AMAZI_STORAGE_PROJECT_TOKEN: "test-only-token",
+    }),
+  );
+  assert.equal(internal.storage.apiUrl, "http://storage.project.internal");
+  assert.equal(
+    readConfig(
+      testEnvironment({
+        AMAZI_STORAGE_API_URL: "https://storage.example.test",
+        AMAZI_STORAGE_PROJECT_TOKEN: "test-only-token",
+      }),
+    ).storage.apiUrl,
+    "https://storage.example.test",
+  );
+  assert.throws(() =>
+    readConfig(
+      testEnvironment({
+        AMAZI_STORAGE_API_URL: "http://storage.example.test",
+        AMAZI_STORAGE_PROJECT_TOKEN: "test-only-token",
+      }),
+    ),
+  );
+  assert.throws(() =>
+    readConfig(
+      testEnvironment({
+        AMAZI_STORAGE_API_URL: "https://user:password@storage.example.test",
+        AMAZI_STORAGE_PROJECT_TOKEN: "test-only-token",
+      }),
+    ),
+  );
+});
+
 test("blank optional values do not block startup while invalid supplied values fail", () => {
   for (const DATABASE_URL of [undefined, "", "  "]) {
     assert.equal(

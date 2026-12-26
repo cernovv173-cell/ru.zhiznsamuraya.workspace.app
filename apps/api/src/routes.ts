@@ -2,13 +2,17 @@ import { Router } from "express";
 
 import { createAuthRouter } from "./features/auth/auth.routes.js";
 import { createSystemRouter } from "./features/system/system.routes.js";
+import { createPublicApprovalRouter } from "./features/workspace/public-approval.routes.js";
 import { createWorkspaceRouter } from "./features/workspace/workspace.routes.js";
 import type { AppConfig } from "./lib/config.js";
 import type { Database } from "./lib/database/database.js";
 
 type CreateApiRouterOptions = {
   readonly database?: Database;
-  readonly config: Pick<AppConfig, "auth" | "credentialsEncryptionKey">;
+  readonly config: Pick<
+    AppConfig,
+    "auth" | "credentialsEncryptionKey" | "storage"
+  >;
 };
 
 export const createApiRouter = ({
@@ -20,11 +24,16 @@ export const createApiRouter = ({
   router.use(createSystemRouter({ database }));
   router.use("/auth", createAuthRouter(config.auth));
   router.use(
+    "/public/approvals",
+    createPublicApprovalRouter({ database: database?.client }),
+  );
+  router.use(
     "/workspace",
     createWorkspaceRouter({
       database: database?.client,
       auth: config.auth,
       credentialsEncryptionKey: config.credentialsEncryptionKey,
+      storage: config.storage,
     }),
   );
 

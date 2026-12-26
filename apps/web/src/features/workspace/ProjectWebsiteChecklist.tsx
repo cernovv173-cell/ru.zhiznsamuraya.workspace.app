@@ -31,19 +31,23 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { ProjectFileAttachments } from "@/features/workspace/ProjectFiles"
 import {
   createProjectCheck,
   deleteProjectCheck,
   updateProjectCheck,
   type WorkspaceProjectCheck,
+  type WorkspaceProjectFile,
 } from "@/features/workspace/workspace.api"
 
 export const ProjectWebsiteChecklist = ({
   projectId,
   checks,
+  files,
 }: {
   projectId: string
   checks: WorkspaceProjectCheck[]
+  files: WorkspaceProjectFile[]
 }) => {
   const queryClient = useQueryClient()
   const [title, setTitle] = useState("")
@@ -187,41 +191,50 @@ export const ProjectWebsiteChecklist = ({
                 {checks.map((check) => (
                   <li
                     key={check.id}
-                    className="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/20 px-3 py-3"
+                    className="grid gap-2 rounded-xl border border-border/70 bg-muted/20 px-3 py-3"
                   >
-                    <Checkbox
-                      id={`website-check-${check.id}`}
-                      checked={check.completed}
-                      disabled={toggleMutation.isPending}
-                      onCheckedChange={(value) =>
-                        toggleMutation.mutate({
-                          checkId: check.id,
-                          completed: value === true,
-                        })
-                      }
-                      className="mt-0.5"
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id={`website-check-${check.id}`}
+                        checked={check.completed}
+                        disabled={toggleMutation.isPending}
+                        onCheckedChange={(value) =>
+                          toggleMutation.mutate({
+                            checkId: check.id,
+                            completed: value === true,
+                          })
+                        }
+                        className="mt-0.5"
+                      />
+                      <Field className="min-w-0 flex-1">
+                        <FieldLabel
+                          htmlFor={`website-check-${check.id}`}
+                          className={`cursor-pointer text-sm leading-relaxed ${check.completed ? "text-muted-foreground line-through" : ""}`}
+                        >
+                          {check.title}
+                        </FieldLabel>
+                      </Field>
+                      {check.isCustom && (
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          className="-my-1 shrink-0 rounded-lg text-muted-foreground hover:text-destructive"
+                          aria-label={`Удалить пункт «${check.title}»`}
+                          onClick={() => setCheckToDelete(check)}
+                          disabled={deleteMutation.isPending}
+                        >
+                          <Trash2 size={15} />
+                        </Button>
+                      )}
+                    </div>
+                    <ProjectFileAttachments
+                      projectId={projectId}
+                      files={files}
+                      contextType="CHECK"
+                      contextId={check.id}
+                      contextTitle={check.title}
                     />
-                    <Field className="min-w-0 flex-1">
-                      <FieldLabel
-                        htmlFor={`website-check-${check.id}`}
-                        className={`cursor-pointer text-sm leading-relaxed ${check.completed ? "text-muted-foreground line-through" : ""}`}
-                      >
-                        {check.title}
-                      </FieldLabel>
-                    </Field>
-                    {check.isCustom && (
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        className="-my-1 shrink-0 rounded-lg text-muted-foreground hover:text-destructive"
-                        aria-label={`Удалить пункт «${check.title}»`}
-                        onClick={() => setCheckToDelete(check)}
-                        disabled={deleteMutation.isPending}
-                      >
-                        <Trash2 size={15} />
-                      </Button>
-                    )}
                   </li>
                 ))}
               </ul>

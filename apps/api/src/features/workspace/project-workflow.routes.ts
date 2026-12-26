@@ -269,7 +269,13 @@ export const createProjectWorkflowRouter = ({
       const client = getProjectOperationsDatabase(database);
       const existing = await client.workspaceProjectApproval.findFirst({
         where: { id: approvalId, projectId },
-        select: { id: true, status: true, sentAt: true },
+        select: {
+          id: true,
+          status: true,
+          sentAt: true,
+          title: true,
+          details: true,
+        },
       });
       await requireProjectRecord(
         Promise.resolve(existing),
@@ -290,9 +296,19 @@ export const createProjectWorkflowRouter = ({
           };
         }
       }
+      const invalidatesShare =
+        (input.title !== undefined && input.title !== existing?.title) ||
+        (input.details !== undefined && input.details !== existing?.details) ||
+        (input.status !== undefined && input.status !== "WAITING");
       const approval = await client.workspaceProjectApproval.update({
         where: { id: approvalId },
-        data: { ...input, ...timestamps },
+        data: {
+          ...input,
+          ...timestamps,
+          ...(invalidatesShare
+            ? { shareTokenHash: null, shareExpiresAt: null }
+            : {}),
+        },
         select: approvalSelect,
       });
       response.json({ approval });

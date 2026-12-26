@@ -49,6 +49,29 @@ const environmentSchema = z.object({
   CREDENTIALS_ENCRYPTION_KEY: optionalEnvironmentValue(
     z.string().regex(/^[\da-f]{64}$/iu),
   ),
+  AMAZI_STORAGE_API_URL: optionalEnvironmentValue(
+    z
+      .string()
+      .url()
+      .refine((value) => {
+        const parsed = new URL(value);
+        const isSecureTransport = parsed.protocol === "https:";
+        const isInternalHttp =
+          parsed.protocol === "http:" &&
+          (parsed.hostname.endsWith(".internal") ||
+            ["localhost", "127.0.0.1", "::1", "[::1]"].includes(
+              parsed.hostname,
+            ));
+        return (
+          (isSecureTransport || isInternalHttp) &&
+          !parsed.username &&
+          !parsed.password &&
+          !parsed.search &&
+          !parsed.hash
+        );
+      }),
+  ),
+  AMAZI_STORAGE_PROJECT_TOKEN: optionalEnvironmentValue(z.string().min(1)),
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
@@ -58,6 +81,10 @@ const environmentSchema = z.object({
 export type AppConfig = {
   readonly databaseUrl: string | undefined;
   readonly credentialsEncryptionKey: string | undefined;
+  readonly storage: {
+    readonly apiUrl: string | undefined;
+    readonly projectToken: string | undefined;
+  };
   readonly nodeEnv: z.infer<typeof environmentSchema>["NODE_ENV"];
   readonly port: number;
   readonly auth: {
@@ -81,6 +108,10 @@ export const readConfig = (
   return {
     databaseUrl: parsed.DATABASE_URL,
     credentialsEncryptionKey: parsed.CREDENTIALS_ENCRYPTION_KEY,
+    storage: {
+      apiUrl: parsed.AMAZI_STORAGE_API_URL,
+      projectToken: parsed.AMAZI_STORAGE_PROJECT_TOKEN,
+    },
     nodeEnv: parsed.NODE_ENV,
     port: parsed.PORT,
     auth: {

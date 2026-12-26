@@ -5,6 +5,7 @@ import {
   BriefcaseBusiness,
   CircleDollarSign,
   LayoutDashboard,
+  ListTodo,
   LogOut,
   ShieldCheck,
   UsersRound,
@@ -21,10 +22,13 @@ const navigation = [
   { to: "/clients", label: "Клиенты", icon: UsersRound },
   { to: "/money", label: "Деньги", icon: CircleDollarSign },
   { to: "/knowledge", label: "Знания", icon: BookOpenText },
+  { to: "/templates", label: "Шаблоны", icon: ListTodo },
 ] as const
 
 const activeFor = (pathname: string, item: (typeof navigation)[number]) =>
-  "exact" in item && item.exact ? pathname === item.to : pathname.startsWith(item.to)
+  "exact" in item && item.exact
+    ? pathname === item.to
+    : pathname.startsWith(item.to)
 
 const LogoutButton = ({ mobile = false }: { mobile?: boolean }) => {
   const queryClient = useQueryClient()
@@ -34,7 +38,8 @@ const LogoutButton = ({ mobile = false }: { mobile?: boolean }) => {
       queryClient.removeQueries({ queryKey: ["workspace"] })
       await queryClient.invalidateQueries({ queryKey: ["auth", "session"] })
     },
-    onError: () => toast.error("Не удалось завершить сеанс. Попробуйте ещё раз."),
+    onError: () =>
+      toast.error("Не удалось завершить сеанс. Попробуйте ещё раз."),
   })
 
   return (
@@ -43,31 +48,53 @@ const LogoutButton = ({ mobile = false }: { mobile?: boolean }) => {
       variant="ghost"
       size={mobile ? "icon" : "default"}
       aria-label={mobile ? "Выйти из аккаунта" : undefined}
-      className={mobile ? "size-10 rounded-xl" : "h-10 w-full justify-start rounded-xl px-3 text-muted-foreground"}
+      className={
+        mobile
+          ? "size-10 rounded-xl"
+          : "h-10 w-full justify-start rounded-xl px-3 text-muted-foreground"
+      }
       onClick={() => logout.mutate()}
       disabled={logout.isPending}
     >
-      <LogOut data-icon={mobile ? undefined : "inline-start"} size={17} aria-hidden="true" />
+      <LogOut
+        data-icon={mobile ? undefined : "inline-start"}
+        size={17}
+        aria-hidden="true"
+      />
       {!mobile && (logout.isPending ? "Завершаем сеанс…" : "Выйти")}
     </Button>
   )
 }
 
 const Brand = () => (
-  <Link to="/" className="flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
-    <span className="brand-symbol brand-symbol-small" aria-hidden="true">侍</span>
+  <Link
+    to="/"
+    className="flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  >
+    <span className="brand-symbol brand-symbol-small" aria-hidden="true">
+      侍
+    </span>
     <span className="min-w-0">
-      <span className="block truncate text-sm font-semibold tracking-tight">Жизнь самурая</span>
-      <span className="mt-0.5 block text-[11px] text-muted-foreground">ЛИЧНОЕ ПРОСТРАНСТВО</span>
+      <span className="block truncate text-sm font-semibold tracking-tight">
+        Жизнь самурая
+      </span>
+      <span className="mt-0.5 block text-[11px] text-muted-foreground">
+        ЛИЧНОЕ ПРОСТРАНСТВО
+      </span>
     </span>
   </Link>
 )
 
 const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
-  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
 
   return (
-    <nav aria-label="Разделы рабочего пространства" className={mobile ? "grid grid-cols-5 gap-1" : "grid gap-1.5"}>
+    <nav
+      aria-label="Разделы рабочего пространства"
+      className={mobile ? "grid grid-cols-6 gap-1" : "grid gap-1.5"}
+    >
       {navigation.map((item) => {
         const Icon = item.icon
         const active = activeFor(pathname, item)
@@ -98,7 +125,11 @@ export const WorkspaceLayout = ({
   action?: ReactNode
   children: ReactNode
 }) => {
-  const today = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(new Date())
+  const today = new Intl.DateTimeFormat("ru-RU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date())
 
   return (
     <div className="workspace-shell">
@@ -115,9 +146,15 @@ export const WorkspaceLayout = ({
             <span className="account-avatar">А</span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">Администратор</span>
-              <span className="block text-xs text-muted-foreground">Личный доступ</span>
+              <span className="block text-xs text-muted-foreground">
+                Личный доступ
+              </span>
             </span>
-            <ShieldCheck size={16} className="text-primary" aria-label="Защищённый аккаунт" />
+            <ShieldCheck
+              size={16}
+              className="text-primary"
+              aria-label="Защищённый аккаунт"
+            />
           </div>
           <LogoutButton />
         </div>
@@ -134,7 +171,9 @@ export const WorkspaceLayout = ({
             <div>
               <p className="eyebrow">{today}</p>
               <h1>{title}</h1>
-              {description && <p className="workspace-page-description">{description}</p>}
+              {description && (
+                <p className="workspace-page-description">{description}</p>
+              )}
             </div>
             {action && <div className="workspace-page-action">{action}</div>}
           </div>

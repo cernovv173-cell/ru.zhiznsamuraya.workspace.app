@@ -257,6 +257,8 @@ test("project tasks, approvals, materials, change requests and renewals persist 
     };
     assert.equal(approval.approval.status, "WAITING");
     assert.ok(approval.approval.sentAt);
+    approvals[0]!.shareTokenHash = "test-token-hash";
+    approvals[0]!.shareExpiresAt = new Date(Date.now() + 60_000);
     const approvalUpdated = await fetch(
       `${projectUrl}/approvals/${approval.approval.id}`,
       {
@@ -270,6 +272,31 @@ test("project tasks, approvals, materials, change requests and renewals persist 
     );
     assert.equal(approvalUpdated.status, 200);
     assert.ok(approvals[0]?.respondedAt instanceof Date);
+    assert.equal(approvals[0]?.shareTokenHash, null);
+    assert.equal(approvals[0]?.shareExpiresAt, null);
+
+    const approvalReopened = await fetch(
+      `${projectUrl}/approvals/${approval.approval.id}`,
+      {
+        method: "PATCH",
+        headers: jsonHeaders,
+        body: JSON.stringify({ status: "WAITING" }),
+      },
+    );
+    assert.equal(approvalReopened.status, 200);
+    approvals[0]!.shareTokenHash = "content-change-token-hash";
+    approvals[0]!.shareExpiresAt = new Date(Date.now() + 60_000);
+    const approvalContentEdited = await fetch(
+      `${projectUrl}/approvals/${approval.approval.id}`,
+      {
+        method: "PATCH",
+        headers: jsonHeaders,
+        body: JSON.stringify({ details: "Обновлённая версия макета" }),
+      },
+    );
+    assert.equal(approvalContentEdited.status, 200);
+    assert.equal(approvals[0]?.shareTokenHash, null);
+    assert.equal(approvals[0]?.shareExpiresAt, null);
 
     const materialResponse = await fetch(`${projectUrl}/materials`, {
       method: "POST",

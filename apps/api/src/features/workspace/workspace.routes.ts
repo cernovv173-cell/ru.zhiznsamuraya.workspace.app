@@ -1,16 +1,20 @@
 import { Router } from "express";
 import { z } from "zod";
 
+import type { AppConfig } from "../../lib/config.js";
 import type { DatabaseClient } from "../../lib/database/database.js";
 import { HttpError } from "../../lib/http/http-error.js";
 import { validateRequest } from "../../lib/http/validate-request.js";
 import type { AdminAuthConfig } from "../auth/auth.security.js";
 import { requireAdmin } from "../auth/auth.security.js";
+import { createProjectApprovalsShareRouter } from "./project-approvals-share.routes.js";
 import { createProjectContractsRouter } from "./project-contracts.routes.js";
+import { createProjectFilesRouter } from "./project-files.routes.js";
 import {
   decryptProjectRegistrarCredentials,
   encryptProjectRegistrarCredentials,
 } from "./project-registrar-credentials.crypto.js";
+import { createProjectTemplatesRouter } from "./project-templates.routes.js";
 import { createProjectWorkflowRouter } from "./project-workflow.routes.js";
 
 const isoDateSchema = z
@@ -113,6 +117,7 @@ const clientSelect = {
 
 const projectBodySchema = z.object({
   clientId: z.uuid(),
+  templateId: z.uuid().nullable().default(null),
   title: z.string().trim().min(1).max(160),
   totalKopecks: amountSchema,
   deadlineAt: isoDateSchema.nullable().default(null),
@@ -184,11 +189,13 @@ const projectContactSelect = {
 const projectWorkLogBodySchema = z.object({
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().min(1).max(5000),
+  durationMinutes: z.number().int().min(0).max(10_080).default(0),
 });
 const projectWorkLogUpdateSchema = z
   .object({
     title: z.string().trim().min(1).max(160).optional(),
     description: z.string().trim().min(1).max(5000).optional(),
+    durationMinutes: z.number().int().min(0).max(10_080).optional(),
   })
   .refine(
     (input) => Object.keys(input).length > 0,
@@ -203,6 +210,7 @@ const projectWorkLogSelect = {
   projectId: true,
   title: true,
   description: true,
+  durationMinutes: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -283,10 +291,12 @@ export const createWorkspaceRouter = ({
   database,
   auth,
   credentialsEncryptionKey,
+  storage,
 }: {
   readonly database?: DatabaseClient;
   readonly auth: AdminAuthConfig;
   readonly credentialsEncryptionKey?: string;
+  readonly storage?: AppConfig["storage"];
 }): Router => {
   const router = Router();
   router.use(requireAdmin(auth));
@@ -314,7 +324,35 @@ export const createWorkspaceRouter = ({
           checks: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
           tasks: { orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }] },
           approvals: {
+            select: {
+              id: true,
+              projectId: true,
+              title: true,
+              details: true,
+              status: true,
+              clientComment: true,
+              sentAt: true,
+              respondedAt: true,
+              shareExpiresAt: true,
+              createdAt: true,
+              updatedAt: true,
+            },
             orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+          },
+          files: {
+            select: {
+              id: true,
+              projectId: true,
+              fileName: true,
+              contentType: true,
+              sizeBytes: true,
+              caption: true,
+              contextType: true,
+              contextId: true,
+              contextTitle: true,
+              createdAt: true,
+            },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           },
           materials: { orderBy: [{ dueAt: "asc" }, { requestedAt: "asc" }] },
           changeRequests: { orderBy: [{ createdAt: "desc" }] },
@@ -341,7 +379,17 @@ export const createWorkspaceRouter = ({
             amountKopecks: expense.amountKopecks.toString(),
           })),
           tasks: project.tasks ?? [],
-          approvals: project.approvals ?? [],
+          approvals: (project.approvals ?? []).map((approval) => ({
+            ...approval,
+            hasActiveShare:
+              approval.status === "WAITING" &&
+              approval.shareExpiresAt !== null &&
+              approval.shareExpiresAt > new Date(),
+          })),
+          files: (project.files ?? []).map((file) => ({
+            ...file,
+            sizeBytes: file.sizeBytes.toString(),
+          })),
           materials: project.materials ?? [],
           changeRequests: (project.changeRequests ?? []).map(
             (changeRequest) => ({
@@ -554,25 +602,47 @@ export const createWorkspaceRouter = ({
         next(new HttpError(404, "CLIENT_NOT_FOUND", "Клиент не найден."));
         return;
       }
+      const template = input.templateId
+        ? await client.workspaceProjectTemplate.findUnique({
+            where: { id: input.templateId },
+            select: { taskTitles: true, checkTitles: true },
+          })
+        : null;
+      if (input.templateId && !template) {
+        next(
+          new HttpError(404, "TEMPLATE_NOT_FOUND", "Шаблон проекта не найден."),
+        );
+        return;
+      }
+      const { templateId: _templateId, ...projectInput } = input;
+      const initialChecks = template?.checkTitles ?? defaultWebsiteChecks;
       const project = await client.workspaceProject.create({
         data: {
-          ...input,
+          ...projectInput,
           totalKopecks: BigInt(input.totalKopecks),
           deadlineAt: input.deadlineAt ? new Date(input.deadlineAt) : null,
           nextActionAt: input.nextActionAt
             ? new Date(input.nextActionAt)
             : null,
           checks: {
-            create: defaultWebsiteChecks.map((title, position) => ({
+            create: initialChecks.map((title, position) => ({
               title,
               position,
             })),
           },
+          ...(template
+            ? {
+                tasks: {
+                  create: template.taskTitles.map((title) => ({ title })),
+                },
+              }
+            : {}),
         },
         include: {
           client: { select: { name: true } },
           checks: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
           workLogs: true,
+          tasks: true,
         },
       });
       const { client: relatedClient, ...projectData } = project;
@@ -586,8 +656,9 @@ export const createWorkspaceRouter = ({
           contacts: [],
           workLogs: project.workLogs,
           checks: project.checks,
-          tasks: [],
+          tasks: project.tasks ?? [],
           approvals: [],
+          files: [],
           materials: [],
           changeRequests: [],
           renewals: [],
@@ -1108,6 +1179,14 @@ export const createWorkspaceRouter = ({
 
   router.use(createProjectWorkflowRouter({ database }));
   router.use(createProjectContractsRouter({ database }));
+  router.use(createProjectApprovalsShareRouter({ database }));
+  router.use(
+    createProjectFilesRouter({
+      database,
+      storage: storage ?? { apiUrl: undefined, projectToken: undefined },
+    }),
+  );
+  router.use(createProjectTemplatesRouter({ database }));
 
   return router;
 };

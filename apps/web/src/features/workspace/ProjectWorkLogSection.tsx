@@ -27,8 +27,21 @@ import {
   type WorkspaceProjectWorkLog,
 } from "@/features/workspace/workspace.api"
 
-type Draft = ProjectWorkLogInput
-const emptyDraft = (): Draft => ({ title: "", description: "" })
+type Draft = Omit<ProjectWorkLogInput, "durationMinutes"> & {
+  durationHours: string
+}
+const emptyDraft = (): Draft => ({
+  title: "",
+  description: "",
+  durationHours: "",
+})
+const toInput = (draft: Draft): ProjectWorkLogInput => ({
+  title: draft.title.trim(),
+  description: draft.description.trim(),
+  durationMinutes: draft.durationHours.trim()
+    ? Math.round(Number(draft.durationHours.replace(",", ".")) * 60)
+    : 0,
+})
 
 export const ProjectWorkLogSection = ({
   projectId,
@@ -56,7 +69,7 @@ export const ProjectWorkLogSection = ({
       input,
     }: {
       workLogId: string | null
-      input: Draft
+      input: ProjectWorkLogInput
     }) =>
       workLogId
         ? updateProjectWorkLog(projectId, workLogId, input)
@@ -99,7 +112,13 @@ export const ProjectWorkLogSection = ({
   const startEditing = (entry: WorkspaceProjectWorkLog) => {
     setAdding(false)
     setEditingId(entry.id)
-    setDraft({ title: entry.title, description: entry.description })
+    setDraft({
+      title: entry.title,
+      description: entry.description,
+      durationHours: entry.durationMinutes
+        ? String(entry.durationMinutes / 60)
+        : "",
+    })
   }
 
   const submit = (
@@ -107,15 +126,23 @@ export const ProjectWorkLogSection = ({
     workLogId: string | null
   ) => {
     event.preventDefault()
-    const input = {
-      title: draft.title.trim(),
-      description: draft.description.trim(),
+    const durationHours = draft.durationHours.trim()
+      ? Number(draft.durationHours.replace(",", "."))
+      : 0
+    if (
+      !Number.isFinite(durationHours) ||
+      durationHours < 0 ||
+      durationHours > 168 ||
+      !Number.isInteger(durationHours * 4)
+    ) {
+      toast.error("Укажите время от 0 до 168 часов с шагом 0,25 часа.")
+      return
     }
-    if (!input.title || !input.description) {
+    if (!draft.title.trim() || !draft.description.trim()) {
       toast.error("Заполните название и пояснение.")
       return
     }
-    saveMutation.mutate({ workLogId, input })
+    saveMutation.mutate({ workLogId, input: toInput(draft) })
   }
 
   const form = (workLogId: string | null) => {
@@ -138,6 +165,27 @@ export const ProjectWorkLogSection = ({
               }
               placeholder="Например: собран первый экран сайта"
             />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${prefix}-duration`}>
+              Затраченное время, ч
+            </FieldLabel>
+            <Input
+              id={`${prefix}-duration`}
+              type="number"
+              min="0"
+              max="168"
+              step="0.25"
+              inputMode="decimal"
+              value={draft.durationHours}
+              onChange={(event) =>
+                setDraft({ ...draft, durationHours: event.target.value })
+              }
+              placeholder="Например, 1,5"
+            />
+            <p className="text-xs text-muted-foreground">
+              Можно оставить пустым. Принимаются четверти часа.
+            </p>
           </Field>
           <Field>
             <FieldLabel htmlFor={`${prefix}-description`}>
@@ -234,6 +282,9 @@ export const ProjectWorkLogSection = ({
                       <h3 className="font-semibold">{entry.title}</h3>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {formatDateTime(entry.updatedAt)}
+                        {entry.durationMinutes > 0
+                          ? ` · ${Math.floor(entry.durationMinutes / 60)} ч ${entry.durationMinutes % 60} мин`
+                          : ""}
                       </p>
                     </div>
                     <div className="flex shrink-0 gap-1">
