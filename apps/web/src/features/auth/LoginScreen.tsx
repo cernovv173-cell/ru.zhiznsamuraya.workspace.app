@@ -1,5 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { ArrowRight, KeyRound, LockKeyhole, ShieldCheck } from "lucide-react"
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LockKeyhole,
+  ShieldCheck,
+} from "lucide-react"
 import { type FormEvent, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -13,6 +20,7 @@ export const LoginScreen = () => {
   const queryClient = useQueryClient()
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const login = useMutation({
     mutationFn: loginAdmin,
     onSuccess: (session) => {
@@ -53,7 +61,9 @@ export const LoginScreen = () => {
               <LockKeyhole size={19} aria-hidden="true" />
             </div>
             <p className="eyebrow text-primary">ЗАКРЫТЫЙ ВХОД</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight">Войти в кабинет</h2>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+              Войти в кабинет
+            </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               Используйте данные администратора, чтобы открыть рабочую зону.
             </p>
@@ -87,26 +97,48 @@ export const LoginScreen = () => {
                     id="admin-password"
                     name="password"
                     required
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder="••••••••"
-                    className="h-11 rounded-xl bg-background pr-3 pl-10"
+                    className="h-11 rounded-xl bg-background pr-12 pl-10"
                   />
+                  <Button
+                    aria-controls="admin-password"
+                    aria-label={
+                      showPassword ? "Скрыть пароль" : "Показать пароль"
+                    }
+                    aria-pressed={showPassword}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    size="icon-sm"
+                    type="button"
+                    variant="ghost"
+                  >
+                    {showPassword ? <EyeOff /> : <Eye />}
+                  </Button>
                 </div>
               </div>
 
               {login.isError && (
-                <p role="alert" className="rounded-xl bg-destructive/8 px-3.5 py-3 text-sm text-destructive">
+                <p
+                  role="alert"
+                  className="rounded-xl bg-destructive/8 px-3.5 py-3 text-sm text-destructive"
+                >
                   {login.error instanceof Error
                     ? login.error.message
                     : "Не удалось войти. Проверьте логин и пароль."}
                 </p>
               )}
 
-              <Button className="h-11 w-full rounded-xl text-sm font-semibold" disabled={login.isPending}>
+              <Button
+                className="h-11 w-full rounded-xl text-sm font-semibold"
+                disabled={login.isPending}
+              >
                 {login.isPending ? "Проверяем доступ…" : "Войти в рабочую зону"}
-                {!login.isPending && <ArrowRight data-icon="inline-end" size={16} />}
+                {!login.isPending && (
+                  <ArrowRight data-icon="inline-end" size={16} />
+                )}
               </Button>
             </form>
 
