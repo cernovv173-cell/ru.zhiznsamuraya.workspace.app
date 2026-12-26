@@ -6,10 +6,12 @@ import { HttpError } from "../../lib/http/http-error.js";
 import { validateRequest } from "../../lib/http/validate-request.js";
 import type { AdminAuthConfig } from "../auth/auth.security.js";
 import { requireAdmin } from "../auth/auth.security.js";
+import { createProjectContractsRouter } from "./project-contracts.routes.js";
 import {
   decryptProjectRegistrarCredentials,
   encryptProjectRegistrarCredentials,
 } from "./project-registrar-credentials.crypto.js";
+import { createProjectWorkflowRouter } from "./project-workflow.routes.js";
 
 const isoDateSchema = z
   .string()
@@ -310,6 +312,13 @@ export const createWorkspaceRouter = ({
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           },
           checks: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
+          tasks: { orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }] },
+          approvals: {
+            orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+          },
+          materials: { orderBy: [{ dueAt: "asc" }, { requestedAt: "asc" }] },
+          changeRequests: { orderBy: [{ createdAt: "desc" }] },
+          renewals: { orderBy: [{ renewalAt: "asc" }] },
         },
         orderBy: [{ updatedAt: "desc" }, { title: "asc" }],
       }),
@@ -330,6 +339,20 @@ export const createWorkspaceRouter = ({
           expenses: project.expenses.map((expense) => ({
             ...expense,
             amountKopecks: expense.amountKopecks.toString(),
+          })),
+          tasks: project.tasks ?? [],
+          approvals: project.approvals ?? [],
+          materials: project.materials ?? [],
+          changeRequests: (project.changeRequests ?? []).map(
+            (changeRequest) => ({
+              ...changeRequest,
+              extraCostKopecks:
+                changeRequest.extraCostKopecks?.toString() ?? null,
+            }),
+          ),
+          renewals: (project.renewals ?? []).map((renewal) => ({
+            ...renewal,
+            amountKopecks: renewal.amountKopecks?.toString() ?? null,
           })),
         };
       }),
@@ -563,6 +586,11 @@ export const createWorkspaceRouter = ({
           contacts: [],
           workLogs: project.workLogs,
           checks: project.checks,
+          tasks: [],
+          approvals: [],
+          materials: [],
+          changeRequests: [],
+          renewals: [],
         },
       });
     },
@@ -1077,6 +1105,9 @@ export const createWorkspaceRouter = ({
       }
     },
   );
+
+  router.use(createProjectWorkflowRouter({ database }));
+  router.use(createProjectContractsRouter({ database }));
 
   return router;
 };

@@ -15,8 +15,13 @@ import {
   MetricCard,
 } from "@/features/workspace/WorkspaceUI"
 import { ProjectEditor } from "@/features/workspace/ProjectEditor"
+import { ProjectApprovals } from "@/features/workspace/ProjectApprovals"
+import { ProjectChangeRequests } from "@/features/workspace/ProjectChangeRequests"
 import { ProjectContacts } from "@/features/workspace/ProjectContacts"
+import { ProjectMaterials } from "@/features/workspace/ProjectMaterials"
 import { ProjectRegistrarCredentials } from "@/features/workspace/ProjectRegistrarCredentials"
+import { ProjectRenewals } from "@/features/workspace/ProjectRenewals"
+import { ProjectTasks } from "@/features/workspace/ProjectTasks"
 import { ProjectWebsiteChecklist } from "@/features/workspace/ProjectWebsiteChecklist"
 import { ProjectWorkLogSection } from "@/features/workspace/ProjectWorkLogSection"
 import {
@@ -121,6 +126,14 @@ const ProjectDetailsPage = () => {
         key={`${project.id}-${project.updatedAt}`}
         project={project}
       />
+      <ProjectTasks projectId={project.id} tasks={project.tasks} />
+      <ProjectApprovals projectId={project.id} approvals={project.approvals} />
+      <ProjectMaterials projectId={project.id} materials={project.materials} />
+      <ProjectChangeRequests
+        projectId={project.id}
+        changeRequests={project.changeRequests}
+      />
+      <ProjectRenewals projectId={project.id} renewals={project.renewals} />
       <ProjectRegistrarCredentials projectId={project.id} />
       <ProjectWebsiteChecklist projectId={project.id} checks={project.checks} />
       <ProjectWorkLogSection

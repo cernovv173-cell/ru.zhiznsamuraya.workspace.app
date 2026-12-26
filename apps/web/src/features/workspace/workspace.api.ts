@@ -92,6 +92,98 @@ export type WorkspaceProjectCheck = {
   updatedAt: string
 }
 
+export type WorkspaceProjectTaskStatus =
+  "TODO" | "IN_PROGRESS" | "WAITING_CLIENT" | "DONE"
+export type WorkspaceProjectTaskPriority = "LOW" | "NORMAL" | "HIGH"
+export type WorkspaceProjectTask = {
+  id: string
+  projectId: string
+  title: string
+  description: string
+  status: WorkspaceProjectTaskStatus
+  priority: WorkspaceProjectTaskPriority
+  dueAt: string | null
+  completedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+export type ProjectTaskInput = Omit<
+  WorkspaceProjectTask,
+  "id" | "projectId" | "completedAt" | "createdAt" | "updatedAt"
+>
+
+export type WorkspaceProjectApprovalStatus =
+  "DRAFT" | "WAITING" | "APPROVED" | "CHANGES_REQUESTED"
+export type WorkspaceProjectApproval = {
+  id: string
+  projectId: string
+  title: string
+  details: string
+  status: WorkspaceProjectApprovalStatus
+  clientComment: string
+  sentAt: string | null
+  respondedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+export type ProjectApprovalInput = Pick<
+  WorkspaceProjectApproval,
+  "title" | "details" | "status" | "clientComment"
+>
+
+export type WorkspaceProjectMaterial = {
+  id: string
+  projectId: string
+  title: string
+  details: string
+  status: "WAITING" | "RECEIVED"
+  requestedAt: string
+  dueAt: string | null
+  receivedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+export type ProjectMaterialInput = Pick<
+  WorkspaceProjectMaterial,
+  "title" | "details" | "status" | "dueAt"
+>
+
+export type WorkspaceProjectChangeRequestStatus =
+  "NEW" | "AGREED" | "DECLINED" | "COMPLETED"
+export type WorkspaceProjectChangeRequest = {
+  id: string
+  projectId: string
+  title: string
+  description: string
+  status: WorkspaceProjectChangeRequestStatus
+  extraCostKopecks: string | null
+  extraDays: number
+  createdAt: string
+  updatedAt: string
+}
+export type ProjectChangeRequestInput = Pick<
+  WorkspaceProjectChangeRequest,
+  "title" | "description" | "status" | "extraCostKopecks" | "extraDays"
+>
+
+export type WorkspaceProjectRenewalType = "DOMAIN" | "HOSTING" | "SSL" | "OTHER"
+export type WorkspaceProjectRenewal = {
+  id: string
+  projectId: string
+  type: WorkspaceProjectRenewalType
+  title: string
+  provider: string
+  renewalAt: string
+  amountKopecks: string | null
+  notes: string
+  createdAt: string
+  updatedAt: string
+}
+export type ProjectRenewalInput = Pick<
+  WorkspaceProjectRenewal,
+  "type" | "title" | "provider" | "renewalAt" | "amountKopecks" | "notes"
+>
+
 export type WorkspaceProject = {
   id: string
   clientId: string
@@ -110,6 +202,11 @@ export type WorkspaceProject = {
   contacts: WorkspaceProjectContact[]
   workLogs: WorkspaceProjectWorkLog[]
   checks: WorkspaceProjectCheck[]
+  tasks: WorkspaceProjectTask[]
+  approvals: WorkspaceProjectApproval[]
+  materials: WorkspaceProjectMaterial[]
+  changeRequests: WorkspaceProjectChangeRequest[]
+  renewals: WorkspaceProjectRenewal[]
 }
 
 export type WorkspaceData = {
@@ -289,6 +386,145 @@ export const deleteProjectCheck = async (
   )
 }
 
+export const createProjectTask = (projectId: string, input: ProjectTaskInput) =>
+  fetchJson<{ task: WorkspaceProjectTask }>(
+    `/api/workspace/projects/${projectId}/tasks`,
+    { method: "POST", body: input }
+  )
+
+export const updateProjectTask = (
+  projectId: string,
+  taskId: string,
+  input: Partial<ProjectTaskInput>
+) =>
+  fetchJson<{ task: WorkspaceProjectTask }>(
+    `/api/workspace/projects/${projectId}/tasks/${taskId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deleteProjectTask = async (projectId: string, taskId: string) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/tasks/${taskId}`,
+    { method: "DELETE" }
+  )
+}
+
+export const createProjectApproval = (
+  projectId: string,
+  input: ProjectApprovalInput
+) =>
+  fetchJson<{ approval: WorkspaceProjectApproval }>(
+    `/api/workspace/projects/${projectId}/approvals`,
+    { method: "POST", body: input }
+  )
+
+export const updateProjectApproval = (
+  projectId: string,
+  approvalId: string,
+  input: Partial<ProjectApprovalInput>
+) =>
+  fetchJson<{ approval: WorkspaceProjectApproval }>(
+    `/api/workspace/projects/${projectId}/approvals/${approvalId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deleteProjectApproval = async (
+  projectId: string,
+  approvalId: string
+) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/approvals/${approvalId}`,
+    { method: "DELETE" }
+  )
+}
+
+export const createProjectMaterial = (
+  projectId: string,
+  input: ProjectMaterialInput
+) =>
+  fetchJson<{ material: WorkspaceProjectMaterial }>(
+    `/api/workspace/projects/${projectId}/materials`,
+    { method: "POST", body: input }
+  )
+
+export const updateProjectMaterial = (
+  projectId: string,
+  materialId: string,
+  input: Partial<ProjectMaterialInput>
+) =>
+  fetchJson<{ material: WorkspaceProjectMaterial }>(
+    `/api/workspace/projects/${projectId}/materials/${materialId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deleteProjectMaterial = async (
+  projectId: string,
+  materialId: string
+) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/materials/${materialId}`,
+    { method: "DELETE" }
+  )
+}
+
+export const createProjectChangeRequest = (
+  projectId: string,
+  input: ProjectChangeRequestInput
+) =>
+  fetchJson<{ changeRequest: WorkspaceProjectChangeRequest }>(
+    `/api/workspace/projects/${projectId}/change-requests`,
+    { method: "POST", body: input }
+  )
+
+export const updateProjectChangeRequest = (
+  projectId: string,
+  changeRequestId: string,
+  input: Partial<ProjectChangeRequestInput>
+) =>
+  fetchJson<{ changeRequest: WorkspaceProjectChangeRequest }>(
+    `/api/workspace/projects/${projectId}/change-requests/${changeRequestId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deleteProjectChangeRequest = async (
+  projectId: string,
+  changeRequestId: string
+) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/change-requests/${changeRequestId}`,
+    { method: "DELETE" }
+  )
+}
+
+export const createProjectRenewal = (
+  projectId: string,
+  input: ProjectRenewalInput
+) =>
+  fetchJson<{ renewal: WorkspaceProjectRenewal }>(
+    `/api/workspace/projects/${projectId}/renewals`,
+    { method: "POST", body: input }
+  )
+
+export const updateProjectRenewal = (
+  projectId: string,
+  renewalId: string,
+  input: Partial<ProjectRenewalInput>
+) =>
+  fetchJson<{ renewal: WorkspaceProjectRenewal }>(
+    `/api/workspace/projects/${projectId}/renewals/${renewalId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deleteProjectRenewal = async (
+  projectId: string,
+  renewalId: string
+) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/renewals/${renewalId}`,
+    { method: "DELETE" }
+  )
+}
+
 export const getProjectRegistrarCredentials = async (
   projectId: string,
   signal?: AbortSignal
@@ -363,6 +599,17 @@ export const rublesToKopecks = (value: string) => {
   return amount > 0n && amount.toString().length <= 16
     ? amount.toString()
     : null
+}
+
+export const rublesToOptionalKopecks = (
+  value: string
+): string | null | undefined => {
+  const normalized = value.trim().replace(",", ".")
+  if (!normalized) return null
+  if (!/^\d+(?:\.\d{1,2})?$/u.test(normalized)) return undefined
+  const [rubles = "0", kopecks = ""] = normalized.split(".")
+  const amount = BigInt(rubles) * 100n + BigInt(kopecks.padEnd(2, "0"))
+  return amount.toString().length <= 16 ? amount.toString() : undefined
 }
 
 export const formatMoney = (kopecks: string | bigint) =>

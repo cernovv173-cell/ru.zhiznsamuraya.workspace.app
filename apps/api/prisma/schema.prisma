@@ -63,6 +63,57 @@ enum ClientInteractionChannel {
   @@map("client_interaction_channel")
 }
 
+enum ProjectTaskStatus {
+  TODO
+  IN_PROGRESS
+  WAITING_CLIENT
+  DONE
+
+  @@map("project_task_status")
+}
+
+enum ProjectTaskPriority {
+  LOW
+  NORMAL
+  HIGH
+
+  @@map("project_task_priority")
+}
+
+enum ProjectApprovalStatus {
+  DRAFT
+  WAITING
+  APPROVED
+  CHANGES_REQUESTED
+
+  @@map("project_approval_status")
+}
+
+enum ProjectMaterialStatus {
+  WAITING
+  RECEIVED
+
+  @@map("project_material_status")
+}
+
+enum ProjectChangeRequestStatus {
+  NEW
+  AGREED
+  DECLINED
+  COMPLETED
+
+  @@map("project_change_request_status")
+}
+
+enum ProjectRenewalType {
+  DOMAIN
+  HOSTING
+  SSL
+  OTHER
+
+  @@map("project_renewal_type")
+}
+
 model AppSetting {
   key       String   @id
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -129,6 +180,11 @@ model WorkspaceProject {
   workLogs            WorkspaceProjectWorkLog[]
   checks              WorkspaceProjectCheck[]
   registrarCredential WorkspaceProjectRegistrarCredential?
+  tasks               WorkspaceProjectTask[]
+  approvals           WorkspaceProjectApproval[]
+  materials           WorkspaceProjectMaterial[]
+  changeRequests      WorkspaceProjectChangeRequest[]
+  renewals            WorkspaceProjectRenewal[]
 
   @@index([status, deadlineAt])
   @@index([clientId, createdAt])
@@ -214,4 +270,88 @@ model WorkspaceProjectRegistrarCredential {
   project          WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@map("workspace_project_registrar_credentials")
+}
+
+model WorkspaceProjectTask {
+  id          String              @id @default(uuid()) @db.Uuid
+  projectId   String              @map("project_id") @db.Uuid
+  title       String              @db.VarChar(160)
+  description String              @default("") @db.VarChar(2000)
+  status      ProjectTaskStatus   @default(TODO)
+  priority    ProjectTaskPriority @default(NORMAL)
+  dueAt       DateTime?           @map("due_at") @db.Timestamptz(3)
+  completedAt DateTime?           @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project     WorkspaceProject    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, status, dueAt])
+  @@map("workspace_project_tasks")
+}
+
+model WorkspaceProjectApproval {
+  id            String                @id @default(uuid()) @db.Uuid
+  projectId     String                @map("project_id") @db.Uuid
+  title         String                @db.VarChar(160)
+  details       String                @default("") @db.VarChar(2000)
+  status        ProjectApprovalStatus @default(DRAFT)
+  clientComment String                @default("") @map("client_comment") @db.VarChar(2000)
+  sentAt        DateTime?             @map("sent_at") @db.Timestamptz(3)
+  respondedAt   DateTime?             @map("responded_at") @db.Timestamptz(3)
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project       WorkspaceProject      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, status, sentAt])
+  @@map("workspace_project_approvals")
+}
+
+model WorkspaceProjectMaterial {
+  id          String                @id @default(uuid()) @db.Uuid
+  projectId   String                @map("project_id") @db.Uuid
+  title       String                @db.VarChar(160)
+  details     String                @default("") @db.VarChar(2000)
+  status      ProjectMaterialStatus @default(WAITING)
+  requestedAt DateTime              @default(now()) @map("requested_at") @db.Timestamptz(3)
+  dueAt       DateTime?             @map("due_at") @db.Timestamptz(3)
+  receivedAt  DateTime?             @map("received_at") @db.Timestamptz(3)
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project     WorkspaceProject      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, status, dueAt])
+  @@map("workspace_project_materials")
+}
+
+model WorkspaceProjectChangeRequest {
+  id               String                     @id @default(uuid()) @db.Uuid
+  projectId        String                     @map("project_id") @db.Uuid
+  title            String                     @db.VarChar(160)
+  description      String                     @default("") @db.VarChar(3000)
+  status           ProjectChangeRequestStatus @default(NEW)
+  extraCostKopecks BigInt?                    @map("extra_cost_kopecks")
+  extraDays        Int                        @default(0) @map("extra_days")
+  createdAt        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project          WorkspaceProject           @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, status, createdAt])
+  @@map("workspace_project_change_requests")
+}
+
+model WorkspaceProjectRenewal {
+  id            String             @id @default(uuid()) @db.Uuid
+  projectId     String             @map("project_id") @db.Uuid
+  type          ProjectRenewalType
+  title         String             @db.VarChar(160)
+  provider      String             @default("") @db.VarChar(160)
+  renewalAt     DateTime           @map("renewal_at") @db.Timestamptz(3)
+  amountKopecks BigInt?            @map("amount_kopecks")
+  notes         String             @default("") @db.VarChar(2000)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project       WorkspaceProject   @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, renewalAt])
+  @@map("workspace_project_renewals")
 }

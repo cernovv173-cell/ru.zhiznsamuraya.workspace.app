@@ -19,6 +19,7 @@ import {
   LoadingState,
   MetricCard,
 } from "@/features/workspace/WorkspaceUI"
+import { ProjectReminders } from "@/features/workspace/ProjectReminders"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
   formatDate,
@@ -277,6 +278,8 @@ const DashboardPage = () => {
           </CardContent>
         </Card>
       </section>
+
+      <ProjectReminders projects={projects} />
 
       <Card className="workspace-panel mt-4">
         <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
