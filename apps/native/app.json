@@ -11,7 +11,8 @@
       "bundleIdentifier": "ru.zhiznsamuraya.workspace.app"
     },
     "android": {
-      "package": "ru.zhiznsamuraya.workspace.app"
+      "package": "ru.zhiznsamuraya.workspace.app",
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro",
