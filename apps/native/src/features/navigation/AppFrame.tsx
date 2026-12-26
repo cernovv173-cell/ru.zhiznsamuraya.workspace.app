@@ -7,13 +7,15 @@ import {
   House,
   LockKeyhole,
 } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { SakuraBackground } from "@/components/SakuraBackground";
 import { Text } from "@/components/ui/text";
 import { useAuth } from "@/features/auth/useAuth";
 import { theme } from "@/lib/theme";
+
+import brandMark from "../../../assets/brand-mark.png";
 
 type TabKey = "home" | "projects" | "clients" | "templates" | "settings";
 type AppFrameProps = {
@@ -51,10 +53,7 @@ export const AppFrame = ({ title, subtitle, activeTab, children, back = false }:
                 <ChevronLeft size={22} color={theme.colors.onPrimary} />
               </Pressable>
             ) : (
-              <View className="h-10 w-10 items-center justify-center rounded-full border border-[#d09bb1]/70 bg-[#b64f7d]">
-                <View className="absolute inset-1 rounded-full border border-white/40" />
-                <Text className="text-lg font-semibold text-[#fff8fc]">武</Text>
-              </View>
+              <Image source={brandMark} resizeMode="contain" style={{ width: 40, height: 40 }} />
             )}
             <View className="min-w-0 flex-1">
               <Text className="text-xs font-bold tracking-[2px] text-[#d09bb1]">ЖИЗНЬ САМУРАЯ</Text>

@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { BrandMark } from "@/components/BrandMark"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -94,9 +95,7 @@ const ReleaseCard = ({ release }: { release: AndroidRelease }) => {
     <Card className="workspace-panel">
       <CardContent className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_auto] lg:items-center">
         <div className="flex min-w-0 items-start gap-4">
-          <span className="brand-symbol shrink-0" aria-hidden="true">
-            武
-          </span>
+          <BrandMark className="shrink-0" />
           <div className="min-w-0">
             <div className="flex flex-wrap gap-1.5">
               <Badge variant="secondary">

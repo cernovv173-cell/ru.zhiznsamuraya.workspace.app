@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { type FormEvent, useState } from "react"
 
+import { BrandMark } from "@/components/BrandMark"
 import { SakuraBackground } from "@/components/SakuraBackground"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -43,9 +44,7 @@ export const LoginScreen = () => {
 
       <div className="login-content">
         <section className="login-brand">
-          <div className="brand-symbol" aria-hidden="true">
-            <span>武</span>
-          </div>
+          <BrandMark />
           <p className="eyebrow">ЛИЧНОЕ РАБОЧЕЕ ПРОСТРАНСТВО</p>
           <h1>Жизнь самурая</h1>
           <p className="login-lead">

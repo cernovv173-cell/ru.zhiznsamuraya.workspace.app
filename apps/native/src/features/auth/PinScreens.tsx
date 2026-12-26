@@ -1,6 +1,13 @@
 import { Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { SakuraBackground } from "@/components/SakuraBackground";
@@ -9,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { useAuth } from "@/features/auth/useAuth";
 import { theme } from "@/lib/theme";
+
+import brandMark from "../../../assets/brand-mark.png";
 
 const PinCodeField = ({
   value,
@@ -55,10 +64,11 @@ const SecurityCard = ({ children }: { children: React.ReactNode }) => (
       >
         <View className="mx-auto w-full max-w-lg px-6 py-10">
           <View className="mb-8 items-center">
-            <View className="mb-4 h-14 w-14 items-center justify-center rounded-full border border-[#d09bb1] bg-[#b64f7d]">
-              <View className="absolute inset-1.5 rounded-full border border-white/45" />
-              <Text className="text-2xl font-semibold text-[#fff8fc]">武</Text>
-            </View>
+            <Image
+              source={brandMark}
+              resizeMode="contain"
+              style={{ width: 56, height: 56, marginBottom: 16 }}
+            />
             <Text className="text-xs font-bold tracking-[3px] text-[#b64f7d]">
               ЗАЩИТА ПРИЛОЖЕНИЯ
             </Text>

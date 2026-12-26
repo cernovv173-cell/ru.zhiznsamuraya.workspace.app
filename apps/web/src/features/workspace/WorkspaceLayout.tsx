@@ -14,6 +14,7 @@ import {
 import type { ReactNode } from "react"
 import { toast } from "sonner"
 
+import { BrandMark } from "@/components/BrandMark"
 import { SakuraBackground } from "@/components/SakuraBackground"
 import { Button } from "@/components/ui/button"
 import { logoutAdmin } from "@/features/auth/auth.api"
@@ -74,9 +75,7 @@ const Brand = ({ dark = false }: { dark?: boolean }) => (
     to="/"
     className={`workspace-brand flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring ${dark ? "workspace-brand-dark" : ""}`}
   >
-    <span className="brand-symbol brand-symbol-small" aria-hidden="true">
-      武
-    </span>
+    <BrandMark className="brand-symbol-small" />
     <span className="min-w-0">
       <span className="workspace-brand-title block truncate text-sm font-semibold tracking-tight">
         Жизнь самурая

@@ -11,6 +11,7 @@ import {
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
+import { BrandMark } from "@/components/BrandMark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -66,9 +67,7 @@ const ApprovalPage = () => {
     <main className="grid min-h-svh place-items-center bg-[linear-gradient(145deg,#f8eef6_0%,#faf5fb_50%,#eef3ef_100%)] px-4 py-10 sm:px-6">
       <div className="grid w-full max-w-2xl gap-5">
         <header className="flex items-center justify-center gap-3 text-center">
-          <span className="brand-symbol brand-symbol-small" aria-hidden="true">
-            武
-          </span>
+          <BrandMark className="brand-symbol-small" />
           <div className="text-left">
             <p className="text-sm font-semibold">Жизнь самурая</p>
             <p className="text-xs text-muted-foreground">
