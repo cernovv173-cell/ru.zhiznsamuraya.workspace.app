@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Жизнь самурая",
+    "slug": "zhizn-samuraya-native",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["android", "ios", "web"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ru.zhiznsamuraya.workspace.native"
+    },
+    "android": {
+      "package": "ru.zhiznsamuraya.workspace.native"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "zhizn-samuraya-native",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Разрешить вход в рабочую зону с помощью Face ID."
+        }
+      ],
+      "expo-notifications",
+      "expo-document-picker"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

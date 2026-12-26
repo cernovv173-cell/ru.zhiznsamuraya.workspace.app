@@ -1,4 +1,9 @@
-import { Router } from "express";
+import {
+  type NextFunction,
+  type Request,
+  type Response,
+  Router,
+} from "express";
 import { z } from "zod";
 
 import { HttpError } from "../../lib/http/http-error.js";
@@ -10,7 +15,7 @@ import {
   createAdminSessionToken,
   createLoginAttemptLimiter,
   isValidAdminSession,
-  readAdminCookie,
+  readAdminSessionToken,
   verifyAdminCredentials,
 } from "./auth.security.js";
 
@@ -37,7 +42,7 @@ export const createAuthRouter = (auth: AdminAuthConfig): Router => {
 
   router.get("/session", (request, response) => {
     const valid = isValidAdminSession(
-      readAdminCookie(request),
+      readAdminSessionToken(request),
       auth.sessionSecret,
     );
     if (!valid) {
@@ -52,10 +57,9 @@ export const createAuthRouter = (auth: AdminAuthConfig): Router => {
     response.json({ authenticated: true, username: auth.username });
   });
 
-  router.post(
-    "/login",
-    validateRequest({ body: loginSchema }),
-    (request, response, next) => {
+  const handleLogin =
+    (returnToken: boolean) =>
+    (request: Request, response: Response, next: NextFunction) => {
       const body = response.locals.input.body as z.infer<typeof loginSchema>;
       const address = request.ip ?? request.socket.remoteAddress ?? "unknown";
 
@@ -85,14 +89,28 @@ export const createAuthRouter = (auth: AdminAuthConfig): Router => {
 
       limiter.clearAddress(address);
       const token = createAdminSessionToken(auth.sessionSecret);
-      response.setHeader(
-        "Set-Cookie",
-        createAdminCookie(token, auth.secureCookies),
-      );
-      response
-        .status(200)
-        .json({ authenticated: true, username: auth.username });
-    },
+      if (!returnToken) {
+        response.setHeader(
+          "Set-Cookie",
+          createAdminCookie(token, auth.secureCookies),
+        );
+      }
+      response.status(200).json({
+        authenticated: true,
+        username: auth.username,
+        ...(returnToken ? { accessToken: token } : {}),
+      });
+    };
+
+  router.post(
+    "/login",
+    validateRequest({ body: loginSchema }),
+    handleLogin(false),
+  );
+  router.post(
+    "/mobile/login",
+    validateRequest({ body: loginSchema }),
+    handleLogin(true),
   );
 
   clearSession(router, auth);

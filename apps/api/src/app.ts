@@ -58,9 +58,21 @@ export const createApp = ({
     if (request.method === "OPTIONS") {
       response.setHeader(
         "Access-Control-Allow-Methods",
-        "GET, POST, PATCH, OPTIONS",
+        "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
       );
-      response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      response.setHeader(
+        "Access-Control-Allow-Headers",
+        [
+          "Content-Type",
+          "Authorization",
+          "X-Project-File-Name",
+          "X-Project-File-Content-Type",
+          "X-Project-File-Caption",
+          "X-Project-File-Context-Type",
+          "X-Project-File-Context-Id",
+          "X-Project-Upload-Id",
+        ].join(", "),
+      );
       response.status(204).end();
       return;
     }

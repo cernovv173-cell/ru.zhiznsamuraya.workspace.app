@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "uniwind";
+@import "tw-animate-css";
+
+@theme {
+  --color-background: #f4f0e8;
+  --color-foreground: #252923;
+  --color-card: #fffdf8;
+  --color-card-foreground: #252923;
+  --color-popover: #fffdf8;
+  --color-popover-foreground: #252923;
+  --color-primary: #a3483b;
+  --color-primary-foreground: #fff8ee;
+  --color-secondary: #ece5d8;
+  --color-secondary-foreground: #34382f;
+  --color-muted: #eee9df;
+  --color-muted-foreground: #77776f;
+  --color-accent: #e8ddd0;
+  --color-accent-foreground: #7e302b;
+  --color-destructive: #a93730;
+  --color-destructive-foreground: #fff8ee;
+  --color-border: #e4ded2;
+  --color-input: #ddd5c8;
+  --color-ring: #a3483b;
+}
