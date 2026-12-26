@@ -50,8 +50,8 @@ const LogoutButton = ({ mobile = false }: { mobile?: boolean }) => {
       aria-label={mobile ? "Выйти из аккаунта" : undefined}
       className={
         mobile
-          ? "size-10 rounded-xl"
-          : "h-10 w-full justify-start rounded-xl px-3 text-muted-foreground"
+          ? "workspace-logout-button size-10 rounded-xl"
+          : "workspace-logout-button h-10 w-full justify-start rounded-xl px-3 text-muted-foreground"
       }
       onClick={() => logout.mutate()}
       disabled={logout.isPending}
@@ -66,19 +66,19 @@ const LogoutButton = ({ mobile = false }: { mobile?: boolean }) => {
   )
 }
 
-const Brand = () => (
+const Brand = ({ dark = false }: { dark?: boolean }) => (
   <Link
     to="/"
-    className="flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    className={`workspace-brand flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring ${dark ? "workspace-brand-dark" : ""}`}
   >
     <span className="brand-symbol brand-symbol-small" aria-hidden="true">
-      侍
+      武
     </span>
     <span className="min-w-0">
-      <span className="block truncate text-sm font-semibold tracking-tight">
+      <span className="workspace-brand-title block truncate text-sm font-semibold tracking-tight">
         Жизнь самурая
       </span>
-      <span className="mt-0.5 block text-[11px] text-muted-foreground">
+      <span className="workspace-brand-subtitle mt-0.5 block text-[11px] text-muted-foreground">
         ЛИЧНОЕ ПРОСТРАНСТВО
       </span>
     </span>
@@ -134,7 +134,7 @@ export const WorkspaceLayout = ({
   return (
     <div className="workspace-shell">
       <aside className="workspace-sidebar">
-        <Brand />
+        <Brand dark />
         <div className="workspace-private-tag">
           <ShieldCheck size={15} aria-hidden="true" />
           <span>Закрытая рабочая зона</span>

@@ -42,7 +42,7 @@ export const LoginScreen = () => {
       <div className="login-content">
         <section className="login-brand">
           <div className="brand-symbol" aria-hidden="true">
-            <span>侍</span>
+            <span>武</span>
           </div>
           <p className="eyebrow">ЛИЧНОЕ РАБОЧЕЕ ПРОСТРАНСТВО</p>
           <h1>Жизнь самурая</h1>

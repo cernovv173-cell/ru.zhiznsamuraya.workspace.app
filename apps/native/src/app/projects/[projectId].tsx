@@ -81,9 +81,9 @@ const ProjectDetailPage = () => {
   if (!project)
     return (
       <AppFrame title="Проект не найден" activeTab="projects" back>
-        <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-5">
-          <Text className="text-base font-semibold text-[#34382f]">Проект недоступен</Text>
-          <Text className="mt-1 text-sm leading-5 text-[#77776f]">
+        <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-5">
+          <Text className="text-base font-semibold text-[#31352d]">Проект недоступен</Text>
+          <Text className="mt-1 text-sm leading-5 text-[#756d62]">
             Обновите список или откройте другой проект.
           </Text>
         </View>
@@ -136,34 +136,34 @@ const ProjectDetailPage = () => {
 
   return (
     <AppFrame title={project.title} subtitle={project.clientName} activeTab="projects" back>
-      <View className="overflow-hidden rounded-2xl bg-[#202923] p-5">
+      <View className="overflow-hidden rounded-2xl bg-[#202821] p-5">
         <View className="absolute -right-6 -top-10 h-36 w-36 rounded-full border border-white/10" />
         <View className="flex-row items-start justify-between gap-3">
           <View className="min-w-0 flex-1">
-            <Text className="text-[10px] font-bold tracking-[1.7px] text-[#d8ba92]">
+            <Text className="text-[10px] font-bold tracking-[1.7px] text-[#c8a66b]">
               КАРТОЧКА ПРОЕКТА
             </Text>
-            <Text className="mt-2 text-2xl font-semibold leading-8 text-[#fff8ee]">
+            <Text className="mt-2 text-2xl font-semibold leading-8 text-[#fff8e9]">
               {project.title}
             </Text>
-            <Text className="mt-1 text-sm text-[#d2d6cc]">{project.clientName}</Text>
+            <Text className="mt-1 text-sm text-[#d5d5c8]">{project.clientName}</Text>
           </View>
           <View
             className={`rounded-full px-2.5 py-1 ${project.status === "COMPLETED" ? "bg-[#344338]" : "bg-[#633b34]"}`}
           >
-            <Text className="text-[10px] font-semibold text-[#fff8ee]">{statusText}</Text>
+            <Text className="text-[10px] font-semibold text-[#fff8e9]">{statusText}</Text>
           </View>
         </View>
         <View className="mt-4 flex-row items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5">
-          <CalendarDays size={16} color="#d8ba92" />
-          <Text className="text-sm text-[#fff8ee]">Срок: {formatDateLong(project.deadlineAt)}</Text>
+          <CalendarDays size={16} color="#c8a66b" />
+          <Text className="text-sm text-[#fff8e9]">Срок: {formatDateLong(project.deadlineAt)}</Text>
         </View>
         {project.nextAction ? (
-          <View className="mt-3 rounded-xl bg-[#fff8ee] p-3">
-            <Text className="text-[10px] font-bold tracking-wide text-[#a3483b]">
+          <View className="mt-3 rounded-xl bg-[#fff8e9] p-3">
+            <Text className="text-[10px] font-bold tracking-wide text-[#a6332b]">
               СЛЕДУЮЩИЙ ШАГ · {formatDate(project.nextActionAt)}
             </Text>
-            <Text className="mt-1 text-sm font-medium leading-5 text-[#34382f]">
+            <Text className="mt-1 text-sm font-medium leading-5 text-[#31352d]">
               {project.nextAction}
             </Text>
           </View>
@@ -171,49 +171,49 @@ const ProjectDetailPage = () => {
       </View>
 
       <View className="flex-row gap-3">
-        <View className="min-h-[120px] flex-1 rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
-          <Text className="text-[10px] font-bold tracking-[1px] text-[#838178]">ПОЛУЧЕНО</Text>
-          <AnimatedMoney className="mt-3 text-xl font-bold text-[#4c7157]" kopecks={received} />
+        <View className="min-h-[120px] flex-1 rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+          <Text className="text-[10px] font-bold tracking-[1px] text-[#8a806e]">ПОЛУЧЕНО</Text>
+          <AnimatedMoney className="mt-3 text-xl font-bold text-[#416b5b]" kopecks={received} />
           <View className="mt-2 flex-row items-center gap-1">
             <ArrowDownLeft size={13} color={theme.colors.success} />
-            <Text className="text-xs text-[#77776f]">платежи</Text>
+            <Text className="text-xs text-[#756d62]">платежи</Text>
           </View>
         </View>
-        <View className="min-h-[120px] flex-1 rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
-          <Text className="text-[10px] font-bold tracking-[1px] text-[#838178]">РАСХОДЫ</Text>
-          <AnimatedMoney className="mt-3 text-xl font-bold text-[#963d32]" kopecks={expenses} />
+        <View className="min-h-[120px] flex-1 rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+          <Text className="text-[10px] font-bold tracking-[1px] text-[#8a806e]">РАСХОДЫ</Text>
+          <AnimatedMoney className="mt-3 text-xl font-bold text-[#a13a30]" kopecks={expenses} />
           <View className="mt-2 flex-row items-center gap-1">
             <ArrowUpRight size={13} color={theme.colors.primary} />
-            <Text className="text-xs text-[#77776f]">по проекту</Text>
+            <Text className="text-xs text-[#756d62]">по проекту</Text>
           </View>
         </View>
       </View>
       <View className="flex-row gap-3">
-        <View className="flex-1 rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
-          <Text className="text-[10px] font-bold tracking-[1px] text-[#838178]">ОСТАТОК</Text>
+        <View className="flex-1 rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+          <Text className="text-[10px] font-bold tracking-[1px] text-[#8a806e]">ОСТАТОК</Text>
           <AnimatedMoney
-            className={`mt-2 text-lg font-bold ${getProjectBalanceKopecks(project) < 0n ? "text-[#963d32]" : "text-[#4c7157]"}`}
+            className={`mt-2 text-lg font-bold ${getProjectBalanceKopecks(project) < 0n ? "text-[#a13a30]" : "text-[#416b5b]"}`}
             kopecks={getProjectBalanceKopecks(project)}
           />
         </View>
-        <View className="flex-1 rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
-          <Text className="text-[10px] font-bold tracking-[1px] text-[#838178]">
+        <View className="flex-1 rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+          <Text className="text-[10px] font-bold tracking-[1px] text-[#8a806e]">
             УЧТЕНО ВРЕМЕНИ
           </Text>
-          <Text className="mt-2 text-lg font-bold text-[#34382f]">
+          <Text className="mt-2 text-lg font-bold text-[#31352d]">
             <AnimatedNumber value={Math.floor(minutes / 60)} /> ч{" "}
             <AnimatedNumber value={minutes % 60} /> мин
           </Text>
         </View>
       </View>
 
-      <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
+      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
         <View className="flex-row items-center justify-between gap-3">
           <View className="flex-row items-center gap-2">
             <ListChecks size={19} color={theme.colors.primary} />
-            <Text className="text-lg font-semibold text-[#252923]">Задачи</Text>
+            <Text className="text-lg font-semibold text-[#252720]">Задачи</Text>
           </View>
-          <Text className="text-xs font-semibold text-[#77776f]">
+          <Text className="text-xs font-semibold text-[#756d62]">
             <AnimatedNumber value={completedTasks} /> /{" "}
             <AnimatedNumber value={project.tasks.length} />
           </Text>
@@ -231,27 +231,27 @@ const ProjectDetailPage = () => {
                   onPress={() =>
                     taskMutation.mutate({ taskId: task.id, status: done ? "TODO" : "DONE" })
                   }
-                  className="flex-row items-start gap-3 border-t border-[#eee9df] py-3"
+                  className="flex-row items-start gap-3 border-t border-[#ede3d2] py-3"
                 >
                   <View
-                    className={`mt-0.5 h-5 w-5 items-center justify-center rounded-full border ${done ? "border-[#4c7157] bg-[#4c7157]" : "border-[#c9c2b7] bg-transparent"}`}
+                    className={`mt-0.5 h-5 w-5 items-center justify-center rounded-full border ${done ? "border-[#416b5b] bg-[#416b5b]" : "border-[#c7bba7] bg-transparent"}`}
                   >
                     {done ? (
-                      <Check size={13} color="#fff8ee" />
+                      <Check size={13} color="#fff8e9" />
                     ) : (
-                      <Circle size={8} color="#c9c2b7" />
+                      <Circle size={8} color="#c7bba7" />
                     )}
                   </View>
                   <View className="min-w-0 flex-1">
                     <Text
-                      className={`text-sm font-medium leading-5 ${done ? "text-[#8b8b83] line-through" : "text-[#34382f]"}`}
+                      className={`text-sm font-medium leading-5 ${done ? "text-[#8a8073] line-through" : "text-[#31352d]"}`}
                     >
                       {task.title}
                     </Text>
                     <View className="mt-1 flex-row flex-wrap items-center gap-x-2 gap-y-1">
-                      <Text className="text-xs text-[#77776f]">{taskStatusLabel[task.status]}</Text>
+                      <Text className="text-xs text-[#756d62]">{taskStatusLabel[task.status]}</Text>
                       {task.dueAt ? (
-                        <Text className="text-xs text-[#99958c]">· {formatDate(task.dueAt)}</Text>
+                        <Text className="text-xs text-[#9b907f]">· {formatDate(task.dueAt)}</Text>
                       ) : null}
                     </View>
                   </View>
@@ -260,32 +260,32 @@ const ProjectDetailPage = () => {
             })}
           </View>
         ) : (
-          <Text className="mt-3 text-sm text-[#77776f]">В этом проекте пока нет задач.</Text>
+          <Text className="mt-3 text-sm text-[#756d62]">В этом проекте пока нет задач.</Text>
         )}
         {taskMutation.isError ? (
           <View className="mt-2 flex-row items-center gap-2">
             <AlertCircle size={15} color={theme.colors.error} />
-            <Text className="flex-1 text-xs text-[#923b32]">
+            <Text className="flex-1 text-xs text-[#95332c]">
               {taskMutation.error.message || "Не удалось сохранить задачу."}
             </Text>
           </View>
         ) : null}
       </View>
 
-      <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
+      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
         <View className="flex-row items-center justify-between gap-3">
           <View className="flex-row items-center gap-2">
             <Check size={18} color={theme.colors.success} />
-            <Text className="text-lg font-semibold text-[#252923]">Перед сдачей</Text>
+            <Text className="text-lg font-semibold text-[#252720]">Перед сдачей</Text>
           </View>
-          <Text className="text-xs font-semibold text-[#77776f]">
+          <Text className="text-xs font-semibold text-[#756d62]">
             <AnimatedNumber value={completedChecks} /> /{" "}
             <AnimatedNumber value={project.checks.length} />
           </Text>
         </View>
-        <View className="mt-3 h-2 overflow-hidden rounded-full bg-[#eee9df]">
+        <View className="mt-3 h-2 overflow-hidden rounded-full bg-[#ede3d2]">
           <View
-            className="h-full rounded-full bg-[#4c7157]"
+            className="h-full rounded-full bg-[#416b5b]"
             style={{
               width: `${project.checks.length ? Math.round((completedChecks / project.checks.length) * 100) : 0}%`,
             }}
@@ -298,15 +298,15 @@ const ProjectDetailPage = () => {
             accessibilityState={{ checked: check.completed }}
             disabled={checkMutation.isPending}
             onPress={() => checkMutation.mutate({ checkId: check.id, completed: !check.completed })}
-            className="flex-row items-start gap-3 border-t border-[#eee9df] py-3"
+            className="flex-row items-start gap-3 border-t border-[#ede3d2] py-3"
           >
             <View
-              className={`mt-0.5 h-5 w-5 items-center justify-center rounded-md border ${check.completed ? "border-[#4c7157] bg-[#4c7157]" : "border-[#c9c2b7] bg-white"}`}
+              className={`mt-0.5 h-5 w-5 items-center justify-center rounded-md border ${check.completed ? "border-[#416b5b] bg-[#416b5b]" : "border-[#c7bba7] bg-white"}`}
             >
-              {check.completed ? <Check size={13} color="#fff8ee" /> : null}
+              {check.completed ? <Check size={13} color="#fff8e9" /> : null}
             </View>
             <Text
-              className={`flex-1 text-sm leading-5 ${check.completed ? "text-[#8b8b83] line-through" : "text-[#34382f]"}`}
+              className={`flex-1 text-sm leading-5 ${check.completed ? "text-[#8a8073] line-through" : "text-[#31352d]"}`}
             >
               {check.title}
             </Text>
@@ -315,76 +315,76 @@ const ProjectDetailPage = () => {
         {checkMutation.isError ? (
           <View className="mt-2 flex-row items-center gap-2">
             <AlertCircle size={15} color={theme.colors.error} />
-            <Text className="flex-1 text-xs text-[#923b32]">
+            <Text className="flex-1 text-xs text-[#95332c]">
               {checkMutation.error.message || "Не удалось сохранить проверку."}
             </Text>
           </View>
         ) : null}
       </View>
 
-      <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
+      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
         <View className="flex-row items-center gap-2">
           <Wallet size={18} color={theme.colors.primary} />
-          <Text className="text-lg font-semibold text-[#252923]">Работа по проекту</Text>
+          <Text className="text-lg font-semibold text-[#252720]">Работа по проекту</Text>
         </View>
-        <View className="mt-2 flex-row justify-between border-t border-[#eee9df] py-3">
-          <Text className="text-sm text-[#77776f]">Платежей</Text>
-          <Text className="text-sm font-semibold text-[#34382f]">
+        <View className="mt-2 flex-row justify-between border-t border-[#ede3d2] py-3">
+          <Text className="text-sm text-[#756d62]">Платежей</Text>
+          <Text className="text-sm font-semibold text-[#31352d]">
             <AnimatedNumber value={project.payments.length} />
           </Text>
         </View>
-        <View className="flex-row justify-between border-t border-[#eee9df] py-3">
-          <Text className="text-sm text-[#77776f]">Расходов</Text>
-          <Text className="text-sm font-semibold text-[#34382f]">
+        <View className="flex-row justify-between border-t border-[#ede3d2] py-3">
+          <Text className="text-sm text-[#756d62]">Расходов</Text>
+          <Text className="text-sm font-semibold text-[#31352d]">
             <AnimatedNumber value={project.expenses.length} />
           </Text>
         </View>
-        <View className="flex-row justify-between border-t border-[#eee9df] py-3">
-          <Text className="text-sm text-[#77776f]">Согласования</Text>
-          <Text className="text-sm font-semibold text-[#34382f]">
+        <View className="flex-row justify-between border-t border-[#ede3d2] py-3">
+          <Text className="text-sm text-[#756d62]">Согласования</Text>
+          <Text className="text-sm font-semibold text-[#31352d]">
             <AnimatedNumber value={project.approvals.length} />
           </Text>
         </View>
-        <View className="flex-row justify-between border-t border-[#eee9df] py-3">
-          <Text className="text-sm text-[#77776f]">Материалы от клиента</Text>
-          <Text className="text-sm font-semibold text-[#34382f]">
+        <View className="flex-row justify-between border-t border-[#ede3d2] py-3">
+          <Text className="text-sm text-[#756d62]">Материалы от клиента</Text>
+          <Text className="text-sm font-semibold text-[#31352d]">
             <AnimatedNumber value={project.materials.length} />
           </Text>
         </View>
-        <View className="flex-row justify-between border-t border-[#eee9df] py-3">
-          <Text className="text-sm text-[#77776f]">Продления</Text>
-          <Text className="text-sm font-semibold text-[#34382f]">
+        <View className="flex-row justify-between border-t border-[#ede3d2] py-3">
+          <Text className="text-sm text-[#756d62]">Продления</Text>
+          <Text className="text-sm font-semibold text-[#31352d]">
             <AnimatedNumber value={project.renewals.length} />
           </Text>
         </View>
-        <View className="flex-row items-center justify-between border-t border-[#eee9df] py-3">
+        <View className="flex-row items-center justify-between border-t border-[#ede3d2] py-3">
           <View className="flex-row items-center gap-2">
             <FileText size={15} color={theme.colors.primary} />
-            <Text className="text-sm text-[#77776f]">Файлы</Text>
+            <Text className="text-sm text-[#756d62]">Файлы</Text>
           </View>
-          <Text className="text-sm font-semibold text-[#34382f]">
+          <Text className="text-sm font-semibold text-[#31352d]">
             <AnimatedNumber value={project.files.length} />
           </Text>
         </View>
         {project.notes ? (
-          <View className="border-t border-[#eee9df] pt-3">
-            <Text className="text-[10px] font-bold tracking-wide text-[#838178]">ЗАМЕТКИ</Text>
-            <Text className="mt-1 text-sm leading-6 text-[#55564f]">{project.notes}</Text>
+          <View className="border-t border-[#ede3d2] pt-3">
+            <Text className="text-[10px] font-bold tracking-wide text-[#8a806e]">ЗАМЕТКИ</Text>
+            <Text className="mt-1 text-sm leading-6 text-[#5b574e]">{project.notes}</Text>
           </View>
         ) : null}
       </View>
 
-      <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
+      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
         <View className="flex-row items-center justify-between gap-3">
           <View className="flex-row items-center gap-2">
             <FileText size={18} color={theme.colors.primary} />
-            <Text className="text-lg font-semibold text-[#252923]">Файлы проекта</Text>
+            <Text className="text-lg font-semibold text-[#252720]">Файлы проекта</Text>
           </View>
-          <Text className="text-xs font-semibold text-[#77776f]">
+          <Text className="text-xs font-semibold text-[#756d62]">
             <AnimatedNumber value={project.files.length} /> файлов
           </Text>
         </View>
-        <Text className="mt-1 text-sm leading-5 text-[#77776f]">
+        <Text className="mt-1 text-sm leading-5 text-[#756d62]">
           Логотипы, тексты и документы будут доступны и в рабочей зоне сайта.
         </Text>
         {project.files.length ? (
@@ -392,16 +392,16 @@ const ProjectDetailPage = () => {
             {project.files.map((file) => (
               <View
                 key={file.id}
-                className="flex-row items-center gap-3 border-t border-[#eee9df] py-3"
+                className="flex-row items-center gap-3 border-t border-[#ede3d2] py-3"
               >
-                <View className="h-9 w-9 items-center justify-center rounded-lg bg-[#f2ebdc]">
+                <View className="h-9 w-9 items-center justify-center rounded-lg bg-[#efe5d3]">
                   <FileText size={16} color={theme.colors.warning} />
                 </View>
                 <View className="min-w-0 flex-1">
-                  <Text numberOfLines={1} className="text-sm font-medium text-[#34382f]">
+                  <Text numberOfLines={1} className="text-sm font-medium text-[#31352d]">
                     {file.fileName}
                   </Text>
-                  <Text className="mt-0.5 text-xs text-[#77776f]">
+                  <Text className="mt-0.5 text-xs text-[#756d62]">
                     {file.contextTitle || "Файл проекта"} · {formatCount(Number(file.sizeBytes))}{" "}
                     байт
                   </Text>
@@ -410,10 +410,10 @@ const ProjectDetailPage = () => {
             ))}
           </View>
         ) : (
-          <Text className="mt-3 text-sm text-[#77776f]">Файлов пока нет.</Text>
+          <Text className="mt-3 text-sm text-[#756d62]">Файлов пока нет.</Text>
         )}
         <Button
-          className="mt-3 h-11 rounded-xl bg-[#a3483b]"
+          className="mt-3 h-11 rounded-xl bg-[#a6332b]"
           disabled={uploading}
           onPress={() => void pickAndUploadFile()}
         >
@@ -422,17 +422,17 @@ const ProjectDetailPage = () => {
           ) : (
             <Plus size={17} color={theme.colors.onPrimary} />
           )}
-          <Text className="ml-2 font-semibold text-[#fff8ee]">
+          <Text className="ml-2 font-semibold text-[#fff8e9]">
             {uploading ? "Загружаем…" : "Прикрепить файл"}
           </Text>
         </Button>
         {uploadError ? (
-          <Text className="mt-2 text-xs leading-5 text-[#923b32]">{uploadError}</Text>
+          <Text className="mt-2 text-xs leading-5 text-[#95332c]">{uploadError}</Text>
         ) : null}
       </View>
       <View className="flex-row items-center justify-center gap-2 py-1">
-        <Clock3 size={13} color="#8b8b83" />
-        <Text className="text-xs text-[#8b8b83]">
+        <Clock3 size={13} color="#8a8073" />
+        <Text className="text-xs text-[#8a8073]">
           Статус задач, проверки и вложения синхронизируются с сервером
         </Text>
       </View>

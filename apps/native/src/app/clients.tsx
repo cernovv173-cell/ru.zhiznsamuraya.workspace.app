@@ -42,22 +42,22 @@ const ClientsPage = () => {
 
   return (
     <AppFrame title="Клиенты" subtitle="Контакты и проекты заказчиков" activeTab="clients">
-      <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
+      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
         <View className="flex-row items-center gap-3">
-          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-[#e9eee5]">
+          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-[#e7eee3]">
             <CircleUserRound size={20} color={theme.colors.success} />
           </View>
           <View className="flex-1">
-            <Text className="text-xs font-bold tracking-[1.5px] text-[#838178]">
+            <Text className="text-xs font-bold tracking-[1.5px] text-[#8a806e]">
               КЛИЕНТСКАЯ БАЗА
             </Text>
-            <Text className="mt-1 text-2xl font-bold text-[#252923]">
+            <Text className="mt-1 text-2xl font-bold text-[#252720]">
               <AnimatedNumber value={clients.length} />
             </Text>
           </View>
         </View>
-        <View className="mt-4 flex-row items-center gap-2 rounded-xl border border-[#e4ded2] bg-white px-3">
-          <Search size={17} color="#8b8b83" />
+        <View className="mt-4 flex-row items-center gap-2 rounded-xl border border-[#e7dcc9] bg-white px-3">
+          <Search size={17} color="#8a8073" />
           <Input
             accessibilityLabel="Поиск клиентов"
             className="h-11 flex-1 border-0 bg-transparent px-0 shadow-none"
@@ -80,10 +80,10 @@ const ClientsPage = () => {
                 href={{ pathname: "/clients/[clientId]", params: { clientId: client.id } }}
                 asChild
               >
-                <Pressable className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4 shadow-sm">
+                <Pressable className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4 shadow-sm">
                   <View className="flex-row items-start gap-3">
-                    <View className="h-11 w-11 items-center justify-center rounded-full bg-[#f2ebdc]">
-                      <Text className="text-base font-bold text-[#8e693c]">
+                    <View className="h-11 w-11 items-center justify-center rounded-full bg-[#efe5d3]">
+                      <Text className="text-base font-bold text-[#92703e]">
                         {client.name.trim().charAt(0).toLocaleUpperCase("ru-RU") || "К"}
                       </Text>
                     </View>
@@ -91,20 +91,20 @@ const ClientsPage = () => {
                       <View className="flex-row items-center justify-between gap-2">
                         <Text
                           numberOfLines={1}
-                          className="flex-1 text-base font-semibold text-[#252923]"
+                          className="flex-1 text-base font-semibold text-[#252720]"
                         >
                           {client.name}
                         </Text>
-                        <Text className="text-[10px] font-semibold text-[#77776f]">
+                        <Text className="text-[10px] font-semibold text-[#756d62]">
                           {clientStatus(client.status)}
                         </Text>
                       </View>
-                      <Text numberOfLines={1} className="mt-1 text-sm text-[#77776f]">
+                      <Text numberOfLines={1} className="mt-1 text-sm text-[#756d62]">
                         {client.company || client.phone || "Контакт не указан"}
                       </Text>
                       <View className="mt-3 flex-row items-center gap-1.5">
                         <BriefcaseBusiness size={13} color={theme.colors.primary} />
-                        <Text className="text-xs text-[#77776f]">
+                        <Text className="text-xs text-[#756d62]">
                           <AnimatedNumber value={projectCountByClient.get(client.id) ?? 0} />{" "}
                           проектов
                         </Text>
@@ -112,11 +112,11 @@ const ClientsPage = () => {
                     </View>
                   </View>
                   {client.nextContactAction ? (
-                    <View className="mt-3 rounded-xl bg-[#f5f0e7] px-3 py-2">
-                      <Text className="text-[10px] font-bold tracking-wide text-[#a3483b]">
+                    <View className="mt-3 rounded-xl bg-[#f1e7d6] px-3 py-2">
+                      <Text className="text-[10px] font-bold tracking-wide text-[#a6332b]">
                         СЛЕДУЮЩИЙ КОНТАКТ
                       </Text>
-                      <Text numberOfLines={2} className="mt-1 text-sm text-[#34382f]">
+                      <Text numberOfLines={2} className="mt-1 text-sm text-[#31352d]">
                         {client.nextContactAction}
                       </Text>
                     </View>
@@ -125,14 +125,14 @@ const ClientsPage = () => {
               </Link>
             ))
           ) : (
-            <View className="items-center rounded-2xl border border-dashed border-[#d8cdbd] bg-[#fffdf8] px-5 py-9">
-              <Text className="text-base font-semibold text-[#34382f]">Клиенты не найдены</Text>
-              <Text className="mt-1 text-center text-sm leading-5 text-[#77776f]">
+            <View className="items-center rounded-2xl border border-dashed border-[#d8c9b2] bg-[#fffaf1] px-5 py-9">
+              <Text className="text-base font-semibold text-[#31352d]">Клиенты не найдены</Text>
+              <Text className="mt-1 text-center text-sm leading-5 text-[#756d62]">
                 Измените поисковый запрос или добавьте клиента на сайте.
               </Text>
             </View>
           )}
-          <Text className="px-1 text-center text-xs text-[#929087]">
+          <Text className="px-1 text-center text-xs text-[#928878]">
             Карточки обновляются из общей рабочей базы
           </Text>
         </View>

@@ -67,7 +67,7 @@ const ApprovalPage = () => {
       <div className="grid w-full max-w-2xl gap-5">
         <header className="flex items-center justify-center gap-3 text-center">
           <span className="brand-symbol brand-symbol-small" aria-hidden="true">
-            侍
+            武
           </span>
           <div className="text-left">
             <p className="text-sm font-semibold">Жизнь самурая</p>

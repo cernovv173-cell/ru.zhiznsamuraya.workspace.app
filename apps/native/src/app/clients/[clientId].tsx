@@ -41,9 +41,9 @@ const ClientDetailPage = () => {
   if (!client)
     return (
       <AppFrame title="Клиент не найден" activeTab="clients" back>
-        <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-5">
-          <Text className="text-base font-semibold text-[#34382f]">Контакт недоступен</Text>
-          <Text className="mt-1 text-sm leading-5 text-[#77776f]">
+        <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-5">
+          <Text className="text-base font-semibold text-[#31352d]">Контакт недоступен</Text>
+          <Text className="mt-1 text-sm leading-5 text-[#756d62]">
             Обновите список клиентов и попробуйте снова.
           </Text>
         </View>
@@ -57,17 +57,17 @@ const ClientDetailPage = () => {
       activeTab="clients"
       back
     >
-      <View className="rounded-2xl bg-[#202923] p-5">
+      <View className="rounded-2xl bg-[#202821] p-5">
         <View className="h-12 w-12 items-center justify-center rounded-2xl bg-white/10">
-          <UserRound size={23} color="#d8ba92" />
+          <UserRound size={23} color="#c8a66b" />
         </View>
-        <Text className="mt-3 text-2xl font-semibold text-[#fff8ee]">{client.name}</Text>
+        <Text className="mt-3 text-2xl font-semibold text-[#fff8e9]">{client.name}</Text>
         {client.company ? (
-          <Text className="mt-1 text-sm text-[#d2d6cc]">{client.company}</Text>
+          <Text className="mt-1 text-sm text-[#d5d5c8]">{client.company}</Text>
         ) : null}
         <View className="mt-4 flex-row items-center justify-between rounded-xl bg-white/10 px-3 py-2.5">
-          <Text className="text-sm text-[#d2d6cc]">Статус</Text>
-          <Text className="text-sm font-semibold text-[#fff8ee]">
+          <Text className="text-sm text-[#d5d5c8]">Статус</Text>
+          <Text className="text-sm font-semibold text-[#fff8e9]">
             {client.status === "ACTIVE"
               ? "Активный"
               : client.status === "PAUSED"
@@ -79,67 +79,67 @@ const ClientDetailPage = () => {
         </View>
       </View>
 
-      <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
-        <Text className="text-lg font-semibold text-[#252923]">Контакты</Text>
+      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+        <Text className="text-lg font-semibold text-[#252720]">Контакты</Text>
         <View className="mt-2 gap-1">
           {client.phone ? (
-            <View className="flex-row items-center gap-3 border-t border-[#eee9df] py-3">
+            <View className="flex-row items-center gap-3 border-t border-[#ede3d2] py-3">
               <Phone size={16} color={theme.colors.primary} />
               <View className="flex-1">
-                <Text className="text-xs text-[#838178]">Телефон</Text>
-                <Text className="mt-0.5 text-sm font-medium text-[#34382f]">{client.phone}</Text>
+                <Text className="text-xs text-[#8a806e]">Телефон</Text>
+                <Text className="mt-0.5 text-sm font-medium text-[#31352d]">{client.phone}</Text>
               </View>
             </View>
           ) : null}
           {client.email ? (
-            <View className="flex-row items-center gap-3 border-t border-[#eee9df] py-3">
+            <View className="flex-row items-center gap-3 border-t border-[#ede3d2] py-3">
               <Mail size={16} color={theme.colors.primary} />
               <View className="flex-1">
-                <Text className="text-xs text-[#838178]">Электронная почта</Text>
-                <Text className="mt-0.5 text-sm font-medium text-[#34382f]">{client.email}</Text>
+                <Text className="text-xs text-[#8a806e]">Электронная почта</Text>
+                <Text className="mt-0.5 text-sm font-medium text-[#31352d]">{client.email}</Text>
               </View>
             </View>
           ) : null}
           {client.website ? (
-            <View className="flex-row items-center gap-3 border-t border-[#eee9df] py-3">
+            <View className="flex-row items-center gap-3 border-t border-[#ede3d2] py-3">
               <Globe2 size={16} color={theme.colors.primary} />
               <View className="flex-1">
-                <Text className="text-xs text-[#838178]">Сайт</Text>
-                <Text className="mt-0.5 text-sm font-medium text-[#34382f]">{client.website}</Text>
+                <Text className="text-xs text-[#8a806e]">Сайт</Text>
+                <Text className="mt-0.5 text-sm font-medium text-[#31352d]">{client.website}</Text>
               </View>
             </View>
           ) : null}
           {!client.phone && !client.email && !client.website ? (
-            <Text className="mt-2 text-sm text-[#77776f]">Контактные данные не указаны.</Text>
+            <Text className="mt-2 text-sm text-[#756d62]">Контактные данные не указаны.</Text>
           ) : null}
         </View>
       </View>
 
       {client.nextContactAction ? (
-        <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
+        <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
           <View className="flex-row items-center gap-2">
             <CalendarClock size={18} color={theme.colors.warning} />
-            <Text className="text-base font-semibold text-[#252923]">Следующий контакт</Text>
+            <Text className="text-base font-semibold text-[#252720]">Следующий контакт</Text>
           </View>
-          <Text className="mt-3 text-sm leading-6 text-[#34382f]">{client.nextContactAction}</Text>
-          <Text className="mt-2 text-xs text-[#77776f]">
+          <Text className="mt-3 text-sm leading-6 text-[#31352d]">{client.nextContactAction}</Text>
+          <Text className="mt-2 text-xs text-[#756d62]">
             {formatDateLong(client.nextContactAt)}
           </Text>
         </View>
       ) : null}
       {client.notes ? (
-        <View className="rounded-2xl border border-[#e4ded2] bg-[#fffdf8] p-4">
-          <Text className="text-[10px] font-bold tracking-wide text-[#838178]">ЗАМЕТКИ</Text>
-          <Text className="mt-2 text-sm leading-6 text-[#55564f]">{client.notes}</Text>
+        <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+          <Text className="text-[10px] font-bold tracking-wide text-[#8a806e]">ЗАМЕТКИ</Text>
+          <Text className="mt-2 text-sm leading-6 text-[#5b574e]">{client.notes}</Text>
         </View>
       ) : null}
 
       <View className="gap-3">
         <View className="flex-row items-center justify-between">
-          <Text className="text-lg font-semibold text-[#252923]">Проекты</Text>
+          <Text className="text-lg font-semibold text-[#252720]">Проекты</Text>
           <View className="flex-row items-center gap-1">
             <BriefcaseBusiness size={14} color={theme.colors.primary} />
-            <Text className="text-xs font-semibold text-[#77776f]">
+            <Text className="text-xs font-semibold text-[#756d62]">
               <AnimatedNumber value={projects.length} />
             </Text>
           </View>
@@ -147,16 +147,16 @@ const ClientDetailPage = () => {
         {projects.length ? (
           projects.map((project) => <ProjectCard key={project.id} project={project} />)
         ) : (
-          <View className="rounded-2xl border border-dashed border-[#d8cdbd] bg-[#fffdf8] p-4">
-            <Text className="text-sm leading-5 text-[#77776f]">
+          <View className="rounded-2xl border border-dashed border-[#d8c9b2] bg-[#fffaf1] p-4">
+            <Text className="text-sm leading-5 text-[#756d62]">
               У этого клиента пока нет проектов.
             </Text>
           </View>
         )}
       </View>
       <Link href="/clients" asChild>
-        <Pressable className="items-center rounded-xl border border-[#e4ded2] bg-[#fffdf8] py-3">
-          <Text className="text-sm font-semibold text-[#963d32]">Вернуться к клиентам</Text>
+        <Pressable className="items-center rounded-xl border border-[#e7dcc9] bg-[#fffaf1] py-3">
+          <Text className="text-sm font-semibold text-[#a13a30]">Вернуться к клиентам</Text>
         </Pressable>
       </Link>
     </AppFrame>
