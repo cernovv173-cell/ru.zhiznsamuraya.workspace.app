@@ -84,7 +84,7 @@ const ensurePermission = async () => {
       name: "Напоминания о проектах",
       importance: Notifications.AndroidImportance.DEFAULT,
       vibrationPattern: [0, 180, 100, 180],
-      lightColor: "#a84235",
+      lightColor: "#b64f7d",
     });
   }
   const current = await Notifications.getPermissionsAsync();

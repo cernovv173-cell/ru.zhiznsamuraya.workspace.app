@@ -3,23 +3,23 @@
 @import "tw-animate-css";
 
 @theme {
-  --color-background: #f4f0e7;
-  --color-foreground: #222a31;
-  --color-card: #fffcf6;
-  --color-card-foreground: #222a31;
-  --color-popover: #fffcf6;
-  --color-popover-foreground: #222a31;
-  --color-primary: #a84235;
-  --color-primary-foreground: #fffaf2;
-  --color-secondary: #eee7d8;
-  --color-secondary-foreground: #2d3339;
-  --color-muted: #ebe7dc;
-  --color-muted-foreground: #686d70;
-  --color-accent: #f0e7dc;
-  --color-accent-foreground: #8e322b;
+  --color-background: #f6eef7;
+  --color-foreground: #2b263d;
+  --color-card: #fff9fc;
+  --color-card-foreground: #2b263d;
+  --color-popover: #fff9fc;
+  --color-popover-foreground: #2b263d;
+  --color-primary: #b64f7d;
+  --color-primary-foreground: #fff8fc;
+  --color-secondary: #f3e4ee;
+  --color-secondary-foreground: #38324a;
+  --color-muted: #f0e5ef;
+  --color-muted-foreground: #756c7c;
+  --color-accent: #f3e5f1;
+  --color-accent-foreground: #8c3e64;
   --color-destructive: #a13c35;
-  --color-destructive-foreground: #fffaf2;
-  --color-border: #ded7ca;
-  --color-input: #d8d0c2;
-  --color-ring: #a84235;
+  --color-destructive-foreground: #fff8fc;
+  --color-border: #e7d8e5;
+  --color-input: #dfd0e0;
+  --color-ring: #b64f7d;
 }

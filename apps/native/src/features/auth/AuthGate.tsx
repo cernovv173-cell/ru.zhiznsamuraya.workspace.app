@@ -10,7 +10,7 @@ export const AuthGate = ({ children }: { children: React.ReactNode }) => {
   const { stage } = useAuth();
   if (stage === "loading") {
     return (
-      <View className="flex-1 items-center justify-center bg-[#f4f0e7]">
+      <View className="flex-1 items-center justify-center bg-[#f6eef7]">
         <StatusBar style="dark" />
         <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>

@@ -20,6 +20,7 @@
     "scheme": "zhizn-samuraya-native",
     "plugins": [
       "expo-router",
+      "expo-video",
       "expo-secure-store",
       [
         "expo-local-authentication",

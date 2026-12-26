@@ -50,38 +50,38 @@
 
 :root {
   color-scheme: light;
-  --background: oklch(0.96 0.012 88);
-  --foreground: oklch(0.25 0.02 246);
-  --card: oklch(0.99 0.007 88);
-  --card-foreground: oklch(0.25 0.02 246);
-  --popover: oklch(0.99 0.007 88);
-  --popover-foreground: oklch(0.25 0.02 246);
-  --primary: oklch(0.48 0.14 26);
-  --primary-foreground: oklch(0.99 0.008 88);
-  --secondary: oklch(0.93 0.018 83);
-  --secondary-foreground: oklch(0.32 0.025 245);
-  --muted: oklch(0.94 0.012 84);
+  --background: oklch(0.965 0.014 325);
+  --foreground: oklch(0.25 0.034 292);
+  --card: oklch(0.992 0.008 330);
+  --card-foreground: oklch(0.25 0.034 292);
+  --popover: oklch(0.992 0.008 330);
+  --popover-foreground: oklch(0.25 0.034 292);
+  --primary: oklch(0.5 0.15 350);
+  --primary-foreground: oklch(0.99 0.008 330);
+  --secondary: oklch(0.94 0.026 330);
+  --secondary-foreground: oklch(0.32 0.04 292);
+  --muted: oklch(0.95 0.018 326);
   --muted-foreground: oklch(0.46 0.03 300);
-  --accent: oklch(0.92 0.025 50);
-  --accent-foreground: oklch(0.43 0.12 28);
-  --destructive: oklch(0.5 0.16 26);
-  --border: oklch(0.88 0.016 82);
-  --input: oklch(0.88 0.016 82);
-  --ring: oklch(0.58 0.13 27);
-  --chart-1: oklch(0.52 0.14 25);
+  --accent: oklch(0.92 0.038 350);
+  --accent-foreground: oklch(0.43 0.12 345);
+  --destructive: oklch(0.5 0.16 20);
+  --border: oklch(0.88 0.028 325);
+  --input: oklch(0.88 0.028 325);
+  --ring: oklch(0.58 0.13 350);
+  --chart-1: oklch(0.52 0.14 350);
   --chart-2: oklch(0.48 0.07 155);
-  --chart-3: oklch(0.65 0.09 80);
-  --chart-4: oklch(0.54 0.07 240);
-  --chart-5: oklch(0.58 0.04 30);
+  --chart-3: oklch(0.68 0.1 28);
+  --chart-4: oklch(0.54 0.07 275);
+  --chart-5: oklch(0.48 0.06 300);
   --radius: 0.72rem;
-  --sidebar: oklch(0.26 0.027 244);
-  --sidebar-foreground: oklch(0.95 0.01 85);
-  --sidebar-primary: oklch(0.52 0.14 27);
-  --sidebar-primary-foreground: oklch(0.99 0.008 88);
-  --sidebar-accent: oklch(0.34 0.035 245);
-  --sidebar-accent-foreground: oklch(0.96 0.01 85);
-  --sidebar-border: oklch(0.36 0.03 245);
-  --sidebar-ring: oklch(0.7 0.09 84);
+  --sidebar: oklch(0.26 0.04 292);
+  --sidebar-foreground: oklch(0.95 0.012 330);
+  --sidebar-primary: oklch(0.6 0.14 350);
+  --sidebar-primary-foreground: oklch(0.99 0.008 330);
+  --sidebar-accent: oklch(0.34 0.045 292);
+  --sidebar-accent-foreground: oklch(0.96 0.012 330);
+  --sidebar-border: oklch(0.36 0.04 292);
+  --sidebar-ring: oklch(0.76 0.08 350);
 }
 
 @layer base {
@@ -129,11 +129,11 @@
   place-items: center;
   border: 1px solid rgb(255 255 255 / 38%);
   border-radius: 50%;
-  background: linear-gradient(145deg, #b34739, #8e322b);
+  background: linear-gradient(145deg, #b64f7d, #8c3e64);
   box-shadow:
     0 14px 32px rgb(64 24 20 / 25%),
     inset 0 1px 0 rgb(255 255 255 / 20%);
-  color: #fffaf2;
+  color: #fff8fc;
   font-family: Georgia, serif;
   font-size: 27px;
   line-height: 1;
@@ -173,17 +173,60 @@
   overflow: hidden;
   place-items: center;
   padding: 56px 28px 80px;
-  background:
-    radial-gradient(ellipse at 12% 18%, rgb(179 58 48 / 24%), transparent 36%),
-    radial-gradient(ellipse at 90% 83%, rgb(92 129 105 / 19%), transparent 34%),
-    #202d37;
-  color: #f4f0e7;
+  background: #262644;
+  color: #f6eef7;
   isolation: isolate;
+}
+
+.sakura-background {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #262644;
+  background-image: url("/media/sakura-evening-poster.jpg");
+  background-position: center 45%;
+  background-size: cover;
+  isolation: isolate;
+}
+
+.sakura-background__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  filter: saturate(1.04) brightness(0.92);
+}
+
+.sakura-background__veil {
+  position: absolute;
+  inset: 0;
+}
+
+.sakura-background--paper .sakura-background__veil {
+  background: linear-gradient(
+    118deg,
+    rgb(38 36 68 / 17%),
+    rgb(246 231 244 / 7%) 55%,
+    rgb(38 36 68 / 18%)
+  );
+}
+
+.sakura-background--ink .sakura-background__veil {
+  background: linear-gradient(
+    115deg,
+    rgb(29 27 52 / 74%),
+    rgb(39 34 61 / 56%) 52%,
+    rgb(29 27 52 / 66%)
+  );
 }
 
 .login-grid {
   position: absolute;
-  z-index: -1;
+  z-index: 1;
   inset: 0;
   opacity: 0.15;
   background-image:
@@ -202,7 +245,7 @@
 
 .login-orbit {
   position: absolute;
-  z-index: -1;
+  z-index: 1;
   width: min(52vw, 680px);
   aspect-ratio: 1;
   border: 1px solid rgb(246 227 198 / 11%);
@@ -235,6 +278,8 @@
 }
 
 .login-content {
+  position: relative;
+  z-index: 3;
   display: grid;
   width: min(100%, 980px);
   grid-template-columns: minmax(0, 1fr) minmax(330px, 410px);
@@ -251,7 +296,7 @@
 }
 
 .login-brand .eyebrow {
-  color: #d3aa88;
+  color: #e0afc6;
 }
 
 .login-brand h1 {
@@ -265,7 +310,7 @@
 .login-lead {
   max-width: 350px;
   margin-top: 22px;
-  color: #d3d7d8;
+  color: #d8d5e4;
   font-size: 1.08rem;
   line-height: 1.75;
 }
@@ -279,12 +324,12 @@
   border-radius: 999px;
   background: rgb(255 255 255 / 5%);
   padding: 10px 14px;
-  color: #e7d6b5;
+  color: #e9cada;
   font-size: 0.8rem;
 }
 
 .private-note svg {
-  color: #c6a262;
+  color: #d09bb1;
 }
 
 .login-card {
@@ -292,7 +337,7 @@
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 64%);
   border-radius: 24px;
-  background: #fffcf6;
+  background: #fff9fc;
   box-shadow: 0 32px 90px rgb(0 0 0 / 25%);
   color: var(--foreground);
 }
@@ -301,7 +346,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
-  background: linear-gradient(90deg, #a84235, #b88a4b 54%, #4d6857);
+  background: linear-gradient(90deg, #b64f7d, #d09bb1 54%, #4d6857);
   content: "";
 }
 
@@ -311,9 +356,9 @@
   height: 42px;
   margin-bottom: 20px;
   place-items: center;
-  border: 1px solid #e1d5c4;
+  border: 1px solid #ebdce9;
   border-radius: 14px;
-  background: #f0e8dc;
+  background: #f4e7f2;
   color: var(--primary);
 }
 
@@ -337,27 +382,23 @@
 
 .login-footer {
   position: absolute;
+  z-index: 3;
   right: 28px;
   bottom: 22px;
   left: 28px;
   display: flex;
   justify-content: space-between;
   gap: 20px;
-  color: #9da49c;
+  color: #b5a8bf;
   font-size: 0.66rem;
   letter-spacing: 0.08em;
 }
 
 .workspace-shell {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 94% 0%, rgb(166 64 50 / 5%), transparent 34rem),
-    repeating-linear-gradient(
-      0deg,
-      rgb(73 81 85 / 1.3%) 0 1px,
-      transparent 1px 9px
-    ),
-    var(--background);
+  background: transparent;
 }
 
 .workspace-sidebar {
@@ -381,7 +422,7 @@
   border-radius: 11px;
   background: rgb(255 248 233 / 5%);
   padding: 10px 11px;
-  color: #dfc28c;
+  color: #e3c7d7;
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -393,7 +434,7 @@
 
 .workspace-nav-label {
   margin: 0 0 9px 10px;
-  color: #bcc2bf;
+  color: #cbc3d4;
   font-size: 0.63rem;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -416,15 +457,15 @@
 
 .workspace-nav-link:hover {
   background: rgb(255 248 233 / 7%);
-  color: #fffcf6;
+  color: #fff9fc;
 }
 
 .workspace-nav-link-active,
 .workspace-nav-link-active:hover {
   border-color: rgb(255 250 242 / 8%);
   background: rgb(255 250 242 / 6%);
-  box-shadow: inset 3px 0 #a84235;
-  color: #fffaf2;
+  box-shadow: inset 3px 0 #b64f7d;
+  color: #fff8fc;
   font-weight: 650;
 }
 
@@ -435,12 +476,12 @@
 }
 
 .workspace-sidebar .workspace-brand-title {
-  color: #fffaf2;
+  color: #fff8fc;
 }
 
 .workspace-sidebar .workspace-brand-subtitle,
 .workspace-sidebar .workspace-account .text-muted-foreground {
-  color: #d2c6a9;
+  color: #d8cbe0;
 }
 
 .workspace-sidebar .workspace-logout-button {
@@ -449,7 +490,7 @@
 
 .workspace-sidebar .workspace-logout-button:hover {
   background: rgb(255 248 233 / 7%);
-  color: #fffaf2;
+  color: #fff8fc;
 }
 
 .workspace-account {
@@ -458,7 +499,7 @@
   gap: 10px;
   border-top: 1px solid rgb(255 248 233 / 14%);
   padding: 17px 2px 7px;
-  color: #f4f0e7;
+  color: #f6eef7;
 }
 
 .account-avatar {
@@ -468,13 +509,15 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
-  background: #a84235;
-  color: #fffaf2;
+  background: #b64f7d;
+  color: #fff8fc;
   font-size: 0.85rem;
   font-weight: 700;
 }
 
 .workspace-main-column {
+  position: relative;
+  z-index: 2;
   min-height: 100vh;
   margin-left: 252px;
   background: transparent;
@@ -544,9 +587,9 @@
 .metric-card,
 .workspace-panel {
   overflow: hidden;
-  border: 1px solid #ded7ca;
+  border: 1px solid #e7d8e5;
   border-radius: 15px;
-  background: color-mix(in oklch, var(--card), #fffcf6 35%);
+  background: color-mix(in oklch, var(--card), #fff9fc 35%);
   box-shadow: 0 5px 20px rgb(53 39 26 / 3%);
 }
 
@@ -565,7 +608,7 @@
 
 .metric-card {
   min-height: 137px;
-  border-top: 2px solid #a84235;
+  border-top: 2px solid #b64f7d;
   transition:
     transform 160ms ease,
     box-shadow 160ms ease;
@@ -587,13 +630,13 @@
 }
 
 .metric-icon-sand {
-  background: #efe9de;
-  color: #856238;
+  background: #f4e6f1;
+  color: #a47891;
 }
 
 .metric-icon-red {
-  background: #f4e5df;
-  color: #a84235;
+  background: #f7e5ef;
+  color: #b64f7d;
 }
 
 .metric-icon-green {
@@ -602,7 +645,7 @@
 }
 
 .metric-icon-blue {
-  background: #e5ebef;
+  background: #e8e7f1;
   color: #51697a;
 }
 
@@ -645,9 +688,9 @@
   width: 50px;
   height: 50px;
   place-items: center;
-  border: 1px solid #ded7ca;
+  border: 1px solid #e7d8e5;
   border-radius: 17px;
-  background: #f1ece3;
+  background: #f5edf4;
   color: #7d6a49;
 }
 
@@ -702,7 +745,7 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 13px;
-  background: #eee8dc;
+  background: #f3e7f1;
   color: #81673f;
 }
 
@@ -712,8 +755,8 @@
 }
 
 .list-marker-red {
-  background: #f7e9e5;
-  color: #984139;
+  background: #f7e5ef;
+  color: #9e3e6a;
 }
 
 .dashboard-quick-links {
@@ -728,7 +771,7 @@
   gap: 12px;
   border: 1px solid var(--border);
   border-radius: 13px;
-  background: #fffcf6;
+  background: #fff9fc;
   padding: 13px;
   color: inherit;
   text-decoration: none;
@@ -736,8 +779,8 @@
 }
 
 .quick-link-card:hover {
-  border-color: #d2bb95;
-  background: #f6f0e7;
+  border-color: #e1c6d5;
+  background: #f7eff6;
   transform: translateY(-1px);
 }
 
@@ -801,7 +844,7 @@
 }
 
 .record-card:hover {
-  border-color: #d7d0c4;
+  border-color: #e2d5e4;
   box-shadow: 0 9px 27px rgb(53 39 26 / 5%);
 }
 
@@ -822,9 +865,9 @@
 
 .project-payment-summary {
   margin-top: 19px;
-  border: 1px solid #e7e0d4;
+  border: 1px solid #eee2ed;
   border-radius: 13px;
-  background: #faf7ef;
+  background: #fbf4fa;
   padding: 13px 14px;
 }
 
@@ -840,7 +883,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #a84235, #b88a4b);
+  background: linear-gradient(90deg, #b64f7d, #d09bb1);
 }
 
 .status-select {
@@ -848,7 +891,7 @@
   min-width: 142px;
   min-height: 34px;
   border-radius: 999px;
-  background: #f1ece3;
+  background: #f5edf4;
   padding-inline: 12px;
   font-size: 0.75rem;
   font-weight: 650;
@@ -856,7 +899,7 @@
 
 .project-note {
   margin-top: 14px;
-  border-left: 2px solid #c9b58e;
+  border-left: 2px solid #e1c6d5;
   padding: 2px 0 2px 11px;
   color: #5f6468;
   font-size: 0.81rem;
@@ -896,9 +939,9 @@
   align-items: center;
   gap: 11px;
   margin-top: 15px;
-  border: 1px solid #e7e0d4;
+  border: 1px solid #eee2ed;
   border-radius: 13px;
-  background: #fbf8f0;
+  background: #fcf6fb;
   padding: 11px 12px;
 }
 
@@ -909,8 +952,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 11px;
-  background: #eee8dc;
-  color: #856238;
+  background: #f3e7f1;
+  color: #a47891;
 }
 
 .client-interactions {
@@ -955,15 +998,15 @@
 }
 
 .status-revision {
-  border-color: #e6decd;
-  background: #f2ebdc;
+  border-color: #eee1ed;
+  background: #f4e9f2;
   color: #866238;
 }
 
 .status-completed {
-  border-color: #e0e0dc;
+  border-color: #ece4ef;
   background: #f1f0ec;
-  color: #686d70;
+  color: #756c7c;
 }
 
 .filter-chip {
@@ -979,7 +1022,7 @@
 }
 
 .filter-chip-active {
-  background: #fffcf6;
+  background: #fff9fc;
   color: var(--foreground);
   box-shadow: 0 1px 3px rgb(43 35 28 / 12%);
 }
@@ -1106,8 +1149,8 @@
   }
 
   .workspace-nav-link-mobile.workspace-nav-link-active {
-    background: #f2e4df;
-    box-shadow: inset 0 -2px #a84235;
+    background: #f4e3ef;
+    box-shadow: inset 0 -2px #b64f7d;
   }
 
   .dashboard-lower-grid,
@@ -1154,6 +1197,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sakura-background__video {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {

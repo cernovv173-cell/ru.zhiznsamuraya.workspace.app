@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { type FormEvent, useState } from "react"
 
+import { SakuraBackground } from "@/components/SakuraBackground"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -35,6 +36,7 @@ export const LoginScreen = () => {
 
   return (
     <main className="login-shell">
+      <SakuraBackground tone="ink" />
       <div className="login-grid" aria-hidden="true" />
       <div className="login-orbit login-orbit-one" aria-hidden="true" />
       <div className="login-orbit login-orbit-two" aria-hidden="true" />

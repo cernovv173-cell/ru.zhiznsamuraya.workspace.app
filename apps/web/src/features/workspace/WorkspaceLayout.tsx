@@ -13,6 +13,7 @@ import {
 import type { ReactNode } from "react"
 import { toast } from "sonner"
 
+import { SakuraBackground } from "@/components/SakuraBackground"
 import { Button } from "@/components/ui/button"
 import { logoutAdmin } from "@/features/auth/auth.api"
 
@@ -133,6 +134,7 @@ export const WorkspaceLayout = ({
 
   return (
     <div className="workspace-shell">
+      <SakuraBackground />
       <aside className="workspace-sidebar">
         <Brand dark />
         <div className="workspace-private-tag">

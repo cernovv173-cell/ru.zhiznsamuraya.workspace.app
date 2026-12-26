@@ -63,7 +63,7 @@ const ApprovalPage = () => {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-[linear-gradient(145deg,#f7f3eb_0%,#f9f8f4_50%,#eef3ef_100%)] px-4 py-10 sm:px-6">
+    <main className="grid min-h-svh place-items-center bg-[linear-gradient(145deg,#f8eef6_0%,#faf5fb_50%,#eef3ef_100%)] px-4 py-10 sm:px-6">
       <div className="grid w-full max-w-2xl gap-5">
         <header className="flex items-center justify-center gap-3 text-center">
           <span className="brand-symbol brand-symbol-small" aria-hidden="true">

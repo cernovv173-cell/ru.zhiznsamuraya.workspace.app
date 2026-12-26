@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { SakuraBackground } from "@/components/SakuraBackground";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
@@ -21,11 +22,11 @@ const PinCodeField = ({
   editable?: boolean;
 }) => (
   <View className="mt-6">
-    <Text className="mb-2 text-sm font-medium text-[#2d3339]">{label}</Text>
+    <Text className="mb-2 text-sm font-medium text-[#38324a]">{label}</Text>
     <Input
       autoComplete="off"
       autoCorrect={false}
-      className="h-14 rounded-xl border-[#d8d0c2] bg-white px-4 text-center text-2xl tracking-[12px]"
+      className="h-14 rounded-xl border-[#dfd0e0] bg-white px-4 text-center text-2xl tracking-[12px]"
       editable={editable}
       keyboardType="number-pad"
       maxLength={6}
@@ -35,14 +36,15 @@ const PinCodeField = ({
       textContentType="oneTimeCode"
       value={value}
     />
-    <Text className="mt-2 text-xs leading-5 text-[#686d70]">
+    <Text className="mt-2 text-xs leading-5 text-[#756c7c]">
       Введите шесть цифр. PIN защищает приложение на этом устройстве.
     </Text>
   </View>
 );
 
 const SecurityCard = ({ children }: { children: React.ReactNode }) => (
-  <SafeAreaView className="flex-1 bg-[#f4f0e7]">
+  <SafeAreaView className="flex-1 bg-transparent">
+    <SakuraBackground tone="paper" />
     <KeyboardAvoidingView
       className="flex-1"
       behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -53,16 +55,16 @@ const SecurityCard = ({ children }: { children: React.ReactNode }) => (
       >
         <View className="mx-auto w-full max-w-lg px-6 py-10">
           <View className="mb-8 items-center">
-            <View className="mb-4 h-14 w-14 items-center justify-center rounded-full border border-[#b88a4b] bg-[#a84235]">
+            <View className="mb-4 h-14 w-14 items-center justify-center rounded-full border border-[#d09bb1] bg-[#b64f7d]">
               <View className="absolute inset-1.5 rounded-full border border-white/45" />
-              <Text className="text-2xl font-semibold text-[#fffaf2]">武</Text>
+              <Text className="text-2xl font-semibold text-[#fff8fc]">武</Text>
             </View>
-            <Text className="text-xs font-bold tracking-[3px] text-[#a84235]">
+            <Text className="text-xs font-bold tracking-[3px] text-[#b64f7d]">
               ЗАЩИТА ПРИЛОЖЕНИЯ
             </Text>
-            <Text className="mt-2 text-2xl font-semibold text-[#222a31]">Жизнь самурая</Text>
+            <Text className="mt-2 text-2xl font-semibold text-[#2b263d]">Жизнь самурая</Text>
           </View>
-          <View className="rounded-[26px] border border-[#ded7ca] border-t-4 border-t-[#b88a4b] bg-[#fffcf6] p-6 shadow-lg sm:p-8">
+          <View className="rounded-[26px] border border-[#e7d8e5] border-t-4 border-t-[#d09bb1] bg-[#fff9fc] p-6 shadow-lg sm:p-8">
             {children}
           </View>
         </View>
@@ -107,16 +109,16 @@ export const PinSetupScreen = () => {
 
   return (
     <SecurityCard>
-      <View className="mb-3 h-11 w-11 items-center justify-center rounded-2xl bg-[#f2e8db]">
+      <View className="mb-3 h-11 w-11 items-center justify-center rounded-2xl bg-[#f6e7f0]">
         <LockKeyhole size={20} color={theme.colors.primary} />
       </View>
-      <Text className="text-xl font-semibold text-[#222a31]">Создайте PIN-код</Text>
-      <Text className="mt-2 text-sm leading-6 text-[#686d70]">
+      <Text className="text-xl font-semibold text-[#2b263d]">Создайте PIN-код</Text>
+      <Text className="mt-2 text-sm leading-6 text-[#756c7c]">
         {step === 1
           ? "Он будет закрывать рабочую зону, когда вы свернёте приложение."
           : "Повторите PIN, чтобы не ошибиться."}
       </Text>
-      <Text className="mt-3 text-xs font-medium text-[#a84235]">
+      <Text className="mt-3 text-xs font-medium text-[#b64f7d]">
         Аккаунт: {username ?? "администратор"}
       </Text>
       {step === 1 ? (
@@ -125,13 +127,13 @@ export const PinSetupScreen = () => {
         <PinCodeField label="Повторите PIN-код" value={second} onChangeText={setSecond} />
       )}
       {(localError || error) && (
-        <Text className="mt-3 text-sm leading-5 text-[#8e322b]">{localError || error}</Text>
+        <Text className="mt-3 text-sm leading-5 text-[#8c3e64]">{localError || error}</Text>
       )}
-      <Button className="mt-5 h-12 rounded-xl bg-[#a84235]" disabled={busy} onPress={continueSetup}>
+      <Button className="mt-5 h-12 rounded-xl bg-[#b64f7d]" disabled={busy} onPress={continueSetup}>
         {busy ? (
           <ActivityIndicator color={theme.colors.onPrimary} />
         ) : (
-          <Text className="font-semibold text-[#fffaf2]">
+          <Text className="font-semibold text-[#fff8fc]">
             {step === 1 ? "Продолжить" : "Сохранить PIN"}
           </Text>
         )}
@@ -146,7 +148,7 @@ export const PinSetupScreen = () => {
           }}
           variant="ghost"
         >
-          <Text className="text-[#686d70]">Назад</Text>
+          <Text className="text-[#756c7c]">Назад</Text>
         </Button>
       )}
     </SecurityCard>
@@ -188,14 +190,14 @@ export const UnlockScreen = () => {
 
   return (
     <SecurityCard>
-      <View className="mb-3 h-11 w-11 items-center justify-center rounded-2xl bg-[#f2e8db]">
+      <View className="mb-3 h-11 w-11 items-center justify-center rounded-2xl bg-[#f6e7f0]">
         <ShieldCheck size={20} color={theme.colors.primary} />
       </View>
-      <Text className="text-xl font-semibold text-[#222a31]">Приложение закрыто</Text>
-      <Text className="mt-2 text-sm leading-6 text-[#686d70]">
+      <Text className="text-xl font-semibold text-[#2b263d]">Приложение закрыто</Text>
+      <Text className="mt-2 text-sm leading-6 text-[#756c7c]">
         Для защиты проектов подтвердите, что это вы.
       </Text>
-      <Text className="mt-3 text-xs font-medium text-[#a84235]">
+      <Text className="mt-3 text-xs font-medium text-[#b64f7d]">
         Аккаунт: {username ?? "администратор"}
       </Text>
       <PinCodeField
@@ -204,22 +206,22 @@ export const UnlockScreen = () => {
         onChangeText={setPin}
         editable={!busy}
       />
-      {error && <Text className="mt-3 text-sm leading-5 text-[#8e322b]">{error}</Text>}
-      <Button className="mt-5 h-12 rounded-xl bg-[#a84235]" disabled={busy} onPress={submitPin}>
+      {error && <Text className="mt-3 text-sm leading-5 text-[#8c3e64]">{error}</Text>}
+      <Button className="mt-5 h-12 rounded-xl bg-[#b64f7d]" disabled={busy} onPress={submitPin}>
         {busy ? (
           <ActivityIndicator color={theme.colors.onPrimary} />
         ) : (
-          <Text className="font-semibold text-[#fffaf2]">Разблокировать</Text>
+          <Text className="font-semibold text-[#fff8fc]">Разблокировать</Text>
         )}
       </Button>
       {biometricAvailable && biometricEnabled && (
         <Button
-          className="mt-2 h-12 rounded-xl border border-[#ded7ca] bg-[#efe9de]"
+          className="mt-2 h-12 rounded-xl border border-[#e7d8e5] bg-[#f4e6f1]"
           disabled={busy}
           onPress={submitBiometrics}
         >
           <Fingerprint size={19} color={theme.colors.primary} />
-          <Text className="ml-2 font-semibold text-[#8e322b]">Отпечаток / Face ID</Text>
+          <Text className="ml-2 font-semibold text-[#8c3e64]">Отпечаток / Face ID</Text>
         </Button>
       )}
       <Button
@@ -228,7 +230,7 @@ export const UnlockScreen = () => {
         onPress={() => void signOut()}
         variant="ghost"
       >
-        <Text className="text-sm text-[#686d70]">Выйти из аккаунта</Text>
+        <Text className="text-sm text-[#756c7c]">Выйти из аккаунта</Text>
       </Button>
     </SecurityCard>
   );
