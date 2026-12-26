@@ -1,0 +1,136 @@
+import { useQuery } from "@tanstack/react-query"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import {
+  ArrowLeft,
+  Banknote,
+  CircleDollarSign,
+  CircleUserRound,
+} from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  MetricCard,
+} from "@/features/workspace/WorkspaceUI"
+import { ProjectEditor } from "@/features/workspace/ProjectEditor"
+import { ProjectContacts } from "@/features/workspace/ProjectContacts"
+import { ProjectWebsiteChecklist } from "@/features/workspace/ProjectWebsiteChecklist"
+import { ProjectWorkLogSection } from "@/features/workspace/ProjectWorkLogSection"
+import {
+  formatMoney,
+  getProjectBalanceKopecks,
+  getProjectPaidKopecks,
+  getWorkspace,
+} from "@/features/workspace/workspace.api"
+import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
+
+const ProjectDetailsPage = () => {
+  const { projectId } = Route.useParams()
+  const query = useQuery({ queryKey: ["workspace"], queryFn: getWorkspace })
+
+  if (query.isPending)
+    return (
+      <WorkspaceLayout title="Проект">
+        <LoadingState label="Открываем проект…" />
+      </WorkspaceLayout>
+    )
+  if (query.isError || !query.data)
+    return (
+      <WorkspaceLayout title="Проект">
+        <ErrorState onRetry={() => void query.refetch()} />
+      </WorkspaceLayout>
+    )
+
+  const project = query.data.projects.find((item) => item.id === projectId)
+  if (!project)
+    return (
+      <WorkspaceLayout title="Проект не найден">
+        <EmptyState
+          title="Не удалось найти проект"
+          description="Возможно, проект удалён или ссылка устарела. Вернитесь к списку проектов."
+          action={
+            <Button asChild className="mt-4 rounded-xl">
+              <Link to="/projects">
+                <ArrowLeft data-icon="inline-start" size={16} />К списку
+                проектов
+              </Link>
+            </Button>
+          }
+        />
+      </WorkspaceLayout>
+    )
+
+  const paid = getProjectPaidKopecks(project)
+  const balance = getProjectBalanceKopecks(project)
+
+  return (
+    <WorkspaceLayout
+      title={project.title}
+      description="Рабочая карточка: изменения, история сделанного и проверка сайта перед сдачей."
+      action={
+        <Button asChild variant="outline" className="rounded-xl">
+          <Link to="/projects">
+            <ArrowLeft data-icon="inline-start" size={16} />К проектам
+          </Link>
+        </Button>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3 text-sm">
+        <CircleUserRound
+          size={16}
+          className="text-primary"
+          aria-hidden="true"
+        />
+        <span className="text-muted-foreground">Клиент:</span>
+        <span className="font-semibold">{project.clientName}</span>
+      </div>
+
+      <section
+        className="grid gap-3 sm:grid-cols-3"
+        aria-label="Сводка по оплате проекта"
+      >
+        <MetricCard
+          label="СТОИМОСТЬ"
+          value={formatMoney(project.totalKopecks)}
+          detail="Согласованная стоимость проекта"
+          icon={Banknote}
+          tone="sand"
+        />
+        <MetricCard
+          label="ПОЛУЧЕНО"
+          value={formatMoney(paid)}
+          detail={`${project.payments.length} записей об оплате`}
+          icon={CircleDollarSign}
+          tone="green"
+        />
+        <MetricCard
+          label="ОСТАТОК"
+          value={formatMoney(balance > 0n ? balance : 0n)}
+          detail={
+            balance > 0n ? "Ещё ожидает оплаты" : "Проект полностью оплачен"
+          }
+          icon={Banknote}
+          tone={balance > 0n ? "blue" : "green"}
+        />
+      </section>
+
+      <ProjectEditor
+        key={`${project.id}-${project.updatedAt}`}
+        project={project}
+      />
+      <ProjectWebsiteChecklist projectId={project.id} checks={project.checks} />
+      <ProjectWorkLogSection
+        projectId={project.id}
+        workLogs={project.workLogs}
+      />
+
+      <ProjectContacts projectId={project.id} contacts={project.contacts} />
+    </WorkspaceLayout>
+  )
+}
+
+export const Route = createFileRoute("/projects/$projectId")({
+  component: ProjectDetailsPage,
+})

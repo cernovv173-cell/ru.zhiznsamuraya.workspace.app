@@ -67,6 +67,26 @@ export type ProjectContactInput = Pick<
   "name" | "phone" | "question"
 >
 
+export type WorkspaceProjectWorkLog = {
+  id: string
+  projectId: string
+  title: string
+  description: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type WorkspaceProjectCheck = {
+  id: string
+  projectId: string
+  title: string
+  completed: boolean
+  position: number
+  isCustom: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 export type WorkspaceProject = {
   id: string
   clientId: string
@@ -83,6 +103,8 @@ export type WorkspaceProject = {
   payments: WorkspacePayment[]
   expenses: WorkspaceExpense[]
   contacts: WorkspaceProjectContact[]
+  workLogs: WorkspaceProjectWorkLog[]
+  checks: WorkspaceProjectCheck[]
 }
 
 export type WorkspaceData = {
@@ -185,7 +207,12 @@ export const updateProject = (
   input: Partial<
     Pick<
       WorkspaceProject,
-      "status" | "nextAction" | "nextActionAt" | "deadlineAt"
+      | "title"
+      | "status"
+      | "nextAction"
+      | "nextActionAt"
+      | "deadlineAt"
+      | "notes"
     >
   >
 ) =>
@@ -196,6 +223,66 @@ export const updateProject = (
       body: input,
     }
   )
+
+export type ProjectWorkLogInput = Pick<
+  WorkspaceProjectWorkLog,
+  "title" | "description"
+>
+
+export const createProjectWorkLog = (
+  projectId: string,
+  input: ProjectWorkLogInput
+) =>
+  fetchJson<{ workLog: WorkspaceProjectWorkLog }>(
+    `/api/workspace/projects/${projectId}/work-logs`,
+    { method: "POST", body: input }
+  )
+
+export const updateProjectWorkLog = (
+  projectId: string,
+  workLogId: string,
+  input: ProjectWorkLogInput
+) =>
+  fetchJson<{ workLog: WorkspaceProjectWorkLog }>(
+    `/api/workspace/projects/${projectId}/work-logs/${workLogId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deleteProjectWorkLog = async (
+  projectId: string,
+  workLogId: string
+) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/work-logs/${workLogId}`,
+    { method: "DELETE" }
+  )
+}
+
+export const createProjectCheck = (projectId: string, title: string) =>
+  fetchJson<{ check: WorkspaceProjectCheck }>(
+    `/api/workspace/projects/${projectId}/checks`,
+    { method: "POST", body: { title } }
+  )
+
+export const updateProjectCheck = (
+  projectId: string,
+  checkId: string,
+  completed: boolean
+) =>
+  fetchJson<{ check: WorkspaceProjectCheck }>(
+    `/api/workspace/projects/${projectId}/checks/${checkId}`,
+    { method: "PATCH", body: { completed } }
+  )
+
+export const deleteProjectCheck = async (
+  projectId: string,
+  checkId: string
+) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/checks/${checkId}`,
+    { method: "DELETE" }
+  )
+}
 
 export const createProjectContact = (
   projectId: string,

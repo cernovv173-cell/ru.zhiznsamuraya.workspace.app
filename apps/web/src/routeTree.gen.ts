@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from "./routes/index"
 import { Route as ClientsRouteImport } from "./routes/clients"
 import { Route as MoneyRouteImport } from "./routes/money"
 import { Route as ProjectsRouteImport } from "./routes/projects"
+import { Route as ProjectsProjectIdRouteImport } from "./routes/projects.$projectId"
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -34,39 +35,53 @@ const ProjectsRoute = ProjectsRouteImport.update({
   path: "/projects",
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
+  id: "/$projectId",
+  path: "/$projectId",
+  getParentRoute: () => ProjectsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
   "/clients": typeof ClientsRoute
   "/money": typeof MoneyRoute
-  "/projects": typeof ProjectsRoute
+  "/projects": typeof ProjectsRouteWithChildren
+  "/projects/$projectId": typeof ProjectsProjectIdRoute
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
   "/clients": typeof ClientsRoute
   "/money": typeof MoneyRoute
-  "/projects": typeof ProjectsRoute
+  "/projects": typeof ProjectsRouteWithChildren
+  "/projects/$projectId": typeof ProjectsProjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   "/": typeof IndexRoute
   "/clients": typeof ClientsRoute
   "/money": typeof MoneyRoute
-  "/projects": typeof ProjectsRoute
+  "/projects": typeof ProjectsRouteWithChildren
+  "/projects/$projectId": typeof ProjectsProjectIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: "/" | "/clients" | "/money" | "/projects"
+  fullPaths: "/" | "/clients" | "/money" | "/projects" | "/projects/$projectId"
   fileRoutesByTo: FileRoutesByTo
-  to: "/" | "/clients" | "/money" | "/projects"
-  id: "__root__" | "/" | "/clients" | "/money" | "/projects"
+  to: "/" | "/clients" | "/money" | "/projects" | "/projects/$projectId"
+  id:
+    | "__root__"
+    | "/"
+    | "/clients"
+    | "/money"
+    | "/projects"
+    | "/projects/$projectId"
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ClientsRoute: typeof ClientsRoute
   MoneyRoute: typeof MoneyRoute
-  ProjectsRoute: typeof ProjectsRoute
+  ProjectsRoute: typeof ProjectsRouteWithChildren
 }
 
 declare module "@tanstack/react-router" {
@@ -99,14 +114,33 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/projects/$projectId": {
+      id: "/projects/$projectId"
+      path: "/$projectId"
+      fullPath: "/projects/$projectId"
+      preLoaderRoute: typeof ProjectsProjectIdRouteImport
+      parentRoute: typeof ProjectsRoute
+    }
   }
 }
+
+interface ProjectsRouteChildren {
+  ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
+}
+
+const ProjectsRouteChildren: ProjectsRouteChildren = {
+  ProjectsProjectIdRoute: ProjectsProjectIdRoute,
+}
+
+const ProjectsRouteWithChildren = ProjectsRoute._addFileChildren(
+  ProjectsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ClientsRoute: ClientsRoute,
   MoneyRoute: MoneyRoute,
-  ProjectsRoute: ProjectsRoute,
+  ProjectsRoute: ProjectsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

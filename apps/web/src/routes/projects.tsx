@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  useRouterState,
+} from "@tanstack/react-router"
 import {
   ArrowUpRight,
   BriefcaseBusiness,
@@ -247,7 +252,15 @@ const ProjectCard = ({ project }: { project: WorkspaceProject }) => {
               <BriefcaseBusiness size={17} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold">{project.title}</h2>
+              <h2 className="text-base font-semibold">
+                <Link
+                  to="/projects/$projectId"
+                  params={{ projectId: project.id }}
+                  className="rounded-sm outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {project.title}
+                </Link>
+              </h2>
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                 <CircleUserRound size={14} aria-hidden="true" />
                 {project.clientName}
@@ -320,13 +333,23 @@ const ProjectCard = ({ project }: { project: WorkspaceProject }) => {
             {project.payments.length === 1 ? "оплата" : "оплат"} ·{" "}
             {project.expenses.length} расходов
           </span>
-          <Link
-            to="/money"
-            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-          >
-            Деньги проекта
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              to="/projects/$projectId"
+              params={{ projectId: project.id }}
+              className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+            >
+              Открыть проект
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
+            <Link
+              to="/money"
+              className="inline-flex items-center gap-1 font-semibold text-muted-foreground hover:text-primary hover:underline"
+            >
+              Деньги проекта
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -348,7 +371,11 @@ const ProjectsPage = () => {
       ),
     [projects, status]
   )
+  const isProjectDetails = useRouterState({
+    select: (state) => state.location.pathname !== "/projects",
+  })
 
+  if (isProjectDetails) return <Outlet />
   if (query.isPending)
     return (
       <WorkspaceLayout title="Проекты">

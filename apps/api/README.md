@@ -26,15 +26,17 @@ pnpm dev
 - `GET /api/auth/session`, `POST /api/auth/login`, `POST /api/auth/logout` — серверная авторизация с HttpOnly-cookie.
 - `GET /api/workspace` — сводные данные; `POST /api/workspace/clients` — новый клиент; `PATCH /api/workspace/clients/:clientId` — изменение карточки клиента и напоминания о следующем контакте.
 - `GET` и `POST /api/workspace/clients/:clientId/interactions` — закрытая история звонков, сообщений и встреч клиента.
-- `POST /api/workspace/projects`, `PATCH /api/workspace/projects/:projectId` — создание проекта и изменение его статуса/срока/шага.
+- `POST /api/workspace/projects`, `PATCH /api/workspace/projects/:projectId` — создание проекта и изменение его карточки: название, статус, срок, следующий шаг и заметки. Новому проекту автоматически добавляется стандартный чек-лист готовности сайта.
 - `POST /api/workspace/projects/:projectId/contacts`, `PATCH` и `DELETE /api/workspace/projects/:projectId/contacts/:contactId` — дополнительные контакты проекта: ФИО, телефон и вопрос для уточнения. Сводка `/api/workspace` возвращает их вместе с проектами.
+- `POST /api/workspace/projects/:projectId/work-logs` и `PATCH`/`DELETE /api/workspace/projects/:projectId/work-logs/:workLogId` — история выполненных работ и пояснения.
+- `POST /api/workspace/projects/:projectId/checks`, `PATCH` и `DELETE /api/workspace/projects/:projectId/checks/:checkId` — пункты проверки готовности сайта. Можно отмечать стандартные пункты и добавлять/удалять собственные.
 - `POST /api/workspace/projects/:projectId/payments` и `/expenses` — записи поступлений и расходов.
 
 Все `/api/workspace` маршруты требуют действующую администраторскую сессию. Попытки входа ограничены; cookie имеет срок 12 часов и флаг `Secure` в production. Разрешённые браузерные origin перечисляются через `WEB_ORIGINS` через запятую.
 
 ## База данных и проверки
 
-Изменения схемы идут отдельными добавочными миграциями: существующие записи клиентов сохраняются, новые поля получают безопасные значения по умолчанию, а история общения и контакты проектов хранятся в отдельных связанных таблицах. Перед применением миграций проверьте целевую схему: development и production используют общую базу проекта.
+Изменения схемы идут отдельными добавочными миграциями: существующие записи клиентов и проекты сохраняются, а история общения, контакты, пояснения по выполненным работам и пункты проверки хранятся в отдельных связанных таблицах. При добавлении новой миграции стандартный чек-лист автоматически создаётся и для уже существующих проектов. Перед применением миграций проверьте целевую схему: development и production используют общую базу проекта.
 
 ```sh
 pnpm db:check

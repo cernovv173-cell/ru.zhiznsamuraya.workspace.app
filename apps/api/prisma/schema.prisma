@@ -126,6 +126,8 @@ model WorkspaceProject {
   payments     WorkspacePayment[]
   expenses     WorkspaceExpense[]
   contacts     WorkspaceProjectContact[]
+  workLogs     WorkspaceProjectWorkLog[]
+  checks       WorkspaceProjectCheck[]
 
   @@index([status, deadlineAt])
   @@index([clientId, createdAt])
@@ -171,4 +173,32 @@ model WorkspaceProjectContact {
 
   @@index([projectId, createdAt])
   @@map("workspace_project_contacts")
+}
+
+model WorkspaceProjectWorkLog {
+  id          String           @id @default(uuid()) @db.Uuid
+  projectId   String           @map("project_id") @db.Uuid
+  title       String           @db.VarChar(160)
+  description String           @db.VarChar(5000)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project     WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+  @@map("workspace_project_work_logs")
+}
+
+model WorkspaceProjectCheck {
+  id        String           @id @default(uuid()) @db.Uuid
+  projectId String           @map("project_id") @db.Uuid
+  title     String           @db.VarChar(200)
+  completed Boolean          @default(false)
+  position  Int              @default(0)
+  isCustom  Boolean          @default(false) @map("is_custom")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project   WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, position])
+  @@map("workspace_project_checks")
 }

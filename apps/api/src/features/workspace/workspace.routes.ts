@@ -117,10 +117,12 @@ const projectBodySchema = z.object({
 
 const projectUpdateSchema = z
   .object({
+    title: z.string().trim().min(1).max(160).optional(),
     status: statusSchema.optional(),
     nextAction: z.string().trim().max(500).optional(),
     nextActionAt: isoDateSchema.nullable().optional(),
     deadlineAt: isoDateSchema.nullable().optional(),
+    notes: z.string().trim().max(5000).optional(),
   })
   .refine(
     (input) => Object.keys(input).length > 0,
@@ -169,6 +171,62 @@ const projectContactSelect = {
   createdAt: true,
   updatedAt: true,
 } as const;
+const projectWorkLogBodySchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  description: z.string().trim().min(1).max(5000),
+});
+const projectWorkLogUpdateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(160).optional(),
+    description: z.string().trim().min(1).max(5000).optional(),
+  })
+  .refine(
+    (input) => Object.keys(input).length > 0,
+    "Укажите заголовок или пояснение для изменения.",
+  );
+const projectWorkLogParamsSchema = z.object({
+  projectId: z.uuid(),
+  workLogId: z.uuid(),
+});
+const projectWorkLogSelect = {
+  id: true,
+  projectId: true,
+  title: true,
+  description: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+const projectCheckParamsSchema = z.object({
+  projectId: z.uuid(),
+  checkId: z.uuid(),
+});
+const projectCheckBodySchema = z.object({
+  title: z.string().trim().min(1).max(200),
+});
+const projectCheckUpdateSchema = z.object({
+  completed: z.boolean(),
+});
+const projectCheckSelect = {
+  id: true,
+  projectId: true,
+  title: true,
+  completed: true,
+  position: true,
+  isCustom: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+const defaultWebsiteChecks = [
+  "Сверить страницы и материалы с задачей проекта",
+  "Проверить ссылки, кнопки и навигацию",
+  "Протестировать формы и отправку заявок (если есть)",
+  "Проверить отображение на телефоне и планшете",
+  "Проверить отображение в основных браузерах",
+  "Проверить тексты, изображения и контактные данные",
+  "Заполнить заголовки, описание и favicon",
+  "Проверить домен, HTTPS и перенаправления (если подключены)",
+  "Провести финальную проверку с заказчиком",
+] as const;
 
 const getDatabase = (database?: DatabaseClient) => {
   if (!database) {
@@ -227,6 +285,10 @@ export const createWorkspaceRouter = ({
           payments: { orderBy: { paidAt: "desc" } },
           expenses: { orderBy: { spentAt: "desc" } },
           contacts: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+          workLogs: {
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          },
+          checks: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
         },
         orderBy: [{ updatedAt: "desc" }, { title: "asc" }],
       }),
@@ -456,8 +518,18 @@ export const createWorkspaceRouter = ({
           nextActionAt: input.nextActionAt
             ? new Date(input.nextActionAt)
             : null,
+          checks: {
+            create: defaultWebsiteChecks.map((title, position) => ({
+              title,
+              position,
+            })),
+          },
         },
-        include: { client: { select: { name: true } } },
+        include: {
+          client: { select: { name: true } },
+          checks: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
+          workLogs: true,
+        },
       });
       const { client: relatedClient, ...projectData } = project;
       response.status(201).json({
@@ -468,6 +540,8 @@ export const createWorkspaceRouter = ({
           payments: [],
           expenses: [],
           contacts: [],
+          workLogs: project.workLogs,
+          checks: project.checks,
         },
       });
     },
@@ -504,10 +578,12 @@ export const createWorkspaceRouter = ({
           data,
           select: {
             id: true,
+            title: true,
             status: true,
             nextAction: true,
             nextActionAt: true,
             deadlineAt: true,
+            notes: true,
             updatedAt: true,
           },
         });
@@ -626,6 +702,192 @@ export const createWorkspaceRouter = ({
       if (result.count === 0) {
         throw new HttpError(404, "CONTACT_NOT_FOUND", "Контакт не найден.");
       }
+      response.status(204).end();
+    },
+  );
+
+  router.post(
+    "/projects/:projectId/work-logs",
+    validateRequest({
+      params: projectParamsSchema,
+      body: projectWorkLogBodySchema,
+    }),
+    async (_request, response, next) => {
+      const { projectId } = response.locals.input.params as z.infer<
+        typeof projectParamsSchema
+      >;
+      const input = response.locals.input.body as z.infer<
+        typeof projectWorkLogBodySchema
+      >;
+      const client = getDatabase(database);
+      const project = await client.workspaceProject.findUnique({
+        where: { id: projectId },
+        select: { id: true },
+      });
+      if (!project) {
+        next(new HttpError(404, "PROJECT_NOT_FOUND", "Проект не найден."));
+        return;
+      }
+      const workLog = await client.workspaceProjectWorkLog.create({
+        data: { projectId, ...input },
+        select: projectWorkLogSelect,
+      });
+      response.status(201).json({ workLog });
+    },
+  );
+
+  router.patch(
+    "/projects/:projectId/work-logs/:workLogId",
+    validateRequest({
+      params: projectWorkLogParamsSchema,
+      body: projectWorkLogUpdateSchema,
+    }),
+    async (_request, response, next) => {
+      const { projectId, workLogId } = response.locals.input.params as z.infer<
+        typeof projectWorkLogParamsSchema
+      >;
+      const input = response.locals.input.body as z.infer<
+        typeof projectWorkLogUpdateSchema
+      >;
+      const client = getDatabase(database);
+      const existing = await client.workspaceProjectWorkLog.findFirst({
+        where: { id: workLogId, projectId },
+        select: { id: true },
+      });
+      if (!existing) {
+        next(new HttpError(404, "WORK_LOG_NOT_FOUND", "Запись не найдена."));
+        return;
+      }
+      const workLog = await client.workspaceProjectWorkLog.update({
+        where: { id: workLogId },
+        data: input,
+        select: projectWorkLogSelect,
+      });
+      response.json({ workLog });
+    },
+  );
+
+  router.delete(
+    "/projects/:projectId/work-logs/:workLogId",
+    validateRequest({ params: projectWorkLogParamsSchema }),
+    async (_request, response) => {
+      const { projectId, workLogId } = response.locals.input.params as z.infer<
+        typeof projectWorkLogParamsSchema
+      >;
+      const result = await getDatabase(
+        database,
+      ).workspaceProjectWorkLog.deleteMany({
+        where: { id: workLogId, projectId },
+      });
+      if (result.count === 0) {
+        throw new HttpError(404, "WORK_LOG_NOT_FOUND", "Запись не найдена.");
+      }
+      response.status(204).end();
+    },
+  );
+
+  router.post(
+    "/projects/:projectId/checks",
+    validateRequest({
+      params: projectParamsSchema,
+      body: projectCheckBodySchema,
+    }),
+    async (_request, response, next) => {
+      const { projectId } = response.locals.input.params as z.infer<
+        typeof projectParamsSchema
+      >;
+      const input = response.locals.input.body as z.infer<
+        typeof projectCheckBodySchema
+      >;
+      const client = getDatabase(database);
+      const project = await client.workspaceProject.findUnique({
+        where: { id: projectId },
+        select: { id: true },
+      });
+      if (!project) {
+        next(new HttpError(404, "PROJECT_NOT_FOUND", "Проект не найден."));
+        return;
+      }
+      const lastCheck = await client.workspaceProjectCheck.findFirst({
+        where: { projectId },
+        orderBy: { position: "desc" },
+        select: { position: true },
+      });
+      const check = await client.workspaceProjectCheck.create({
+        data: {
+          projectId,
+          title: input.title,
+          position: (lastCheck?.position ?? -1) + 1,
+          isCustom: true,
+        },
+        select: projectCheckSelect,
+      });
+      response.status(201).json({ check });
+    },
+  );
+
+  router.patch(
+    "/projects/:projectId/checks/:checkId",
+    validateRequest({
+      params: projectCheckParamsSchema,
+      body: projectCheckUpdateSchema,
+    }),
+    async (_request, response, next) => {
+      const { projectId, checkId } = response.locals.input.params as z.infer<
+        typeof projectCheckParamsSchema
+      >;
+      const { completed } = response.locals.input.body as z.infer<
+        typeof projectCheckUpdateSchema
+      >;
+      const client = getDatabase(database);
+      const existing = await client.workspaceProjectCheck.findFirst({
+        where: { id: checkId, projectId },
+        select: { id: true },
+      });
+      if (!existing) {
+        next(
+          new HttpError(404, "CHECK_NOT_FOUND", "Пункт проверки не найден."),
+        );
+        return;
+      }
+      const check = await client.workspaceProjectCheck.update({
+        where: { id: checkId },
+        data: { completed },
+        select: projectCheckSelect,
+      });
+      response.json({ check });
+    },
+  );
+
+  router.delete(
+    "/projects/:projectId/checks/:checkId",
+    validateRequest({ params: projectCheckParamsSchema }),
+    async (_request, response) => {
+      const { projectId, checkId } = response.locals.input.params as z.infer<
+        typeof projectCheckParamsSchema
+      >;
+      const client = getDatabase(database);
+      const existing = await client.workspaceProjectCheck.findFirst({
+        where: { id: checkId, projectId },
+        select: { isCustom: true },
+      });
+      if (!existing) {
+        throw new HttpError(
+          404,
+          "CHECK_NOT_FOUND",
+          "Пункт проверки не найден.",
+        );
+      }
+      if (!existing.isCustom) {
+        throw new HttpError(
+          400,
+          "DEFAULT_CHECK_CANNOT_DELETE",
+          "Стандартный пункт проверки нельзя удалить.",
+        );
+      }
+      await client.workspaceProjectCheck.deleteMany({
+        where: { id: checkId, projectId, isCustom: true },
+      });
       response.status(204).end();
     },
   );
