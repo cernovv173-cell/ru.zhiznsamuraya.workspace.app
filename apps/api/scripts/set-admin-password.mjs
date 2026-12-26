@@ -76,14 +76,12 @@ const main = async () => {
   }
 
   let password = await readHidden(
-    "Новый пароль администратора (минимум 8 символов): ",
+    "Новый пароль администратора (минимум 12 символов): ",
   );
   const confirmation = await readHidden("Повторите пароль: ");
-  if (password.length < 8 || password.trim().length < 8) {
+  if (password.length < 12 || password.trim().length < 12) {
     password = "";
-    throw new Error(
-      "Пароль должен содержать не менее 8 непробельных символов.",
-    );
+    throw new Error("Пароль должен содержать не менее 12 символов.");
   }
   if (password !== confirmation) {
     password = "";
@@ -99,19 +97,11 @@ const main = async () => {
   lines = setEnvValue(lines, "ADMIN_PASSWORD_SALT", salt.toString("hex"));
   lines = setEnvValue(lines, "ADMIN_PASSWORD_HASH", hash.toString("hex"));
 
-  const secretLine = lines.find((line) => /^\s*SESSION_SECRET\s*=/u.test(line));
-  const sessionSecret = secretLine?.slice(secretLine.indexOf("=") + 1).trim();
-  if (
-    !sessionSecret ||
-    sessionSecret.length < 64 ||
-    /replace|placeholder/iu.test(sessionSecret)
-  ) {
-    lines = setEnvValue(
-      lines,
-      "SESSION_SECRET",
-      randomBytes(48).toString("base64url"),
-    );
-  }
+  lines = setEnvValue(
+    lines,
+    "SESSION_SECRET",
+    randomBytes(48).toString("base64url"),
+  );
 
   const content = `${lines.join("\n").replace(/\n*$/u, "")}\n`;
   const temporaryPath = join(
