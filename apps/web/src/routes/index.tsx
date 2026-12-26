@@ -131,34 +131,42 @@ const DashboardPage = () => {
         className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
         aria-label="Сводка"
       >
-        <MetricCard
-          label="АКТИВНЫЕ ПРОЕКТЫ"
-          value={String(activeProjects.length)}
-          detail="В работе прямо сейчас"
-          icon={BriefcaseBusiness}
-          tone="red"
-        />
-        <MetricCard
-          label="КЛИЕНТЫ"
-          value={String(clients.length)}
-          detail="В вашей базе контактов"
-          icon={UsersRound}
-          tone="sand"
-        />
-        <MetricCard
-          label="ОЖИДАЕТ ОПЛАТЫ"
-          value={formatMoney(outstanding)}
-          detail="По незавершённым проектам"
-          icon={Banknote}
-          tone="green"
-        />
-        <MetricCard
-          label="ПОСТУПИЛО В ЭТОМ МЕСЯЦЕ"
-          value={formatMoney(monthIncome)}
-          detail="Фактические оплаты"
-          icon={CalendarClock}
-          tone="blue"
-        />
+        <Link className="metric-card-link" to="/projects">
+          <MetricCard
+            label="АКТИВНЫЕ ПРОЕКТЫ"
+            value={String(activeProjects.length)}
+            detail="В работе прямо сейчас"
+            icon={BriefcaseBusiness}
+            tone="red"
+          />
+        </Link>
+        <Link className="metric-card-link" to="/clients">
+          <MetricCard
+            label="КЛИЕНТЫ"
+            value={String(clients.length)}
+            detail="В вашей базе контактов"
+            icon={UsersRound}
+            tone="sand"
+          />
+        </Link>
+        <Link className="metric-card-link" to="/money">
+          <MetricCard
+            label="ОЖИДАЕТ ОПЛАТЫ"
+            value={formatMoney(outstanding)}
+            detail="По незавершённым проектам"
+            icon={Banknote}
+            tone="green"
+          />
+        </Link>
+        <Link className="metric-card-link" to="/money">
+          <MetricCard
+            label="ПОСТУПИЛО В ЭТОМ МЕСЯЦЕ"
+            value={formatMoney(monthIncome)}
+            detail="Фактические оплаты"
+            icon={CalendarClock}
+            tone="blue"
+          />
+        </Link>
       </section>
 
       <section className="dashboard-columns">
