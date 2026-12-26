@@ -42,6 +42,14 @@ test("Gradle can bootstrap without a global Gradle installation", () => {
   assert.ok(statSync(resolve(root, "android/gradlew")).mode & 0o111);
 });
 
+test("Gradle allows the repository injected by Expo cloud builds", () => {
+  assert.ok(
+    read("android/settings.gradle").includes(
+      "repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)",
+    ),
+  );
+});
+
 test("both Xcode configurations inherit local signing settings without target overrides", () => {
   const project = read("ios/WebViewApp.xcodeproj/project.pbxproj");
   const reference = project.match(

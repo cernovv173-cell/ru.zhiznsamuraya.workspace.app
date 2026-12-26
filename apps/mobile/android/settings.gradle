@@ -2,7 +2,8 @@ pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // Expo's cloud Gradle initializer adds its Maven repository to the project scope.
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
     repositories { google(); mavenCentral() }
 }
 rootProject.name = 'WebViewApp'
