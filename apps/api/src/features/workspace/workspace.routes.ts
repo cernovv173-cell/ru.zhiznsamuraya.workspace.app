@@ -47,6 +47,8 @@ const clientBodySchema = z.object({
   contactPreference: contactPreferenceSchema.default("PHONE"),
   status: clientStatusSchema.default("LEAD"),
   notes: z.string().trim().max(3000).default(""),
+  nextContactAction: z.string().trim().max(500).default(""),
+  nextContactAt: isoDateSchema.nullable().default(null),
 });
 
 const clientUpdateSchema = clientBodySchema
@@ -56,6 +58,35 @@ const clientUpdateSchema = clientBodySchema
     "Укажите хотя бы одно поле для изменения.",
   );
 const clientParamsSchema = z.object({ clientId: z.uuid() });
+const clientInteractionTypeSchema = z.enum([
+  "CALL",
+  "MESSAGE",
+  "MEETING",
+  "OTHER",
+]);
+const clientInteractionChannelSchema = z.enum([
+  "PHONE",
+  "EMAIL",
+  "TELEGRAM",
+  "WHATSAPP",
+  "IN_PERSON",
+  "OTHER",
+]);
+const clientInteractionBodySchema = z.object({
+  type: clientInteractionTypeSchema,
+  channel: clientInteractionChannelSchema,
+  summary: z.string().trim().min(1).max(2000),
+  occurredAt: isoDateSchema,
+});
+const clientInteractionSelect = {
+  id: true,
+  clientId: true,
+  type: true,
+  channel: true,
+  summary: true,
+  occurredAt: true,
+  createdAt: true,
+} as const;
 const clientSelect = {
   id: true,
   name: true,
@@ -68,6 +99,8 @@ const clientSelect = {
   contactPreference: true,
   status: true,
   notes: true,
+  nextContactAction: true,
+  nextContactAt: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -211,7 +244,13 @@ export const createWorkspaceRouter = ({
       }
       try {
         const client = await getDatabase(database).workspaceClient.create({
-          data: { ...input, phoneKey },
+          data: {
+            ...input,
+            nextContactAt: input.nextContactAt
+              ? new Date(input.nextContactAt)
+              : null,
+            phoneKey,
+          },
           select: clientSelect,
         });
         response.status(201).json({ client });
@@ -256,7 +295,17 @@ export const createWorkspaceRouter = ({
       try {
         const client = await getDatabase(database).workspaceClient.update({
           where: { id: clientId },
-          data: { ...input, ...(phoneKey ? { phoneKey } : {}) },
+          data: {
+            ...input,
+            ...(input.nextContactAt === undefined
+              ? {}
+              : {
+                  nextContactAt: input.nextContactAt
+                    ? new Date(input.nextContactAt)
+                    : null,
+                }),
+            ...(phoneKey ? { phoneKey } : {}),
+          },
           select: clientSelect,
         });
         response.json({ client });
@@ -282,6 +331,65 @@ export const createWorkspaceRouter = ({
         }
         next(error);
       }
+    },
+  );
+
+  router.get(
+    "/clients/:clientId/interactions",
+    validateRequest({ params: clientParamsSchema }),
+    async (_request, response, next) => {
+      const { clientId } = response.locals.input.params as z.infer<
+        typeof clientParamsSchema
+      >;
+      const client = getDatabase(database);
+      const exists = await client.workspaceClient.findUnique({
+        where: { id: clientId },
+        select: { id: true },
+      });
+      if (!exists) {
+        next(new HttpError(404, "CLIENT_NOT_FOUND", "Клиент не найден."));
+        return;
+      }
+      const interactions = await client.workspaceClientInteraction.findMany({
+        where: { clientId },
+        orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
+        select: clientInteractionSelect,
+      });
+      response.json({ interactions });
+    },
+  );
+
+  router.post(
+    "/clients/:clientId/interactions",
+    validateRequest({
+      params: clientParamsSchema,
+      body: clientInteractionBodySchema,
+    }),
+    async (_request, response, next) => {
+      const { clientId } = response.locals.input.params as z.infer<
+        typeof clientParamsSchema
+      >;
+      const input = response.locals.input.body as z.infer<
+        typeof clientInteractionBodySchema
+      >;
+      const client = getDatabase(database);
+      const exists = await client.workspaceClient.findUnique({
+        where: { id: clientId },
+        select: { id: true },
+      });
+      if (!exists) {
+        next(new HttpError(404, "CLIENT_NOT_FOUND", "Клиент не найден."));
+        return;
+      }
+      const interaction = await client.workspaceClientInteraction.create({
+        data: {
+          clientId,
+          ...input,
+          occurredAt: new Date(input.occurredAt),
+        },
+        select: clientInteractionSelect,
+      });
+      response.status(201).json({ interaction });
     },
   );
 

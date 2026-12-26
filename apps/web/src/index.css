@@ -802,6 +802,34 @@
   font-size: 0.8rem;
 }
 
+.client-followup {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 15px;
+  border: 1px solid #eee5d8;
+  border-radius: 13px;
+  background: #fcf8f1;
+  padding: 11px 12px;
+}
+
+.client-followup-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 11px;
+  background: #f3eade;
+  color: #84633b;
+}
+
+.client-interactions {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 7px;
+}
+
 .client-card-footer {
   display: flex;
   align-items: center;

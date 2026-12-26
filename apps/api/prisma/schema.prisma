@@ -43,6 +43,26 @@ enum ContactPreference {
   @@map("client_contact_preference")
 }
 
+enum ClientInteractionType {
+  CALL
+  MESSAGE
+  MEETING
+  OTHER
+
+  @@map("client_interaction_type")
+}
+
+enum ClientInteractionChannel {
+  PHONE
+  EMAIL
+  TELEGRAM
+  WHATSAPP
+  IN_PERSON
+  OTHER
+
+  @@map("client_interaction_channel")
+}
+
 model AppSetting {
   key       String   @id
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -52,24 +72,42 @@ model AppSetting {
 }
 
 model WorkspaceClient {
-  id                String             @id @default(uuid()) @db.Uuid
-  name              String             @db.VarChar(120)
-  phone             String             @db.VarChar(32)
-  phoneKey          String             @unique @map("phone_key") @db.VarChar(32)
-  company           String             @default("") @db.VarChar(160)
-  email             String             @default("") @db.VarChar(254)
-  website           String             @default("") @db.VarChar(255)
-  address           String             @default("") @db.VarChar(500)
-  source            String             @default("") @db.VarChar(120)
-  contactPreference ContactPreference  @default(PHONE) @map("contact_preference")
-  status            ClientStatus       @default(LEAD)
-  notes             String             @default("") @db.VarChar(3000)
-  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String                       @id @default(uuid()) @db.Uuid
+  name              String                       @db.VarChar(120)
+  phone             String                       @db.VarChar(32)
+  phoneKey          String                       @unique @map("phone_key") @db.VarChar(32)
+  company           String                       @default("") @db.VarChar(160)
+  email             String                       @default("") @db.VarChar(254)
+  website           String                       @default("") @db.VarChar(255)
+  address           String                       @default("") @db.VarChar(500)
+  source            String                       @default("") @db.VarChar(120)
+  contactPreference ContactPreference            @default(PHONE) @map("contact_preference")
+  status            ClientStatus                 @default(LEAD)
+  notes             String                       @default("") @db.VarChar(3000)
+  nextContactAction String                       @default("") @map("next_contact_action") @db.VarChar(500)
+  nextContactAt     DateTime?                    @map("next_contact_at") @db.Timestamptz(3)
+  createdAt         DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   projects          WorkspaceProject[]
+  interactions      WorkspaceClientInteraction[]
 
+  @@index([nextContactAt])
   @@index([updatedAt])
   @@map("workspace_clients")
+}
+
+model WorkspaceClientInteraction {
+  id         String                   @id @default(uuid()) @db.Uuid
+  clientId   String                   @map("client_id") @db.Uuid
+  type       ClientInteractionType
+  channel    ClientInteractionChannel
+  summary    String                   @db.VarChar(2000)
+  occurredAt DateTime                 @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  createdAt  DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  client     WorkspaceClient          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  @@index([clientId, occurredAt])
+  @@map("workspace_client_interactions")
 }
 
 model WorkspaceProject {

@@ -10,6 +10,8 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import {
   createClient,
+  fromDateTimeLocalValue,
+  toDateTimeLocalValue,
   updateClient,
   type ClientInput,
   type WorkspaceClient,
@@ -30,7 +32,11 @@ const contactPreferences = [
   { value: "OTHER", label: "Другое" },
 ] as const
 
-const emptyClient: ClientInput = {
+type ClientForm = Omit<ClientInput, "nextContactAt"> & {
+  nextContactAt: string
+}
+
+const emptyClient: ClientForm = {
   name: "",
   phone: "",
   company: "",
@@ -41,6 +47,8 @@ const emptyClient: ClientInput = {
   contactPreference: "PHONE",
   status: "LEAD",
   notes: "",
+  nextContactAction: "",
+  nextContactAt: "",
 }
 
 export const ClientEditor = ({
@@ -51,7 +59,7 @@ export const ClientEditor = ({
   onDone: () => void
 }) => {
   const queryClient = useQueryClient()
-  const [form, setForm] = useState<ClientInput>(() =>
+  const [form, setForm] = useState<ClientForm>(() =>
     client
       ? {
           name: client.name,
@@ -64,6 +72,8 @@ export const ClientEditor = ({
           contactPreference: client.contactPreference,
           status: client.status,
           notes: client.notes,
+          nextContactAction: client.nextContactAction,
+          nextContactAt: toDateTimeLocalValue(client.nextContactAt),
         }
       : emptyClient
   )
@@ -81,9 +91,9 @@ export const ClientEditor = ({
       ),
   })
 
-  const setField = <K extends keyof ClientInput>(
+  const setField = <K extends keyof ClientForm>(
     field: K,
-    value: ClientInput[K]
+    value: ClientForm[K]
   ) => setForm((previous) => ({ ...previous, [field]: value }))
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -101,6 +111,8 @@ export const ClientEditor = ({
         website && !/^https?:\/\//iu.test(website)
           ? `https://${website}`
           : website,
+      nextContactAction: form.nextContactAction.trim(),
+      nextContactAt: fromDateTimeLocalValue(form.nextContactAt),
     })
   }
 
@@ -247,6 +259,33 @@ export const ClientEditor = ({
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="client-next-contact-action">
+                Следующий шаг по клиенту
+              </FieldLabel>
+              <Input
+                id="client-next-contact-action"
+                maxLength={500}
+                value={form.nextContactAction}
+                onChange={(event) =>
+                  setField("nextContactAction", event.target.value)
+                }
+                placeholder="Например, отправить смету"
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="client-next-contact-at">
+                Когда связаться
+              </FieldLabel>
+              <Input
+                id="client-next-contact-at"
+                type="datetime-local"
+                value={form.nextContactAt}
+                onChange={(event) =>
+                  setField("nextContactAt", event.target.value)
+                }
+              />
             </Field>
             <Field className="sm:col-span-2">
               <FieldLabel htmlFor="client-notes">Заметки о клиенте</FieldLabel>

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import {
   BriefcaseBusiness,
+  CalendarClock,
   CirclePlus,
   Pencil,
   Search,
@@ -15,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { ClientEditor } from "@/features/workspace/ClientEditor"
+import { ClientInteractions } from "@/features/workspace/ClientInteractions"
 import {
   EmptyState,
   ErrorState,
@@ -22,7 +24,9 @@ import {
 } from "@/features/workspace/WorkspaceUI"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
+  formatDateTime,
   formatMoney,
+  getClientFollowUpStatus,
   getWorkspace,
   type ClientStatus,
   type WorkspaceClient,
@@ -69,6 +73,20 @@ const ClientCard = ({
   const clientProjects = projects.filter(
     (project) => project.clientId === client.id
   )
+  const followUpStatus = getClientFollowUpStatus(client.nextContactAt)
+  const followUpLabel = !client.nextContactAt
+    ? "Без даты"
+    : followUpStatus === "OVERDUE"
+      ? "Просрочено"
+      : followUpStatus === "TODAY"
+        ? "Сегодня"
+        : "Запланировано"
+  const followUpVariant =
+    followUpStatus === "OVERDUE"
+      ? "destructive"
+      : followUpStatus === "TODAY"
+        ? "secondary"
+        : "outline"
   const balance = clientProjects.reduce((sum, project) => {
     const paid = project.payments.reduce(
       (paymentSum, payment) => paymentSum + BigInt(payment.amountKopecks),
@@ -140,6 +158,26 @@ const ClientCard = ({
         </div>
         {client.notes && <p className="project-note">{client.notes}</p>}
 
+        {(client.nextContactAction || client.nextContactAt) && (
+          <div className="client-followup">
+            <span className="client-followup-icon">
+              <CalendarClock size={16} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Следующий контакт
+              </p>
+              <p className="mt-1 truncate text-sm font-medium">
+                {client.nextContactAction || "Связаться с клиентом"}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {formatDateTime(client.nextContactAt)}
+              </p>
+            </div>
+            <Badge variant={followUpVariant}>{followUpLabel}</Badge>
+          </div>
+        )}
+
         <div className="client-card-footer">
           <span>
             <BriefcaseBusiness size={14} aria-hidden="true" />
@@ -153,6 +191,7 @@ const ClientCard = ({
             {balance > 0n ? `К оплате ${formatMoney(balance)}` : "Нет долга"}
           </span>
         </div>
+        <ClientInteractions client={client} />
       </CardContent>
     </Card>
   )

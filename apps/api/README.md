@@ -22,7 +22,8 @@ pnpm dev
 - `GET /health` — проверка процесса.
 - `GET /api/health` — проверка доступности БД.
 - `GET /api/auth/session`, `POST /api/auth/login`, `POST /api/auth/logout` — серверная авторизация с HttpOnly-cookie.
-- `GET /api/workspace` — сводные данные; `POST /api/workspace/clients` — новый клиент; `PATCH /api/workspace/clients/:clientId` — изменение карточки клиента.
+- `GET /api/workspace` — сводные данные; `POST /api/workspace/clients` — новый клиент; `PATCH /api/workspace/clients/:clientId` — изменение карточки клиента и напоминания о следующем контакте.
+- `GET` и `POST /api/workspace/clients/:clientId/interactions` — закрытая история звонков, сообщений и встреч клиента.
 - `POST /api/workspace/projects`, `PATCH /api/workspace/projects/:projectId` — создание проекта и изменение его статуса/срока/шага.
 - `POST /api/workspace/projects/:projectId/payments` и `/expenses` — записи поступлений и расходов.
 
@@ -30,7 +31,7 @@ pnpm dev
 
 ## База данных и проверки
 
-Изменения схемы идут отдельными добавочными миграциями: существующие записи клиентов сохраняются, а новые поля профиля получают безопасные значения по умолчанию. Перед применением миграций проверьте целевую схему: development и production используют общую базу проекта.
+Изменения схемы идут отдельными добавочными миграциями: существующие записи клиентов сохраняются, новые поля получают безопасные значения по умолчанию, а история общения хранится в отдельной связанной таблице. Перед применением миграций проверьте целевую схему: development и production используют общую базу проекта.
 
 ```sh
 pnpm db:check

@@ -25,6 +25,8 @@ type StoredClient = {
   contactPreference: "PHONE" | "EMAIL" | "TELEGRAM" | "WHATSAPP" | "OTHER";
   status: "LEAD" | "ACTIVE" | "PAUSED" | "ARCHIVED";
   notes: string;
+  nextContactAction: string;
+  nextContactAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -48,8 +50,19 @@ const config = readConfig({
   WEB_ORIGINS: "http://127.0.0.1:5173",
 });
 
+type StoredInteraction = {
+  id: string;
+  clientId: string;
+  type: "CALL" | "MESSAGE" | "MEETING" | "OTHER";
+  channel: "PHONE" | "EMAIL" | "TELEGRAM" | "WHATSAPP" | "IN_PERSON" | "OTHER";
+  summary: string;
+  occurredAt: Date;
+  createdAt: Date;
+};
+
 const createMemoryDatabase = () => {
   const clients: StoredClient[] = [];
+  const interactions: StoredInteraction[] = [];
   const publicClient = ({ phoneKey: _phoneKey, ...client }: StoredClient) =>
     client;
   const duplicateError = () =>
@@ -78,6 +91,10 @@ const createMemoryDatabase = () => {
           clients.push(client);
           return publicClient(client);
         },
+        findUnique: async ({ where }: { where: { id: string } }) => {
+          const client = clients.find((record) => record.id === where.id);
+          return client ? { id: client.id } : null;
+        },
         update: async ({
           where,
           data,
@@ -104,15 +121,37 @@ const createMemoryDatabase = () => {
           return publicClient(client);
         },
       },
+      workspaceClientInteraction: {
+        create: async ({
+          data,
+        }: {
+          data: Omit<StoredInteraction, "id" | "createdAt">;
+        }) => {
+          const interaction: StoredInteraction = {
+            id: randomUUID(),
+            ...data,
+            createdAt: new Date(),
+          };
+          interactions.push(interaction);
+          return interaction;
+        },
+        findMany: async ({ where }: { where: { clientId: string } }) =>
+          interactions
+            .filter((interaction) => interaction.clientId === where.clientId)
+            .sort(
+              (left, right) =>
+                right.occurredAt.getTime() - left.occurredAt.getTime(),
+            ),
+      },
       workspaceProject: { findMany: async () => [] },
     },
   } as unknown as Database;
 
-  return { database, clients };
+  return { database, clients, interactions };
 };
 
 test("client profile routes validate, persist, update and remain admin-only", async () => {
-  const { database, clients } = createMemoryDatabase();
+  const { database, clients, interactions } = createMemoryDatabase();
   const app = createApp({ config, database, logger: pino({ enabled: false }) });
   const server = app.listen(0, "127.0.0.1");
   const cookie = createAdminCookie(
@@ -167,6 +206,8 @@ test("client profile routes validate, persist, update and remain admin-only", as
         source: "Рекомендация",
         contactPreference: "EMAIL",
         notes: "Сначала обсудить структуру сайта.",
+        nextContactAction: "Подготовить предложение",
+        nextContactAt: "2026-12-31T09:00:00.000Z",
       }),
     });
     assert.equal(createdResponse.status, 201);
@@ -176,6 +217,8 @@ test("client profile routes validate, persist, update and remain admin-only", as
     assert.equal(created.client.status, "LEAD");
     assert.equal(created.client.contactPreference, "EMAIL");
     assert.equal(created.client.company, "Студия Север");
+    assert.equal(created.client.nextContactAt, "2026-12-31T09:00:00.000Z");
+    assert.equal(created.client.nextContactAction, "Подготовить предложение");
     assert.equal("phoneKey" in created.client, false);
 
     const duplicateResponse = await fetch(`${baseUrl}/api/workspace/clients`, {
@@ -200,6 +243,8 @@ test("client profile routes validate, persist, update and remain admin-only", as
           phone: "+7 900 111-22-33",
           status: "ACTIVE",
           address: "Москва",
+          nextContactAction: "Уточнить пожелания",
+          nextContactAt: "2027-01-02T10:00:00.000Z",
         }),
       },
     );
@@ -208,6 +253,64 @@ test("client profile routes validate, persist, update and remain admin-only", as
     assert.equal(updated.client.status, "ACTIVE");
     assert.equal(updated.client.phone, "+7 900 111-22-33");
     assert.equal(updated.client.address, "Москва");
+    assert.equal(updated.client.nextContactAction, "Уточнить пожелания");
+    assert.equal(updated.client.nextContactAt, "2027-01-02T10:00:00.000Z");
+
+    const blockedHistory = await fetch(
+      `${baseUrl}/api/workspace/clients/${created.client.id}/interactions`,
+    );
+    assert.equal(blockedHistory.status, 401);
+
+    const invalidInteraction = await fetch(
+      `${baseUrl}/api/workspace/clients/${created.client.id}/interactions`,
+      {
+        method: "POST",
+        headers: { Cookie: cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "CALL",
+          channel: "PHONE",
+          summary: "   ",
+          occurredAt: "2026-12-25T12:30:00.000Z",
+        }),
+      },
+    );
+    assert.equal(invalidInteraction.status, 400);
+    assert.equal(interactions.length, 0);
+
+    const interactionResponse = await fetch(
+      `${baseUrl}/api/workspace/clients/${created.client.id}/interactions`,
+      {
+        method: "POST",
+        headers: { Cookie: cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "CALL",
+          channel: "PHONE",
+          summary: "Согласовали вводные и сроки.",
+          occurredAt: "2026-12-25T12:30:00.000Z",
+        }),
+      },
+    );
+    assert.equal(interactionResponse.status, 201);
+    const interaction = (await interactionResponse.json()) as {
+      interaction: StoredInteraction;
+    };
+    assert.equal(interaction.interaction.type, "CALL");
+    assert.equal(interaction.interaction.channel, "PHONE");
+    assert.equal(
+      interaction.interaction.summary,
+      "Согласовали вводные и сроки.",
+    );
+
+    const historyResponse = await fetch(
+      `${baseUrl}/api/workspace/clients/${created.client.id}/interactions`,
+      { headers: { Cookie: cookie } },
+    );
+    assert.equal(historyResponse.status, 200);
+    const history = (await historyResponse.json()) as {
+      interactions: StoredInteraction[];
+    };
+    assert.equal(history.interactions.length, 1);
+    assert.equal(history.interactions[0]?.id, interaction.interaction.id);
     assert.equal(clients.length, 1);
   } finally {
     await new Promise<void>((resolve, reject) => {

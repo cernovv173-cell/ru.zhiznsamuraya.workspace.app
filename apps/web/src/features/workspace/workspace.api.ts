@@ -3,6 +3,9 @@ import { fetchJson } from "@/lib/fetchJson"
 export type ClientStatus = "LEAD" | "ACTIVE" | "PAUSED" | "ARCHIVED"
 export type ContactPreference =
   "PHONE" | "EMAIL" | "TELEGRAM" | "WHATSAPP" | "OTHER"
+export type ClientInteractionType = "CALL" | "MESSAGE" | "MEETING" | "OTHER"
+export type ClientInteractionChannel =
+  "PHONE" | "EMAIL" | "TELEGRAM" | "WHATSAPP" | "IN_PERSON" | "OTHER"
 
 export type WorkspaceClient = {
   id: string
@@ -16,8 +19,20 @@ export type WorkspaceClient = {
   contactPreference: ContactPreference
   status: ClientStatus
   notes: string
+  nextContactAction: string
+  nextContactAt: string | null
   createdAt: string
   updatedAt: string
+}
+
+export type WorkspaceClientInteraction = {
+  id: string
+  clientId: string
+  type: ClientInteractionType
+  channel: ClientInteractionChannel
+  summary: string
+  occurredAt: string
+  createdAt: string
 }
 
 export type WorkspacePayment = {
@@ -71,9 +86,18 @@ export type ClientInput = Pick<
   | "contactPreference"
   | "status"
   | "notes"
+  | "nextContactAction"
+  | "nextContactAt"
 >
 
 export type NewClient = ClientInput
+
+export type NewClientInteraction = {
+  type: ClientInteractionType
+  channel: ClientInteractionChannel
+  summary: string
+  occurredAt: string
+}
 
 export type NewProject = {
   clientId: string
@@ -117,6 +141,22 @@ export const updateClient = (clientId: string, input: ClientInput) =>
     method: "PATCH",
     body: input,
   })
+
+export const getClientInteractions = async (clientId: string) =>
+  requireData(
+    await fetchJson<{ interactions: WorkspaceClientInteraction[] }>(
+      `/api/workspace/clients/${clientId}/interactions`
+    )
+  )
+
+export const createClientInteraction = (
+  clientId: string,
+  input: NewClientInteraction
+) =>
+  fetchJson<{ interaction: WorkspaceClientInteraction }>(
+    `/api/workspace/clients/${clientId}/interactions`,
+    { method: "POST", body: input }
+  )
 
 export const createProject = (input: NewProject) =>
   fetchJson<{ project: WorkspaceProject }>("/api/workspace/projects", {
@@ -186,6 +226,23 @@ export const formatDate = (value: string | null | undefined) => {
     month: "short",
     year: "numeric",
   }).format(date)
+}
+
+export const getClientFollowUpStatus = (value: string | null | undefined) => {
+  if (!value) return null
+  const dueAt = new Date(value)
+  if (Number.isNaN(dueAt.getTime())) return null
+
+  const now = new Date()
+  if (dueAt.getTime() < now.getTime()) return "OVERDUE" as const
+  if (
+    dueAt.getFullYear() === now.getFullYear() &&
+    dueAt.getMonth() === now.getMonth() &&
+    dueAt.getDate() === now.getDate()
+  ) {
+    return "TODAY" as const
+  }
+  return "UPCOMING" as const
 }
 
 export const formatDateTime = (value: string | null | undefined) => {
