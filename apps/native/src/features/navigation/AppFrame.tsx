@@ -1,7 +1,6 @@
 import { Link, useRouter } from "expo-router";
 import {
   BookOpenText,
-  BriefcaseBusiness,
   ChevronLeft,
   CircleUserRound,
   Fingerprint,
@@ -26,7 +25,6 @@ type AppFrameProps = {
 
 const tabs: { key: TabKey; label: string; href: string; icon: typeof House }[] = [
   { key: "home", label: "Обзор", href: "/", icon: House },
-  { key: "projects", label: "Проекты", href: "/projects", icon: BriefcaseBusiness },
   { key: "clients", label: "Клиенты", href: "/clients", icon: CircleUserRound },
   { key: "templates", label: "Шаблоны", href: "/templates", icon: BookOpenText },
   { key: "settings", label: "Защита", href: "/settings", icon: Fingerprint },

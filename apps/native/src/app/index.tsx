@@ -82,12 +82,6 @@ const HomePage = () => {
             ? `Сейчас у вас ${openTasks.length} открытых ${openTasks.length === 1 ? "задача" : "задач"}. Мы подсветили то, что требует внимания.`
             : "Проекты и клиенты синхронизируются с рабочей зоной сайта."}
         </Text>
-        <Link href="/projects" asChild>
-          <Pressable className="mt-4 self-start flex-row items-center gap-2 rounded-xl bg-[#a84235] px-4 py-3">
-            <Text className="text-sm font-semibold text-[#fffaf2]">Открыть проекты</Text>
-            <ArrowUpRight size={16} color={theme.colors.onPrimary} />
-          </Pressable>
-        </Link>
       </View>
 
       {workspace.isLoading ? <LoadingState /> : null}
@@ -181,7 +175,7 @@ const HomePage = () => {
           </View>
 
           <View className="gap-3">
-            <SectionHeading title="Недавно обновлялись" href="/projects" action="Все проекты" />
+            <SectionHeading title="Недавно обновлялись" />
             {projects.length ? (
               projects
                 .slice(0, 3)
