@@ -61,7 +61,7 @@
   --secondary: oklch(0.93 0.018 83);
   --secondary-foreground: oklch(0.32 0.025 245);
   --muted: oklch(0.94 0.012 84);
-  --muted-foreground: oklch(0.52 0.015 240);
+  --muted-foreground: oklch(0.46 0.03 300);
   --accent: oklch(0.92 0.025 50);
   --accent-foreground: oklch(0.43 0.12 28);
   --destructive: oklch(0.5 0.16 26);
@@ -492,11 +492,22 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 29px;
+  margin-bottom: 24px;
+  border: 1px solid rgb(255 248 252 / 14%);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #262644, #332b49);
+  padding: 24px 26px;
+  color: #fff8fc;
+  box-shadow: 0 14px 34px rgb(31 23 42 / 18%);
+}
+
+.workspace-page-heading .eyebrow {
+  color: #e6bfd1;
 }
 
 .workspace-page-heading h1 {
   margin-top: 8px;
+  color: #fff8fc;
   font-size: clamp(2rem, 3.5vw, 2.6rem);
   font-weight: 650;
   letter-spacing: -0.055em;
@@ -509,13 +520,14 @@
   height: 3px;
   margin-top: 11px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #a84235, #b88a4b);
+  background: linear-gradient(90deg, #d77da1, #f0d5a3);
   content: "";
 }
 
 .workspace-page-description {
+  max-width: 62ch;
   margin-top: 9px;
-  color: var(--muted-foreground);
+  color: #e3d9eb;
   font-size: 0.93rem;
   line-height: 1.6;
 }
@@ -740,7 +752,17 @@
   justify-content: space-between;
   gap: 18px;
   margin: 24px 0 15px;
-  padding: 0 2px;
+  border: 1px solid rgb(255 248 252 / 12%);
+  border-radius: 16px;
+  background: #302c49;
+  padding: 15px 17px;
+  color: #fff8fc;
+  box-shadow: 0 9px 24px rgb(31 23 42 / 14%);
+}
+
+.workspace-toolbar > div:first-child .text-muted-foreground,
+.workspace-toolbar label {
+  color: #e0d7e8;
 }
 
 .form-select,
