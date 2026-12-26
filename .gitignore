@@ -9,3 +9,6 @@ dist/
 coverage/
 *.log
 .DS_Store
+
+# Local reference assets and chat attachments
+tmp/
