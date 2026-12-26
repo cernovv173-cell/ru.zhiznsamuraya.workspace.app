@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/.tanstack
+**/coverage
+**/*.log
+apps/api/src/generated/prisma
+tmp

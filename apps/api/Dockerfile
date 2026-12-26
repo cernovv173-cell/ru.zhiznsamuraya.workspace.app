@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1.7
+# amazi-context=repository
 FROM node:24.22.1-bookworm-slim AS base
 WORKDIR /app
 
@@ -7,16 +8,27 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
-FROM base AS build
-ARG AMAZI_APP_DIR=.
+FROM base AS web-build
+WORKDIR /web
 
-COPY ["${AMAZI_APP_DIR}/package.json", "${AMAZI_APP_DIR}/pnpm-lock.yaml", "${AMAZI_APP_DIR}/pnpm-workspace.yaml", "${AMAZI_APP_DIR}/prisma.config.ts", "${AMAZI_APP_DIR}/tsconfig.json", "./"]
-COPY ["${AMAZI_APP_DIR}/prisma", "./prisma"]
+RUN npm install -g pnpm@11.7.0
+
+COPY apps/web/package.json apps/web/pnpm-lock.yaml apps/web/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY apps/web/ ./
+ARG AMAZI_BUILD_REVISION=local
+RUN test -n "$AMAZI_BUILD_REVISION" \
+  && pnpm run build
+
+FROM base AS build
+COPY apps/api/package.json apps/api/pnpm-lock.yaml apps/api/pnpm-workspace.yaml apps/api/prisma.config.ts apps/api/tsconfig.json ./
+COPY apps/api/prisma ./prisma
 
 RUN npm install -g pnpm@11.7.0 \
   && pnpm install --frozen-lockfile
 
-COPY ["${AMAZI_APP_DIR}/src", "./src"]
+COPY apps/api/src ./src
 
 ARG AMAZI_BUILD_REVISION=local
 RUN test -n "$AMAZI_BUILD_REVISION" \
@@ -30,6 +42,7 @@ COPY --from=build /app/package.json /app/prisma.config.ts ./
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY --from=web-build /web/dist ./web-dist
 
 EXPOSE 3000
 USER node

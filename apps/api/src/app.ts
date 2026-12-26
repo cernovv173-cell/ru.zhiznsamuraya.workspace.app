@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import helmet from "helmet";
+import { extname, resolve } from "node:path";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
 
@@ -14,12 +15,14 @@ type CreateAppOptions = {
   readonly config: AppConfig;
   readonly database?: Database;
   readonly logger: Logger;
+  readonly webAssetsDirectory?: string;
 };
 
 export const createApp = ({
   config,
   database,
   logger,
+  webAssetsDirectory = resolve(process.cwd(), "web-dist"),
 }: CreateAppOptions): Express => {
   const app = express();
   const allowedOrigins = new Set(config.allowedOrigins);
@@ -70,6 +73,25 @@ export const createApp = ({
     response.json({ status: "ok" });
   });
   app.use("/api", createApiRouter({ database, config }));
+
+  if (config.nodeEnv === "production") {
+    app.use(express.static(webAssetsDirectory, { index: false }));
+    app.use((request, response, next) => {
+      if (
+        request.method !== "GET" ||
+        request.path === "/api" ||
+        request.path.startsWith("/api/") ||
+        extname(request.path)
+      ) {
+        next();
+        return;
+      }
+
+      response.sendFile(resolve(webAssetsDirectory, "index.html"), (error) => {
+        if (error) next(error);
+      });
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
