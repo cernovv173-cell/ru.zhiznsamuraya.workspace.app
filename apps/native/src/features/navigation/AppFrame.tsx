@@ -36,9 +36,9 @@ export const AppFrame = ({ title, subtitle, activeTab, children, back = false }:
   const router = useRouter();
   const { username, lockNow } = useAuth();
   return (
-    <SafeAreaView className="flex-1 bg-[#202821]" edges={["top", "left", "right"]}>
+    <SafeAreaView className="flex-1 bg-[#202d37]" edges={["top", "left", "right"]}>
       <View className="flex-1">
-        <View className="border-b border-[#3c4a40] bg-[#202821] px-4 pb-3 pt-2 sm:px-6">
+        <View className="border-b border-[#344553] bg-[#202d37] px-4 pb-3 pt-2 sm:px-6">
           <View className="mx-auto w-full max-w-3xl flex-row items-center gap-3">
             {back ? (
               <Pressable
@@ -50,14 +50,14 @@ export const AppFrame = ({ title, subtitle, activeTab, children, back = false }:
                 <ChevronLeft size={22} color={theme.colors.onPrimary} />
               </Pressable>
             ) : (
-              <View className="h-10 w-10 items-center justify-center rounded-lg border border-[#c8a66b]/70 bg-[#a6332b]">
-                <View className="absolute inset-1 rounded-[5px] border border-white/40" />
-                <Text className="text-lg font-semibold text-[#fff8e9]">武</Text>
+              <View className="h-10 w-10 items-center justify-center rounded-full border border-[#b88a4b]/70 bg-[#a84235]">
+                <View className="absolute inset-1 rounded-full border border-white/40" />
+                <Text className="text-lg font-semibold text-[#fffaf2]">武</Text>
               </View>
             )}
             <View className="min-w-0 flex-1">
-              <Text className="text-xs font-bold tracking-[2px] text-[#c8a66b]">ЖИЗНЬ САМУРАЯ</Text>
-              <Text numberOfLines={1} className="mt-0.5 text-lg font-semibold text-[#fff8e9]">
+              <Text className="text-xs font-bold tracking-[2px] text-[#b88a4b]">ЖИЗНЬ САМУРАЯ</Text>
+              <Text numberOfLines={1} className="mt-0.5 text-lg font-semibold text-[#fffaf2]">
                 {title}
               </Text>
             </View>
@@ -71,15 +71,15 @@ export const AppFrame = ({ title, subtitle, activeTab, children, back = false }:
             </Pressable>
           </View>
           {subtitle ? (
-            <Text className="mx-auto mt-2 w-full max-w-3xl text-sm text-[#d5d5c8]">{subtitle}</Text>
+            <Text className="mx-auto mt-2 w-full max-w-3xl text-sm text-[#d3d7d8]">{subtitle}</Text>
           ) : null}
-          <Text className="mx-auto mt-1 w-full max-w-3xl text-[11px] text-[#c4bdab]">
+          <Text className="mx-auto mt-1 w-full max-w-3xl text-[11px] text-[#bfc4c3]">
             {username ? `Вошли как ${username}` : "Синхронизация через интернет"}
           </Text>
         </View>
 
         <ScrollView
-          className="flex-1 bg-[#f4edde]"
+          className="flex-1 bg-[#f4f0e7]"
           contentContainerStyle={{
             alignItems: "center",
             paddingHorizontal: 16,
@@ -91,7 +91,7 @@ export const AppFrame = ({ title, subtitle, activeTab, children, back = false }:
           <View className="w-full max-w-3xl gap-4">{children}</View>
         </ScrollView>
 
-        <SafeAreaView className="border-t border-[#e7dcc9] bg-[#fffaf1]" edges={["bottom"]}>
+        <SafeAreaView className="border-t border-[#ded7ca] bg-[#fffcf6]" edges={["bottom"]}>
           <View className="mx-auto w-full max-w-3xl flex-row justify-around px-1 pt-2">
             {tabs.map(({ key, label, href, icon: Icon }) => {
               const selected = key === activeTab;
@@ -104,12 +104,12 @@ export const AppFrame = ({ title, subtitle, activeTab, children, back = false }:
                   >
                     <Icon
                       size={19}
-                      color={selected ? theme.colors.primary : "#8a8073"}
+                      color={selected ? theme.colors.primary : "#77736d"}
                       strokeWidth={selected ? 2.4 : 1.8}
                     />
                     <Text
                       numberOfLines={1}
-                      className={`text-[10px] ${selected ? "font-semibold text-[#a6332b]" : "text-[#756d62]"}`}
+                      className={`text-[10px] ${selected ? "font-semibold text-[#a84235]" : "text-[#686d70]"}`}
                     >
                       {label}
                     </Text>

@@ -71,20 +71,20 @@ const HomePage = () => {
 
   return (
     <AppFrame title="Обзор" subtitle="Ваша работа — в одном месте" activeTab="home">
-      <View className="overflow-hidden rounded-[24px] bg-[#202821] p-5 shadow-md sm:p-6">
+      <View className="overflow-hidden rounded-[24px] bg-[#202d37] p-5 shadow-md sm:p-6">
         <View className="absolute -right-8 -top-12 h-44 w-44 rounded-full border border-white/10" />
-        <Text className="text-xs font-bold tracking-[2px] text-[#c8a66b]">РАБОЧИЙ РИТМ</Text>
-        <Text className="mt-2 max-w-xl text-2xl font-semibold leading-8 text-[#fff8e9]">
+        <Text className="text-xs font-bold tracking-[2px] text-[#b88a4b]">РАБОЧИЙ РИТМ</Text>
+        <Text className="mt-2 max-w-xl text-2xl font-semibold leading-8 text-[#fffaf2]">
           {activeProjects.length ? "Держите важное под контролем." : "Всё готово к новому проекту."}
         </Text>
-        <Text className="mt-2 max-w-xl text-sm leading-6 text-[#d5d5c8]">
+        <Text className="mt-2 max-w-xl text-sm leading-6 text-[#d3d7d8]">
           {openTasks.length
             ? `Сейчас у вас ${openTasks.length} открытых ${openTasks.length === 1 ? "задача" : "задач"}. Мы подсветили то, что требует внимания.`
             : "Проекты и клиенты синхронизируются с рабочей зоной сайта."}
         </Text>
         <Link href="/projects" asChild>
-          <Pressable className="mt-4 self-start flex-row items-center gap-2 rounded-xl bg-[#a6332b] px-4 py-3">
-            <Text className="text-sm font-semibold text-[#fff8e9]">Открыть проекты</Text>
+          <Pressable className="mt-4 self-start flex-row items-center gap-2 rounded-xl bg-[#a84235] px-4 py-3">
+            <Text className="text-sm font-semibold text-[#fffaf2]">Открыть проекты</Text>
             <ArrowUpRight size={16} color={theme.colors.onPrimary} />
           </Pressable>
         </Link>
@@ -113,24 +113,24 @@ const HomePage = () => {
               detail="Открытые пункты"
               tone="sand"
             />
-            <View className="min-h-[126px] flex-1 rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4 shadow-sm">
-              <Text className="text-[10px] font-bold tracking-[1.5px] text-[#8a806e]">
+            <View className="min-h-[126px] flex-1 rounded-2xl border border-[#ded7ca] bg-[#fffcf6] p-4 shadow-sm">
+              <Text className="text-[10px] font-bold tracking-[1.5px] text-[#79766f]">
                 ПОЛУЧЕНО
               </Text>
               <AnimatedMoney
-                className="mt-3 text-xl font-bold tracking-tight text-[#416b5b]"
+                className="mt-3 text-xl font-bold tracking-tight text-[#4d6857]"
                 kopecks={paid.toString()}
               />
-              <Text className="mt-1 text-xs leading-4 text-[#756d62]">По всем проектам</Text>
+              <Text className="mt-1 text-xs leading-4 text-[#686d70]">По всем проектам</Text>
             </View>
           </View>
 
-          <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+          <View className="rounded-2xl border border-[#ded7ca] bg-[#fffcf6] p-4">
             <View className="flex-row items-center justify-between gap-3">
               <SectionHeading title="Что требует внимания" />
               {attention.length > 0 ? (
-                <View className="rounded-full bg-[#f7e7dc] px-2 py-1">
-                  <Text className="text-xs font-semibold text-[#a13a30]">
+                <View className="rounded-full bg-[#f4e5df] px-2 py-1">
+                  <Text className="text-xs font-semibold text-[#a84235]">
                     <AnimatedNumber value={attention.length} />
                   </Text>
                 </View>
@@ -141,10 +141,10 @@ const HomePage = () => {
                 {attention.map((item, index) => (
                   <View
                     key={`${item.title}-${index}`}
-                    className="flex-row items-center gap-3 border-t border-[#ede3d2] py-3"
+                    className="flex-row items-center gap-3 border-t border-[#ebe7dc] py-3"
                   >
                     <View
-                      className={`h-9 w-9 items-center justify-center rounded-xl ${item.tone === "red" ? "bg-[#f7e7dc]" : "bg-[#efe5d3]"}`}
+                      className={`h-9 w-9 items-center justify-center rounded-xl ${item.tone === "red" ? "bg-[#f4e5df]" : "bg-[#eee7d8]"}`}
                     >
                       {item.tone === "red" ? (
                         <CircleAlert size={17} color={theme.colors.error} />
@@ -153,28 +153,28 @@ const HomePage = () => {
                       )}
                     </View>
                     <View className="min-w-0 flex-1">
-                      <Text numberOfLines={1} className="text-sm font-semibold text-[#31352d]">
+                      <Text numberOfLines={1} className="text-sm font-semibold text-[#2d3339]">
                         {item.title}
                       </Text>
-                      <Text numberOfLines={1} className="mt-0.5 text-xs text-[#756d62]">
+                      <Text numberOfLines={1} className="mt-0.5 text-xs text-[#686d70]">
                         {item.detail}
                       </Text>
                     </View>
-                    <Text className="text-xs font-medium text-[#756d62]">{item.date}</Text>
+                    <Text className="text-xs font-medium text-[#686d70]">{item.date}</Text>
                   </View>
                 ))}
               </View>
             ) : (
-              <View className="mt-3 flex-row items-center gap-2 rounded-xl bg-[#e7eee3] p-3">
+              <View className="mt-3 flex-row items-center gap-2 rounded-xl bg-[#e5ebe5] p-3">
                 <CalendarClock size={17} color={theme.colors.success} />
-                <Text className="flex-1 text-sm text-[#416b5b]">
+                <Text className="flex-1 text-sm text-[#4d6857]">
                   Срочных дел пока нет. Хорошее начало.
                 </Text>
               </View>
             )}
             <Link href="/settings" asChild>
               <Pressable className="mt-1 flex-row items-center gap-2 self-start px-1 py-2">
-                <Text className="text-xs font-medium text-[#a13a30]">Настроить напоминания</Text>
+                <Text className="text-xs font-medium text-[#a84235]">Настроить напоминания</Text>
                 <ArrowUpRight size={14} color={theme.colors.primary} />
               </Pressable>
             </Link>
@@ -187,17 +187,17 @@ const HomePage = () => {
                 .slice(0, 3)
                 .map((project) => <ProjectCard key={project.id} project={project} />)
             ) : (
-              <View className="rounded-2xl border border-dashed border-[#d8c9b2] bg-[#fffaf1] p-5">
-                <Text className="text-base font-semibold text-[#31352d]">Пока нет проектов</Text>
-                <Text className="mt-1 text-sm leading-5 text-[#756d62]">
+              <View className="rounded-2xl border border-dashed border-[#cec3b0] bg-[#fffcf6] p-5">
+                <Text className="text-base font-semibold text-[#2d3339]">Пока нет проектов</Text>
+                <Text className="mt-1 text-sm leading-5 text-[#686d70]">
                   Создайте проект на сайте — он автоматически появится здесь.
                 </Text>
               </View>
             )}
           </View>
           <View className="flex-row items-center justify-center gap-2 py-2">
-            <RefreshCw size={13} color="#8a8073" />
-            <Text className="text-xs text-[#8a8073]">
+            <RefreshCw size={13} color="#77736d" />
+            <Text className="text-xs text-[#77736d]">
               Данные обновляются онлайн · <AnimatedNumber value={projects.length} /> проектов
             </Text>
           </View>

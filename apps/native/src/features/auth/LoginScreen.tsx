@@ -36,7 +36,7 @@ export const LoginScreen = () => {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#202821]">
+    <SafeAreaView className="flex-1 bg-[#202d37]">
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -49,37 +49,37 @@ export const LoginScreen = () => {
             <View className="absolute -left-28 -top-24 h-72 w-72 rounded-full border border-white/10" />
             <View className="absolute -bottom-28 -right-20 h-80 w-80 rounded-full border border-white/10" />
             <View className="mb-8 flex-row items-center gap-4">
-              <View className="h-14 w-14 items-center justify-center rounded-xl border border-[#c8a66b] bg-[#a6332b] shadow-lg">
-                <View className="absolute inset-1.5 rounded-lg border border-white/45" />
-                <Text className="text-2xl font-semibold text-[#fff8e9]">武</Text>
+              <View className="h-14 w-14 items-center justify-center rounded-full border border-[#b88a4b] bg-[#a84235] shadow-lg">
+                <View className="absolute inset-1.5 rounded-full border border-white/45" />
+                <Text className="text-2xl font-semibold text-[#fffaf2]">武</Text>
               </View>
               <View className="flex-1">
-                <Text className="text-xs font-bold tracking-[3px] text-[#c8a66b]">
+                <Text className="text-xs font-bold tracking-[3px] text-[#b88a4b]">
                   РАБОЧАЯ ЗОНА
                 </Text>
-                <Text className="mt-1 text-2xl font-semibold tracking-tight text-[#fff8e9]">
+                <Text className="mt-1 text-2xl font-semibold tracking-tight text-[#fffaf2]">
                   Жизнь самурая
                 </Text>
               </View>
             </View>
 
-            <View className="rounded-[26px] border border-[#e9decd] border-t-4 border-t-[#a6332b] bg-[#fffaf1] p-6 shadow-2xl sm:p-8">
+            <View className="rounded-[26px] border border-[#ded7ca] border-t-4 border-t-[#a84235] bg-[#fffcf6] p-6 shadow-2xl sm:p-8">
               <View className="mb-6 flex-row items-center gap-3">
-                <View className="h-11 w-11 items-center justify-center rounded-2xl bg-[#f2e3d2]">
+                <View className="h-11 w-11 items-center justify-center rounded-2xl bg-[#f2e8db]">
                   <LockKeyhole size={20} color={theme.colors.primary} />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-xl font-semibold text-[#252720]">Войти в приложение</Text>
-                  <Text className="mt-1 text-sm text-[#756d62]">Те же данные, что и для сайта</Text>
+                  <Text className="text-xl font-semibold text-[#222a31]">Войти в приложение</Text>
+                  <Text className="mt-1 text-sm text-[#686d70]">Те же данные, что и для сайта</Text>
                 </View>
               </View>
 
-              <Text className="mb-2 text-sm font-medium text-[#31352d]">Логин администратора</Text>
+              <Text className="mb-2 text-sm font-medium text-[#2d3339]">Логин администратора</Text>
               <Input
                 autoCapitalize="none"
                 autoComplete="username"
                 autoCorrect={false}
-                className="mb-4 h-12 rounded-xl border-[#ddcfbb] bg-white px-4 text-base"
+                className="mb-4 h-12 rounded-xl border-[#d8d0c2] bg-white px-4 text-base"
                 editable={!busy}
                 onChangeText={setUsername}
                 onSubmitEditing={onLogin}
@@ -89,13 +89,13 @@ export const LoginScreen = () => {
                 value={username}
               />
 
-              <Text className="mb-2 text-sm font-medium text-[#31352d]">Пароль</Text>
+              <Text className="mb-2 text-sm font-medium text-[#2d3339]">Пароль</Text>
               <View className="relative mb-4 justify-center">
                 <Input
                   autoCapitalize="none"
                   autoComplete="current-password"
                   autoCorrect={false}
-                  className="h-12 rounded-xl border-[#ddcfbb] bg-white px-4 pr-12 text-base"
+                  className="h-12 rounded-xl border-[#d8d0c2] bg-white px-4 pr-12 text-base"
                   editable={!busy}
                   onChangeText={setPassword}
                   onSubmitEditing={onLogin}
@@ -120,22 +120,22 @@ export const LoginScreen = () => {
               </View>
 
               {(localError || error) && (
-                <View className="mb-4 rounded-xl border border-[#eac6b8] bg-[#f9e9de] px-3 py-2.5">
-                  <Text className="text-sm leading-5 text-[#95332c]">{localError || error}</Text>
+                <View className="mb-4 rounded-xl border border-[#e4beb5] bg-[#f4e7df] px-3 py-2.5">
+                  <Text className="text-sm leading-5 text-[#8e322b]">{localError || error}</Text>
                 </View>
               )}
 
-              <Button className="h-12 rounded-xl bg-[#a6332b]" disabled={busy} onPress={onLogin}>
+              <Button className="h-12 rounded-xl bg-[#a84235]" disabled={busy} onPress={onLogin}>
                 {busy ? (
                   <ActivityIndicator color={theme.colors.onPrimary} />
                 ) : (
-                  <Text className="font-semibold text-[#fff8e9]">Войти в рабочую зону</Text>
+                  <Text className="font-semibold text-[#fffaf2]">Войти в рабочую зону</Text>
                 )}
               </Button>
 
-              <View className="mt-5 flex-row items-start gap-2 rounded-xl bg-[#f1e7d6] p-3">
+              <View className="mt-5 flex-row items-start gap-2 rounded-xl bg-[#efe9de] p-3">
                 <ShieldCheck size={17} color={theme.colors.success} />
-                <Text className="flex-1 text-xs leading-5 text-[#6b675d]">
+                <Text className="flex-1 text-xs leading-5 text-[#65696a]">
                   Пароль проверяется сервером и не сохраняется в приложении. После входа сессия
                   хранится на устройстве защищённо.
                 </Text>

@@ -40,28 +40,28 @@ const ProjectsPage = () => {
 
   return (
     <AppFrame title="Проекты" subtitle="Все проекты и текущие дела" activeTab="projects">
-      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+      <View className="rounded-2xl border border-[#ded7ca] bg-[#fffcf6] p-4">
         <View className="flex-row items-center gap-3">
-          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-[#f7e7dc]">
+          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-[#f4e5df]">
             <BriefcaseBusiness size={20} color={theme.colors.primary} />
           </View>
           <View className="flex-1">
-            <Text className="text-xs font-bold tracking-[1.5px] text-[#8a806e]">ПОРТФОЛИО</Text>
-            <Text className="mt-1 text-2xl font-bold text-[#252720]">
+            <Text className="text-xs font-bold tracking-[1.5px] text-[#79766f]">ПОРТФОЛИО</Text>
+            <Text className="mt-1 text-2xl font-bold text-[#222a31]">
               <AnimatedNumber value={projects.length} />
             </Text>
           </View>
           <View className="items-end">
-            <Text className="text-xs text-[#756d62]">активных</Text>
-            <Text className="mt-1 text-base font-semibold text-[#416b5b]">
+            <Text className="text-xs text-[#686d70]">активных</Text>
+            <Text className="mt-1 text-base font-semibold text-[#4d6857]">
               <AnimatedNumber
                 value={projects.filter((project) => project.status !== "COMPLETED").length}
               />
             </Text>
           </View>
         </View>
-        <View className="mt-4 flex-row items-center gap-2 rounded-xl border border-[#e7dcc9] bg-white px-3">
-          <Search size={17} color="#8a8073" />
+        <View className="mt-4 flex-row items-center gap-2 rounded-xl border border-[#ded7ca] bg-white px-3">
+          <Search size={17} color="#77736d" />
           <Input
             accessibilityLabel="Поиск проектов"
             className="h-11 flex-1 border-0 bg-transparent px-0 shadow-none"
@@ -71,7 +71,7 @@ const ProjectsPage = () => {
           />
         </View>
         <View className="mt-3 flex-row items-center gap-2">
-          <SlidersHorizontal size={15} color="#8a8073" />
+          <SlidersHorizontal size={15} color="#77736d" />
           {filters.map((item) => {
             const selected = filter === item.key;
             return (
@@ -79,11 +79,11 @@ const ProjectsPage = () => {
                 key={item.key}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                className={`rounded-full px-3 py-2 ${selected ? "bg-[#202821]" : "bg-[#f1e9db]"}`}
+                className={`rounded-full px-3 py-2 ${selected ? "bg-[#202d37]" : "bg-[#f1e9db]"}`}
                 onPress={() => setFilter(item.key)}
               >
                 <Text
-                  className={`text-xs font-semibold ${selected ? "text-[#fff8e9]" : "text-[#6b685e]"}`}
+                  className={`text-xs font-semibold ${selected ? "text-[#fffaf2]" : "text-[#676d70]"}`}
                 >
                   {item.label}
                 </Text>
@@ -105,14 +105,14 @@ const ProjectsPage = () => {
           {filtered.length ? (
             filtered.map((project) => <ProjectCard key={project.id} project={project} />)
           ) : (
-            <View className="items-center rounded-2xl border border-dashed border-[#d8c9b2] bg-[#fffaf1] px-5 py-9">
-              <Text className="text-base font-semibold text-[#31352d]">Проекты не найдены</Text>
-              <Text className="mt-1 text-center text-sm leading-5 text-[#756d62]">
+            <View className="items-center rounded-2xl border border-dashed border-[#cec3b0] bg-[#fffcf6] px-5 py-9">
+              <Text className="text-base font-semibold text-[#2d3339]">Проекты не найдены</Text>
+              <Text className="mt-1 text-center text-sm leading-5 text-[#686d70]">
                 Измените запрос или фильтр. Новые проекты можно создать в рабочей зоне сайта.
               </Text>
             </View>
           )}
-          <Text className="px-1 text-center text-xs text-[#928878]">
+          <Text className="px-1 text-center text-xs text-[#858078]">
             Изменения синхронизируются с сайтом
           </Text>
         </View>

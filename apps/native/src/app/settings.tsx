@@ -83,27 +83,27 @@ const SettingsPage = () => {
       subtitle="Безопасность и уведомления на этом устройстве"
       activeTab="settings"
     >
-      <View className="rounded-2xl bg-[#202821] p-5">
+      <View className="rounded-2xl bg-[#202d37] p-5">
         <View className="h-11 w-11 items-center justify-center rounded-2xl bg-white/10">
-          <ShieldCheck size={22} color="#c8a66b" />
+          <ShieldCheck size={22} color="#b88a4b" />
         </View>
-        <Text className="mt-3 text-xl font-semibold text-[#fff8e9]">
+        <Text className="mt-3 text-xl font-semibold text-[#fffaf2]">
           Ваша рабочая зона под контролем
         </Text>
-        <Text className="mt-2 text-sm leading-6 text-[#d5d5c8]">
+        <Text className="mt-2 text-sm leading-6 text-[#d3d7d8]">
           Аккаунт {username ?? "администратора"}. Данные проектов загружаются с сайта после входа;
           PIN и биометрия блокируют приложение на устройстве.
         </Text>
       </View>
 
-      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+      <View className="rounded-2xl border border-[#ded7ca] bg-[#fffcf6] p-4">
         <View className="flex-row items-start gap-3">
-          <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#f7e7dc]">
+          <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#f4e5df]">
             <Fingerprint size={19} color={theme.colors.primary} />
           </View>
           <View className="min-w-0 flex-1">
-            <Text className="text-base font-semibold text-[#252720]">Вход по биометрии</Text>
-            <Text className="mt-1 text-sm leading-5 text-[#756d62]">
+            <Text className="text-base font-semibold text-[#222a31]">Вход по биометрии</Text>
+            <Text className="mt-1 text-sm leading-5 text-[#686d70]">
               Системный отпечаток пальца или распознавание лица, если устройство это поддерживает.
               PIN остаётся резервным способом.
             </Text>
@@ -116,25 +116,25 @@ const SettingsPage = () => {
           />
         </View>
         {!isNative ? (
-          <Text className="mt-3 rounded-xl bg-[#f1e7d6] p-3 text-xs leading-5 text-[#756d62]">
+          <Text className="mt-3 rounded-xl bg-[#efe9de] p-3 text-xs leading-5 text-[#686d70]">
             Биометрия настраивается в установленной версии приложения, не в веб-превью.
           </Text>
         ) : !biometricAvailable ? (
-          <Text className="mt-3 rounded-xl bg-[#f1e7d6] p-3 text-xs leading-5 text-[#756d62]">
+          <Text className="mt-3 rounded-xl bg-[#efe9de] p-3 text-xs leading-5 text-[#686d70]">
             На устройстве не обнаружена настроенная биометрия. Сначала добавьте отпечаток или
             распознавание лица в системных настройках.
           </Text>
         ) : null}
       </View>
 
-      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+      <View className="rounded-2xl border border-[#ded7ca] bg-[#fffcf6] p-4">
         <View className="flex-row items-start gap-3">
-          <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#efe5d3]">
+          <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#eee7d8]">
             <BellRing size={19} color={theme.colors.warning} />
           </View>
           <View className="min-w-0 flex-1">
-            <Text className="text-base font-semibold text-[#252720]">Напоминания на телефоне</Text>
-            <Text className="mt-1 text-sm leading-5 text-[#756d62]">
+            <Text className="text-base font-semibold text-[#222a31]">Напоминания на телефоне</Text>
+            <Text className="mt-1 text-sm leading-5 text-[#686d70]">
               Сроки задач и проектов, продления и запланированные контакты. Уведомления сохраняются
               на устройстве и сверяются с сервером при обновлении приложения.
             </Text>
@@ -147,41 +147,41 @@ const SettingsPage = () => {
           />
         </View>
         {isNative ? (
-          <Text className="mt-3 text-xs text-[#8a8073]">
+          <Text className="mt-3 text-xs text-[#77736d]">
             Будущих дат для напоминаний: <AnimatedNumber value={reminderCount} />
           </Text>
         ) : (
-          <Text className="mt-3 rounded-xl bg-[#f1e7d6] p-3 text-xs leading-5 text-[#756d62]">
+          <Text className="mt-3 rounded-xl bg-[#efe9de] p-3 text-xs leading-5 text-[#686d70]">
             Локальные уведомления работают только в установленной версии на Android или iPhone.
           </Text>
         )}
         {workspace.isError ? (
-          <Text className="mt-2 text-xs leading-5 text-[#95332c]">
+          <Text className="mt-2 text-xs leading-5 text-[#8e322b]">
             Не удалось синхронизировать сроки. Проверьте интернет.
           </Text>
         ) : null}
       </View>
 
       {message ? (
-        <View className="rounded-xl border border-[#e7dcc9] bg-[#f1e7d6] p-3">
-          <Text className="text-sm leading-5 text-[#5b574e]">{message}</Text>
+        <View className="rounded-xl border border-[#ded7ca] bg-[#efe9de] p-3">
+          <Text className="text-sm leading-5 text-[#5d6367]">{message}</Text>
         </View>
       ) : null}
       {busy ? (
         <View className="flex-row items-center justify-center gap-2 py-1">
           <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text className="text-xs text-[#756d62]">Сохраняем настройки…</Text>
+          <Text className="text-xs text-[#686d70]">Сохраняем настройки…</Text>
         </View>
       ) : null}
 
-      <View className="rounded-2xl border border-[#e7dcc9] bg-[#fffaf1] p-4">
+      <View className="rounded-2xl border border-[#ded7ca] bg-[#fffcf6] p-4">
         <View className="flex-row items-start gap-3">
-          <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#e7eee3]">
+          <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#e5ebe5]">
             <LockKeyhole size={19} color={theme.colors.success} />
           </View>
           <View className="flex-1">
-            <Text className="text-base font-semibold text-[#252720]">PIN-код</Text>
-            <Text className="mt-1 text-sm leading-5 text-[#756d62]">
+            <Text className="text-base font-semibold text-[#222a31]">PIN-код</Text>
+            <Text className="mt-1 text-sm leading-5 text-[#686d70]">
               Приложение запрашивает локальный PIN после сворачивания. Его можно изменить, выйдя из
               аккаунта и войдя снова.
             </Text>
@@ -190,17 +190,17 @@ const SettingsPage = () => {
       </View>
 
       <View className="gap-2">
-        <Button className="h-12 rounded-xl border border-[#e7dcc9] bg-[#fffaf1]" onPress={lockNow}>
+        <Button className="h-12 rounded-xl border border-[#ded7ca] bg-[#fffcf6]" onPress={lockNow}>
           <LockKeyhole size={17} color={theme.colors.primary} />
-          <Text className="ml-2 font-semibold text-[#8e2e28]">Заблокировать приложение</Text>
+          <Text className="ml-2 font-semibold text-[#8e322b]">Заблокировать приложение</Text>
         </Button>
         <Pressable
           accessibilityRole="button"
           className="flex-row items-center justify-center gap-2 rounded-xl px-4 py-3"
           onPress={() => void signOut()}
         >
-          <LogOut size={16} color="#756d62" />
-          <Text className="text-sm font-medium text-[#756d62]">Выйти из аккаунта</Text>
+          <LogOut size={16} color="#686d70" />
+          <Text className="text-sm font-medium text-[#686d70]">Выйти из аккаунта</Text>
         </Pressable>
       </View>
     </AppFrame>
