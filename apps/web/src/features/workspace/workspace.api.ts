@@ -1,11 +1,21 @@
 import { fetchJson } from "@/lib/fetchJson"
 
+export type ClientStatus = "LEAD" | "ACTIVE" | "PAUSED" | "ARCHIVED"
+export type ContactPreference =
+  "PHONE" | "EMAIL" | "TELEGRAM" | "WHATSAPP" | "OTHER"
+
 export type WorkspaceClient = {
   id: string
   name: string
   phone: string
+  company: string
+  email: string
   website: string
   address: string
+  source: string
+  contactPreference: ContactPreference
+  status: ClientStatus
+  notes: string
   createdAt: string
   updatedAt: string
 }
@@ -49,10 +59,21 @@ export type WorkspaceData = {
   projects: WorkspaceProject[]
 }
 
-export type NewClient = Pick<
+export type ClientInput = Pick<
   WorkspaceClient,
-  "name" | "phone" | "website" | "address"
+  | "name"
+  | "phone"
+  | "company"
+  | "email"
+  | "website"
+  | "address"
+  | "source"
+  | "contactPreference"
+  | "status"
+  | "notes"
 >
+
+export type NewClient = ClientInput
 
 export type NewProject = {
   clientId: string
@@ -88,6 +109,12 @@ export const getWorkspace = async () =>
 export const createClient = (input: NewClient) =>
   fetchJson<{ client: WorkspaceClient }>("/api/workspace/clients", {
     method: "POST",
+    body: input,
+  })
+
+export const updateClient = (clientId: string, input: ClientInput) =>
+  fetchJson<{ client: WorkspaceClient }>(`/api/workspace/clients/${clientId}`, {
+    method: "PATCH",
     body: input,
   })
 

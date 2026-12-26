@@ -19,12 +19,58 @@ const amountSchema = z
 const statusSchema = z.enum(["ACCEPTED", "REVISION", "COMPLETED"]);
 const paymentKindSchema = z.enum(["ADVANCE", "PARTIAL", "FINAL"]);
 
+const clientStatusSchema = z.enum(["LEAD", "ACTIVE", "PAUSED", "ARCHIVED"]);
+const contactPreferenceSchema = z.enum([
+  "PHONE",
+  "EMAIL",
+  "TELEGRAM",
+  "WHATSAPP",
+  "OTHER",
+]);
+
 const clientBodySchema = z.object({
   name: z.string().trim().min(1).max(120),
   phone: z.string().trim().min(3).max(32),
+  company: z.string().trim().max(160).default(""),
+  email: z
+    .string()
+    .trim()
+    .max(254)
+    .refine(
+      (value) => value === "" || z.email().safeParse(value).success,
+      "Введите корректный адрес электронной почты.",
+    )
+    .default(""),
   website: z.string().trim().max(255).default(""),
   address: z.string().trim().max(500).default(""),
+  source: z.string().trim().max(120).default(""),
+  contactPreference: contactPreferenceSchema.default("PHONE"),
+  status: clientStatusSchema.default("LEAD"),
+  notes: z.string().trim().max(3000).default(""),
 });
+
+const clientUpdateSchema = clientBodySchema
+  .partial()
+  .refine(
+    (input) => Object.keys(input).length > 0,
+    "Укажите хотя бы одно поле для изменения.",
+  );
+const clientParamsSchema = z.object({ clientId: z.uuid() });
+const clientSelect = {
+  id: true,
+  name: true,
+  phone: true,
+  company: true,
+  email: true,
+  website: true,
+  address: true,
+  source: true,
+  contactPreference: true,
+  status: true,
+  notes: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 const projectBodySchema = z.object({
   clientId: z.uuid(),
@@ -111,15 +157,7 @@ export const createWorkspaceRouter = ({
     const client = getDatabase(database);
     const [clients, projects] = await Promise.all([
       client.workspaceClient.findMany({
-        select: {
-          id: true,
-          name: true,
-          phone: true,
-          website: true,
-          address: true,
-          createdAt: true,
-          updatedAt: true,
-        },
+        select: clientSelect,
         orderBy: [{ updatedAt: "desc" }, { name: "asc" }],
       }),
       client.workspaceProject.findMany({
@@ -174,15 +212,7 @@ export const createWorkspaceRouter = ({
       try {
         const client = await getDatabase(database).workspaceClient.create({
           data: { ...input, phoneKey },
-          select: {
-            id: true,
-            name: true,
-            phone: true,
-            website: true,
-            address: true,
-            createdAt: true,
-            updatedAt: true,
-          },
+          select: clientSelect,
         });
         response.status(201).json({ client });
       } catch (error) {
@@ -194,6 +224,60 @@ export const createWorkspaceRouter = ({
               "Клиент с таким телефоном уже есть в списке.",
             ),
           );
+          return;
+        }
+        next(error);
+      }
+    },
+  );
+
+  router.patch(
+    "/clients/:clientId",
+    validateRequest({ params: clientParamsSchema, body: clientUpdateSchema }),
+    async (_request, response, next) => {
+      const { clientId } = response.locals.input.params as z.infer<
+        typeof clientParamsSchema
+      >;
+      const input = response.locals.input.body as z.infer<
+        typeof clientUpdateSchema
+      >;
+      const phoneKey =
+        input.phone === undefined ? undefined : normalizePhoneKey(input.phone);
+      if (phoneKey && phoneKey.replace(/\D/gu, "").length < 4) {
+        next(
+          new HttpError(
+            400,
+            "INVALID_PHONE",
+            "Укажите рабочий номер телефона.",
+          ),
+        );
+        return;
+      }
+      try {
+        const client = await getDatabase(database).workspaceClient.update({
+          where: { id: clientId },
+          data: { ...input, ...(phoneKey ? { phoneKey } : {}) },
+          select: clientSelect,
+        });
+        response.json({ client });
+      } catch (error) {
+        if (hasUniqueError(error)) {
+          next(
+            new HttpError(
+              409,
+              "CLIENT_PHONE_EXISTS",
+              "Клиент с таким телефоном уже есть в списке.",
+            ),
+          );
+          return;
+        }
+        if (
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error &&
+          error.code === "P2025"
+        ) {
+          next(new HttpError(404, "CLIENT_NOT_FOUND", "Клиент не найден."));
           return;
         }
         next(error);

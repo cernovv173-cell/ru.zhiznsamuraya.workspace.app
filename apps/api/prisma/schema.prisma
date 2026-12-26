@@ -24,6 +24,25 @@ enum PaymentKind {
   @@map("payment_kind")
 }
 
+enum ClientStatus {
+  LEAD
+  ACTIVE
+  PAUSED
+  ARCHIVED
+
+  @@map("client_status")
+}
+
+enum ContactPreference {
+  PHONE
+  EMAIL
+  TELEGRAM
+  WHATSAPP
+  OTHER
+
+  @@map("client_contact_preference")
+}
+
 model AppSetting {
   key       String   @id
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -33,15 +52,21 @@ model AppSetting {
 }
 
 model WorkspaceClient {
-  id        String             @id @default(uuid()) @db.Uuid
-  name      String             @db.VarChar(120)
-  phone     String             @db.VarChar(32)
-  phoneKey  String             @unique @map("phone_key") @db.VarChar(32)
-  website   String             @default("") @db.VarChar(255)
-  address   String             @default("") @db.VarChar(500)
-  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  projects  WorkspaceProject[]
+  id                String             @id @default(uuid()) @db.Uuid
+  name              String             @db.VarChar(120)
+  phone             String             @db.VarChar(32)
+  phoneKey          String             @unique @map("phone_key") @db.VarChar(32)
+  company           String             @default("") @db.VarChar(160)
+  email             String             @default("") @db.VarChar(254)
+  website           String             @default("") @db.VarChar(255)
+  address           String             @default("") @db.VarChar(500)
+  source            String             @default("") @db.VarChar(120)
+  contactPreference ContactPreference  @default(PHONE) @map("contact_preference")
+  status            ClientStatus       @default(LEAD)
+  notes             String             @default("") @db.VarChar(3000)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  projects          WorkspaceProject[]
 
   @@index([updatedAt])
   @@map("workspace_clients")
