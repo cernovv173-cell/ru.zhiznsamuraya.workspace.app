@@ -15,7 +15,8 @@ const config = readConfig({
   ADMIN_PASSWORD_HASH: "a".repeat(128),
   SESSION_SECRET: "s".repeat(64),
   NODE_ENV: "production",
-  WEB_ORIGINS: "https://xn--80aaqee0af0agw9gwb.xn--p1ai",
+  WEB_ORIGINS:
+    "https://xn--80aaqee0af0agw9gwb.xn--p1ai,https://f7c2e18a-e7c6-4c7f-a82d-fb2469f58f18.projects.8evo.ru",
 });
 
 test("production serves SPA routes and assets without exposing API data", async () => {
@@ -59,6 +60,21 @@ test("production serves SPA routes and assets without exposing API data", async 
     assert.equal(
       allowedOriginSession.headers.get("access-control-allow-origin"),
       "https://xn--80aaqee0af0agw9gwb.xn--p1ai",
+    );
+
+    const allowedProductionOriginSession = await fetch(
+      `${baseUrl}/api/auth/session`,
+      {
+        headers: {
+          Origin:
+            "https://f7c2e18a-e7c6-4c7f-a82d-fb2469f58f18.projects.8evo.ru",
+        },
+      },
+    );
+    assert.equal(allowedProductionOriginSession.status, 401);
+    assert.equal(
+      allowedProductionOriginSession.headers.get("access-control-allow-origin"),
+      "https://f7c2e18a-e7c6-4c7f-a82d-fb2469f58f18.projects.8evo.ru",
     );
 
     const unknownApiRoute = await fetch(`${baseUrl}/api/unknown`);
