@@ -19,12 +19,15 @@ import {
   LoadingState,
   MetricCard,
 } from "@/features/workspace/WorkspaceUI"
+import {
+  AnimatedMoney,
+  AnimatedNumber,
+} from "@/features/workspace/AnimatedNumber"
 import { ProjectReminders } from "@/features/workspace/ProjectReminders"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
   formatDate,
   formatDateTime,
-  formatMoney,
   getClientFollowUpStatus,
   getProjectBalanceKopecks,
   getWorkspace,
@@ -135,7 +138,7 @@ const DashboardPage = () => {
         <Link className="metric-card-link" to="/projects">
           <MetricCard
             label="АКТИВНЫЕ ПРОЕКТЫ"
-            value={String(activeProjects.length)}
+            value={<AnimatedNumber value={activeProjects.length} />}
             detail="В работе прямо сейчас"
             icon={BriefcaseBusiness}
             tone="red"
@@ -144,7 +147,7 @@ const DashboardPage = () => {
         <Link className="metric-card-link" to="/clients">
           <MetricCard
             label="КЛИЕНТЫ"
-            value={String(clients.length)}
+            value={<AnimatedNumber value={clients.length} />}
             detail="В вашей базе контактов"
             icon={UsersRound}
             tone="sand"
@@ -153,7 +156,7 @@ const DashboardPage = () => {
         <Link className="metric-card-link" to="/money">
           <MetricCard
             label="ОЖИДАЕТ ОПЛАТЫ"
-            value={formatMoney(outstanding)}
+            value={<AnimatedMoney amount={outstanding} />}
             detail="По незавершённым проектам"
             icon={Banknote}
             tone="green"
@@ -162,7 +165,7 @@ const DashboardPage = () => {
         <Link className="metric-card-link" to="/money">
           <MetricCard
             label="ПОСТУПИЛО В ЭТОМ МЕСЯЦЕ"
-            value={formatMoney(monthIncome)}
+            value={<AnimatedMoney amount={monthIncome} />}
             detail="Фактические оплаты"
             icon={CalendarClock}
             tone="blue"
@@ -269,7 +272,10 @@ const DashboardPage = () => {
                       </p>
                     </div>
                     <p className="shrink-0 font-semibold text-emerald-700">
-                      +{formatMoney(payment.amountKopecks)}
+                      <AnimatedMoney
+                        amount={payment.amountKopecks}
+                        prefix="+"
+                      />
                     </p>
                   </li>
                 ))}

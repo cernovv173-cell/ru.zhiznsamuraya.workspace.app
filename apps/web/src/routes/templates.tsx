@@ -32,6 +32,7 @@ import {
   ErrorState,
   LoadingState,
 } from "@/features/workspace/WorkspaceUI"
+import { AnimatedNumber } from "@/features/workspace/AnimatedNumber"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 
 const emptyDraft = (): ProjectTemplateInput => ({
@@ -215,7 +216,7 @@ const TemplateCard = ({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {template.taskTitles.length} задач
+            <AnimatedNumber value={template.taskTitles.length} /> задач
           </p>
           <ul className="mt-2 grid gap-1.5 text-sm">
             {template.taskTitles.slice(0, 4).map((title) => (
@@ -225,14 +226,14 @@ const TemplateCard = ({
             ))}
             {template.taskTitles.length > 4 && (
               <li className="text-xs text-muted-foreground">
-                и ещё {template.taskTitles.length - 4}
+                и ещё <AnimatedNumber value={template.taskTitles.length - 4} />
               </li>
             )}
           </ul>
         </div>
         <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {template.checkTitles.length} проверок
+            <AnimatedNumber value={template.checkTitles.length} /> проверок
           </p>
           <ul className="mt-2 grid gap-1.5 text-sm">
             {template.checkTitles.slice(0, 4).map((title) => (
@@ -242,7 +243,7 @@ const TemplateCard = ({
             ))}
             {template.checkTitles.length > 4 && (
               <li className="text-xs text-muted-foreground">
-                и ещё {template.checkTitles.length - 4}
+                и ещё <AnimatedNumber value={template.checkTitles.length - 4} />
               </li>
             )}
           </ul>

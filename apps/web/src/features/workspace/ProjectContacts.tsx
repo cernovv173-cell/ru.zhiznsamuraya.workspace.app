@@ -17,6 +17,7 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { AnimatedNumber } from "@/features/workspace/AnimatedNumber"
 import {
   createProjectContact,
   deleteProjectContact,
@@ -228,7 +229,7 @@ export const ProjectContacts = ({
           >
             Контакты для связи
             <span className="ml-2 font-normal text-muted-foreground">
-              {contacts.length}
+              <AnimatedNumber value={contacts.length} />
             </span>
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">

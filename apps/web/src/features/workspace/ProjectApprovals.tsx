@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { AnimatedNumber } from "@/features/workspace/AnimatedNumber"
 import { ApprovalShareControl } from "@/features/workspace/ApprovalShareControl"
 import { ProjectFileAttachments } from "@/features/workspace/ProjectFiles"
 import {
@@ -62,7 +63,11 @@ export const ProjectApprovals = ({
       eyebrow="ОТВЕТ КЛИЕНТА"
       title="Согласования"
       description="Фиксируйте, что отправили на проверку и какое решение получил клиент."
-      summary={`${waiting.length} ожидают ответа`}
+      summary={
+        <>
+          <AnimatedNumber value={waiting.length} /> ожидают ответа
+        </>
+      }
       records={approvals}
       emptyMessage="Пока нечего согласовывать. Добавьте макет, структуру или материалы, отправленные клиенту."
       addLabel="Добавить"

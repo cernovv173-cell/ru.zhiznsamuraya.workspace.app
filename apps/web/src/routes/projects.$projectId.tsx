@@ -27,7 +27,10 @@ import { ProjectTasks } from "@/features/workspace/ProjectTasks"
 import { ProjectWebsiteChecklist } from "@/features/workspace/ProjectWebsiteChecklist"
 import { ProjectWorkLogSection } from "@/features/workspace/ProjectWorkLogSection"
 import {
-  formatMoney,
+  AnimatedMoney,
+  AnimatedNumber,
+} from "@/features/workspace/AnimatedNumber"
+import {
   getProjectBalanceKopecks,
   getProjectPaidKopecks,
   getWorkspace,
@@ -101,21 +104,26 @@ const ProjectDetailsPage = () => {
       >
         <MetricCard
           label="СТОИМОСТЬ"
-          value={formatMoney(project.totalKopecks)}
+          value={<AnimatedMoney amount={project.totalKopecks} />}
           detail="Согласованная стоимость проекта"
           icon={Banknote}
           tone="sand"
         />
         <MetricCard
           label="ПОЛУЧЕНО"
-          value={formatMoney(paid)}
-          detail={`${project.payments.length} записей об оплате`}
+          value={<AnimatedMoney amount={paid} />}
+          detail={
+            <>
+              <AnimatedNumber value={project.payments.length} /> записей об
+              оплате
+            </>
+          }
           icon={CircleDollarSign}
           tone="green"
         />
         <MetricCard
           label="ОСТАТОК"
-          value={formatMoney(balance > 0n ? balance : 0n)}
+          value={<AnimatedMoney amount={balance > 0n ? balance : 0n} />}
           detail={
             balance > 0n ? "Ещё ожидает оплаты" : "Проект полностью оплачен"
           }

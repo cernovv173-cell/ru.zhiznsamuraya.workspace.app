@@ -2,17 +2,11 @@ import { Banknote, Clock3, Coins, TrendingUp } from "lucide-react"
 
 import { Card, CardContent } from "@/components/ui/card"
 import {
-  formatMoney,
-  type WorkspaceProject,
-} from "@/features/workspace/workspace.api"
-
-const formatDuration = (minutes: number) => {
-  const hours = Math.floor(minutes / 60)
-  const remainder = minutes % 60
-  if (hours === 0) return `${remainder} мин`
-  if (remainder === 0) return `${hours} ч`
-  return `${hours} ч ${remainder} мин`
-}
+  AnimatedDuration,
+  AnimatedMoney,
+  AnimatedNumber,
+} from "@/features/workspace/AnimatedNumber"
+import { type WorkspaceProject } from "@/features/workspace/workspace.api"
 
 export const ProjectProfitability = ({
   project,
@@ -35,21 +29,29 @@ export const ProjectProfitability = ({
   const metrics = [
     {
       label: "ПОСТУПЛЕНИЯ",
-      value: formatMoney(income),
-      detail: `${project.payments.length} записей об оплате`,
+      value: <AnimatedMoney amount={income} />,
+      detail: (
+        <>
+          <AnimatedNumber value={project.payments.length} /> записей об оплате
+        </>
+      ),
       icon: Coins,
       tone: "text-emerald-700 bg-emerald-100",
     },
     {
       label: "РАСХОДЫ",
-      value: formatMoney(expenses),
-      detail: `${project.expenses.length} учтённых затрат`,
+      value: <AnimatedMoney amount={expenses} />,
+      detail: (
+        <>
+          <AnimatedNumber value={project.expenses.length} /> учтённых затрат
+        </>
+      ),
       icon: Banknote,
       tone: "text-amber-800 bg-amber-100",
     },
     {
       label: "ПОСЛЕ РАСХОДОВ",
-      value: formatMoney(result),
+      value: <AnimatedMoney amount={result} />,
       detail: "Фактические поступления минус расходы",
       icon: TrendingUp,
       tone:
@@ -57,8 +59,18 @@ export const ProjectProfitability = ({
     },
     {
       label: "ВРЕМЯ",
-      value: formatDuration(trackedMinutes),
-      detail: `${project.workLogs.filter((entry) => entry.durationMinutes > 0).length} записей с учётом времени`,
+      value: <AnimatedDuration minutes={trackedMinutes} />,
+      detail: (
+        <>
+          <AnimatedNumber
+            value={
+              project.workLogs.filter((entry) => entry.durationMinutes > 0)
+                .length
+            }
+          />{" "}
+          записей с учётом времени
+        </>
+      ),
       icon: Clock3,
       tone: "text-violet-800 bg-violet-100",
     },

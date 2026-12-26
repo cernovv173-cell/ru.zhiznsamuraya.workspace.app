@@ -3,10 +3,13 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  AnimatedMoney,
+  AnimatedNumber,
+} from "@/features/workspace/AnimatedNumber"
+import {
   createProjectChangeRequest,
   deleteProjectChangeRequest,
   formatDateTime,
-  formatMoney,
   rublesToOptionalKopecks,
   updateProjectChangeRequest,
   type ProjectChangeRequestInput,
@@ -92,7 +95,11 @@ export const ProjectChangeRequests = ({
       eyebrow="ИЗМЕНЕНИЕ ОБЪЁМА"
       title="Новые пожелания клиента"
       description="Запишите дополнительную работу, цену и сдвиг срока до того, как брать её в работу."
-      summary={`${openRequests} требуют решения или выполнения`}
+      summary={
+        <>
+          <AnimatedNumber value={openRequests} /> требуют решения или выполнения
+        </>
+      }
       records={changeRequests}
       emptyMessage="Новых пожеланий пока нет. Фиксируйте здесь то, что выходит за первоначальную договорённость."
       addLabel="Добавить изменение"
@@ -228,10 +235,14 @@ export const ProjectChangeRequests = ({
           )}
           <p className="text-xs text-muted-foreground">
             Доплата:{" "}
-            {change.extraCostKopecks === null
-              ? "не оценена"
-              : formatMoney(change.extraCostKopecks)}
-            {` · Срок: +${change.extraDays} дн. · ${formatDateTime(change.updatedAt)}`}
+            {change.extraCostKopecks === null ? (
+              "не оценена"
+            ) : (
+              <AnimatedMoney amount={change.extraCostKopecks} />
+            )}
+            {" · Срок: "}
+            <AnimatedNumber value={change.extraDays} prefix="+" suffix=" дн." />
+            {` · ${formatDateTime(change.updatedAt)}`}
           </p>
         </div>
       )}

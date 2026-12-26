@@ -36,7 +36,7 @@ type ProjectResourceSectionProps<RecordType extends Identified, Draft> = {
   eyebrow: string
   title: string
   description: string
-  summary: string
+  summary: ReactNode
   records: RecordType[]
   emptyMessage: string
   addLabel: string

@@ -3,10 +3,13 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  AnimatedMoney,
+  AnimatedNumber,
+} from "@/features/workspace/AnimatedNumber"
+import {
   createProjectRenewal,
   deleteProjectRenewal,
   formatDate,
-  formatMoney,
   fromDateInputValue,
   rublesToOptionalKopecks,
   toDateInputValue,
@@ -111,7 +114,12 @@ export const ProjectRenewals = ({
       eyebrow="ДОМЕН И ОБСЛУЖИВАНИЕ"
       title="Продления и даты оплаты"
       description="Сохраните даты продления домена, хостинга и SSL — они появятся в напоминаниях на главной."
-      summary={`${upcoming.length} в ближайшие 30 дней · ${overdue.length} просрочено`}
+      summary={
+        <>
+          <AnimatedNumber value={upcoming.length} /> в ближайшие 30 дней ·{" "}
+          <AnimatedNumber value={overdue.length} /> просрочено
+        </>
+      }
       records={renewals}
       emptyMessage="Дат продления пока нет. Добавьте домен, хостинг или сертификат, чтобы не пропустить оплату."
       addLabel="Добавить дату"
@@ -229,27 +237,46 @@ export const ProjectRenewals = ({
       )}
       renderRecord={(renewal) => {
         const days = daysFromToday(renewal.renewalAt)
-        const badge =
+        const badge: {
+          label: string
+          variant: "destructive" | "secondary" | "outline"
+          days?: number
+        } | null =
           days < 0
             ? { label: "Просрочено", variant: "destructive" as const }
             : days === 0
               ? { label: "Сегодня", variant: "secondary" as const }
               : days <= 30
-                ? { label: `Через ${days} дн.`, variant: "outline" as const }
+                ? { label: "", days, variant: "outline" as const }
                 : null
         return (
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-semibold">{renewal.title}</h3>
               <Badge variant="secondary">{typeLabels[renewal.type]}</Badge>
-              {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
+              {badge && (
+                <Badge variant={badge.variant}>
+                  {badge.days !== undefined ? (
+                    <>
+                      Через <AnimatedNumber value={badge.days} /> дн.
+                    </>
+                  ) : (
+                    badge.label
+                  )}
+                </Badge>
+              )}
             </div>
             <p className="text-sm text-muted-foreground">
               Продлить до {formatDate(renewal.renewalAt)}
               {renewal.provider ? ` · ${renewal.provider}` : ""}
-              {renewal.amountKopecks !== null
-                ? ` · ${formatMoney(renewal.amountKopecks)}`
-                : ""}
+              {renewal.amountKopecks !== null ? (
+                <>
+                  {" "}
+                  · <AnimatedMoney amount={renewal.amountKopecks} />
+                </>
+              ) : (
+                ""
+              )}
             </p>
             {renewal.notes && (
               <p className="text-sm leading-relaxed text-muted-foreground">

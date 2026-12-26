@@ -18,6 +18,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { AnimatedNumber } from "@/features/workspace/AnimatedNumber"
 import { EmptyState } from "@/features/workspace/WorkspaceUI"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
@@ -38,7 +39,7 @@ const pluralizeArticles = (count: number) => {
           ? "материала"
           : "материалов"
 
-  return `${count} ${word}`
+  return word
 }
 
 export const KnowledgePage = () => {
@@ -140,6 +141,7 @@ export const KnowledgePage = () => {
         </FieldGroup>
 
         <p className="text-sm text-muted-foreground" aria-live="polite">
+          <AnimatedNumber value={articles.length} />{" "}
           {pluralizeArticles(articles.length)}
           {normalizedSearch
             ? ` по запросу «${search.trim()}»`

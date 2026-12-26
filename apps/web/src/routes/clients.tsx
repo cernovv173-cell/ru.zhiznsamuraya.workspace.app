@@ -15,6 +15,10 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import {
+  AnimatedMoney,
+  AnimatedNumber,
+} from "@/features/workspace/AnimatedNumber"
 import { ClientEditor } from "@/features/workspace/ClientEditor"
 import { ClientInteractions } from "@/features/workspace/ClientInteractions"
 import {
@@ -25,7 +29,6 @@ import {
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
   formatDateTime,
-  formatMoney,
   getClientFollowUpStatus,
   getWorkspace,
   type ClientStatus,
@@ -181,14 +184,20 @@ const ClientCard = ({
         <div className="client-card-footer">
           <span>
             <BriefcaseBusiness size={14} aria-hidden="true" />
-            {clientProjects.length} проектов
+            <AnimatedNumber value={clientProjects.length} /> проектов
           </span>
           <span
             className={
               balance > 0n ? "text-foreground" : "text-muted-foreground"
             }
           >
-            {balance > 0n ? `К оплате ${formatMoney(balance)}` : "Нет долга"}
+            {balance > 0n ? (
+              <>
+                К оплате <AnimatedMoney amount={balance} />
+              </>
+            ) : (
+              "Нет долга"
+            )}
           </span>
         </div>
         <ClientInteractions client={client} />
@@ -278,9 +287,17 @@ const ClientsPage = () => {
         <div>
           <p className="text-sm font-semibold">Ваша база</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {visibleClients.length === clients.length
-              ? `${clients.length} ${clients.length === 1 ? "клиент" : "клиентов"}`
-              : `Показано ${visibleClients.length} из ${clients.length}`}
+            {visibleClients.length === clients.length ? (
+              <>
+                <AnimatedNumber value={clients.length} />{" "}
+                {clients.length === 1 ? "клиент" : "клиентов"}
+              </>
+            ) : (
+              <>
+                Показано <AnimatedNumber value={visibleClients.length} /> из{" "}
+                <AnimatedNumber value={clients.length} />
+              </>
+            )}
           </p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">

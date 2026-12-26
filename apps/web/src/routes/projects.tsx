@@ -24,12 +24,16 @@ import {
   ErrorState,
   LoadingState,
 } from "@/features/workspace/WorkspaceUI"
+import {
+  AnimatedMoney,
+  AnimatedNumber,
+  AnimatedProgress,
+} from "@/features/workspace/AnimatedNumber"
 import { ProjectContacts } from "@/features/workspace/ProjectContacts"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
   createProject,
   formatDate,
-  formatMoney,
   fromDateInputValue,
   getProjectBalanceKopecks,
   getProjectPaidKopecks,
@@ -332,36 +336,36 @@ const ProjectCard = ({ project }: { project: WorkspaceProject }) => {
             <div>
               <p className="text-xs text-muted-foreground">Получено</p>
               <p className="mt-1 font-semibold">
-                {formatMoney(paid)}{" "}
+                <AnimatedMoney amount={paid} />{" "}
                 <span className="font-normal text-muted-foreground">
-                  из {formatMoney(project.totalKopecks)}
+                  из <AnimatedMoney amount={project.totalKopecks} />
                 </span>
               </p>
             </div>
             <p className="text-right text-xs text-muted-foreground">
-              {balance > 0n
-                ? `Осталось ${formatMoney(balance)}`
-                : "Оплачено полностью"}
+              {balance > 0n ? (
+                <>
+                  Осталось <AnimatedMoney amount={balance} />
+                </>
+              ) : (
+                "Оплачено полностью"
+              )}
             </p>
           </div>
-          <div
+          <AnimatedProgress
             className="progress-track"
-            role="progressbar"
-            aria-label={`Оплата проекта ${project.title}`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-          >
-            <span style={{ width: `${progress}%` }} />
-          </div>
+            indicatorClassName=""
+            label={`Оплата проекта ${project.title}`}
+            value={progress}
+          />
         </div>
         {project.notes && <p className="project-note">{project.notes}</p>}
         <ProjectContacts projectId={project.id} contacts={project.contacts} />
         <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-4 text-xs text-muted-foreground">
           <span>
-            {project.payments.length}{" "}
+            <AnimatedNumber value={project.payments.length} />{" "}
             {project.payments.length === 1 ? "оплата" : "оплат"} ·{" "}
-            {project.expenses.length} расходов
+            <AnimatedNumber value={project.expenses.length} /> расходов
           </span>
           <div className="flex flex-wrap items-center gap-4">
             <Link
@@ -438,7 +442,8 @@ const ProjectsPage = () => {
       <div className="workspace-toolbar">
         <div>
           <p className="text-sm font-semibold">
-            {projects.length} {projects.length === 1 ? "проект" : "проектов"}
+            <AnimatedNumber value={projects.length} />{" "}
+            {projects.length === 1 ? "проект" : "проектов"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             Все заказы и их состояние

@@ -31,6 +31,10 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  AnimatedNumber,
+  AnimatedProgress,
+} from "@/features/workspace/AnimatedNumber"
 import { ProjectFileAttachments } from "@/features/workspace/ProjectFiles"
 import {
   createProjectCheck,
@@ -126,8 +130,9 @@ export const ProjectWebsiteChecklist = ({
                 : "Открыть проверку готовности сайта"}
             </span>
             <span className="text-xs font-normal text-muted-foreground">
-              Выполнено {completedCount} из {checks.length} пунктов · {progress}
-              %
+              Выполнено <AnimatedNumber value={completedCount} /> из{" "}
+              <AnimatedNumber value={checks.length} /> пунктов ·{" "}
+              <AnimatedNumber value={progress} suffix="%" />
             </span>
           </span>
           {open ? (
@@ -151,28 +156,24 @@ export const ProjectWebsiteChecklist = ({
               </p>
             </div>
             <span className="rounded-full bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary">
-              {completedCount} из {checks.length}
+              <AnimatedNumber value={completedCount} /> из{" "}
+              <AnimatedNumber value={checks.length} />
             </span>
           </div>
           <CardContent className="grid gap-4 p-4 pt-0 sm:p-5 sm:pt-0">
             <div>
               <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
                 <span>Готовность</span>
-                <span>{progress}%</span>
+                <span>
+                  <AnimatedNumber value={progress} suffix="%" />
+                </span>
               </div>
-              <div
+              <AnimatedProgress
                 className="h-2 overflow-hidden rounded-full bg-muted"
-                role="progressbar"
-                aria-label="Готовность сайта по чек-листу"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progress}
-              >
-                <span
-                  className="block h-full rounded-full bg-primary transition-[width]"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
+                indicatorClassName="block h-full rounded-full bg-primary"
+                label="Готовность сайта по чек-листу"
+                value={progress}
+              />
             </div>
             {checks.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border px-4 py-6 text-center">

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { AnimatedDuration } from "@/features/workspace/AnimatedNumber"
 import { Textarea } from "@/components/ui/textarea"
 import {
   createProjectWorkLog,
@@ -282,9 +283,13 @@ export const ProjectWorkLogSection = ({
                       <h3 className="font-semibold">{entry.title}</h3>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {formatDateTime(entry.updatedAt)}
-                        {entry.durationMinutes > 0
-                          ? ` · ${Math.floor(entry.durationMinutes / 60)} ч ${entry.durationMinutes % 60} мин`
-                          : ""}
+                        {entry.durationMinutes > 0 && (
+                          <>
+                            {" "}
+                            ·{" "}
+                            <AnimatedDuration minutes={entry.durationMinutes} />
+                          </>
+                        )}
                       </p>
                     </div>
                     <div className="flex shrink-0 gap-1">

@@ -4,6 +4,7 @@ import { ArrowRight, CalendarClock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { AnimatedNumber } from "@/features/workspace/AnimatedNumber"
 import {
   formatDate,
   formatDateTime,
@@ -21,6 +22,7 @@ type Reminder = {
   date: string | null
   sortAt: number | null
   badge: string
+  badgeDays?: number
   variant: "default" | "secondary" | "destructive" | "outline"
 }
 
@@ -45,7 +47,7 @@ const dateBadge = (value: string | null) => {
   if (days < 0) return { badge: "Просрочено", variant: "destructive" as const }
   if (days === 0) return { badge: "Сегодня", variant: "secondary" as const }
   if (days <= 7)
-    return { badge: `Через ${days} дн.`, variant: "outline" as const }
+    return { badge: "", badgeDays: days, variant: "outline" as const }
   return { badge: "Скоро", variant: "outline" as const }
 }
 
@@ -206,7 +208,16 @@ export const ProjectReminders = ({
                       <span className="truncate font-semibold">
                         {reminder.title}
                       </span>
-                      <Badge variant={reminder.variant}>{reminder.badge}</Badge>
+                      <Badge variant={reminder.variant}>
+                        {reminder.badgeDays !== undefined ? (
+                          <>
+                            Через <AnimatedNumber value={reminder.badgeDays} />{" "}
+                            дн.
+                          </>
+                        ) : (
+                          reminder.badge
+                        )}
+                      </Badge>
                       <Badge variant="secondary">{reminder.kind}</Badge>
                     </span>
                     <span className="mt-1 block truncate text-sm text-muted-foreground">

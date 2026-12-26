@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { AnimatedNumber } from "@/features/workspace/AnimatedNumber"
 import { ProjectFileAttachments } from "@/features/workspace/ProjectFiles"
 import {
   createProjectMaterial,
@@ -57,7 +58,11 @@ export const ProjectMaterials = ({
       eyebrow="МАТЕРИАЛЫ ОТ КЛИЕНТА"
       title="Что нужно получить"
       description="Список логотипов, текстов, фотографий и других вводных."
-      summary={`${waiting.length} ожидаем от клиента`}
+      summary={
+        <>
+          <AnimatedNumber value={waiting.length} /> ожидаем от клиента
+        </>
+      }
       records={materials}
       emptyMessage="Пока ничего не ждём. Добавьте материалы, без которых проект не сдвинется."
       addLabel="Добавить материал"

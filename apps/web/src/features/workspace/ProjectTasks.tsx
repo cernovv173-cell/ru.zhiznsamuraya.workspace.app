@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { AnimatedNumber } from "@/features/workspace/AnimatedNumber"
 import { ProjectFileAttachments } from "@/features/workspace/ProjectFiles"
 import {
   createProjectTask,
@@ -81,7 +82,11 @@ export const ProjectTasks = ({
       eyebrow="ПЛАН РАБОТ"
       title="Задачи проекта"
       description="Разбейте следующий шаг на конкретные дела и сроки."
-      summary={`${active.length} активных задач`}
+      summary={
+        <>
+          <AnimatedNumber value={active.length} /> активных задач
+        </>
+      }
       records={tasks}
       emptyMessage="Задач пока нет. Добавьте первое дело, чтобы ничего не потерялось."
       addLabel="Добавить задачу"

@@ -765,7 +765,6 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, #a35244, #bd8265);
-  transition: width 180ms ease;
 }
 
 .status-select {

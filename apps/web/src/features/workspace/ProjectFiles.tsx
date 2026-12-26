@@ -16,6 +16,10 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
+  AnimatedFileSize,
+  AnimatedNumber,
+} from "@/features/workspace/AnimatedNumber"
+import {
   deleteProjectFile,
   type WorkspaceProjectFile,
   type WorkspaceProjectFileContextType,
@@ -25,13 +29,6 @@ import {
 const ACCEPTED_FILES =
   ".png,.jpg,.jpeg,.webp,.pdf,.txt,.md,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
 const MAX_FILE_BYTES = 10 * 1024 * 1024
-
-const formatBytes = (value: string) => {
-  const bytes = Number(value)
-  if (bytes < 1024) return `${bytes} Б`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} КБ`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`
-}
 
 const fileContextLabel = (file: WorkspaceProjectFile) =>
   file.contextType === "PROJECT"
@@ -168,7 +165,7 @@ export const ProjectFileAttachments = ({
           />
           <span>{showAllFiles ? "Файлы проекта" : "Файлы к пункту"}</span>
           <span className="text-xs font-normal text-muted-foreground">
-            {scopedFiles.length}
+            <AnimatedNumber value={scopedFiles.length} />
           </span>
         </div>
         <Button
@@ -227,11 +224,18 @@ export const ProjectFileAttachments = ({
                   {file.fileName}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {showAllFiles
-                    ? fileContextLabel(file)
-                    : formatBytes(file.sizeBytes)}
+                  {showAllFiles ? (
+                    fileContextLabel(file)
+                  ) : (
+                    <AnimatedFileSize bytes={file.sizeBytes} />
+                  )}
                   {file.caption ? ` · ${file.caption}` : ""}
-                  {showAllFiles ? ` · ${formatBytes(file.sizeBytes)}` : ""}
+                  {showAllFiles && (
+                    <>
+                      {" "}
+                      · <AnimatedFileSize bytes={file.sizeBytes} />
+                    </>
+                  )}
                 </p>
               </div>
               <Button
