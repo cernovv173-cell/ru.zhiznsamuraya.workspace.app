@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link, useRouterState } from "@tanstack/react-router"
 import {
+  BookOpenText,
   BriefcaseBusiness,
   CircleDollarSign,
   LayoutDashboard,
@@ -19,6 +20,7 @@ const navigation = [
   { to: "/projects", label: "Проекты", icon: BriefcaseBusiness },
   { to: "/clients", label: "Клиенты", icon: UsersRound },
   { to: "/money", label: "Деньги", icon: CircleDollarSign },
+  { to: "/knowledge", label: "Знания", icon: BookOpenText },
 ] as const
 
 const activeFor = (pathname: string, item: (typeof navigation)[number]) =>
@@ -65,7 +67,7 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
 
   return (
-    <nav aria-label="Разделы рабочего пространства" className={mobile ? "grid grid-cols-4 gap-1" : "grid gap-1.5"}>
+    <nav aria-label="Разделы рабочего пространства" className={mobile ? "grid grid-cols-5 gap-1" : "grid gap-1.5"}>
       {navigation.map((item) => {
         const Icon = item.icon
         const active = activeFor(pathname, item)
