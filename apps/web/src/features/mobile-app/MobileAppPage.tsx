@@ -244,10 +244,14 @@ export const MobileAppPage = () => {
         />
       ) : null}
       {query.isSuccess && !release ? (
-        <EmptyState
-          title="Сборка ещё не загружена"
-          description="Когда Android-версия будет готова, здесь появится кнопка скачивания."
-        />
+        <Card className="workspace-panel">
+          <CardContent className="p-5">
+            <EmptyState
+              title="Сборка ещё не загружена"
+              description="Когда Android-версия будет готова, здесь появится кнопка скачивания."
+            />
+          </CardContent>
+        </Card>
       ) : null}
       {release ? (
         <div className="grid gap-4">
