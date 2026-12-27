@@ -32,6 +32,7 @@ import {
   publicPhoneDisplay,
   publicPhoneNumber,
 } from "@/features/public-site/public-site.constants"
+import type { PublicPortfolioItem } from "@/features/public-site/public-portfolio.api"
 import type { PublicServicePrice } from "@/features/public-site/public-service-prices.api"
 
 const formatRubleAmount = (kopecks: string) => {
@@ -73,7 +74,7 @@ export const PublicHeader = () => (
     <nav className="public-nav" aria-label="Основная навигация">
       <a href="#services">Услуги и цены</a>
       <a href="#formats">Форматы</a>
-      <a href="#portfolio">Пример работы</a>
+      <a href="#portfolio">Примеры работ</a>
       <a href="#process">Как работаем</a>
       <a href="#faq">Вопросы</a>
     </nav>
@@ -293,7 +294,15 @@ const processSteps = [
   },
 ]
 
-export const PublicPortfolioSection = () => (
+export const PublicPortfolioSection = ({
+  items,
+  isLoading,
+  isError,
+}: {
+  items: PublicPortfolioItem[]
+  isLoading: boolean
+  isError: boolean
+}) => (
   <section
     className="public-section public-portfolio-section"
     id="portfolio"
@@ -302,52 +311,71 @@ export const PublicPortfolioSection = () => (
     <div className="public-section-inner">
       <SectionIntro
         id="portfolio-title"
-        eyebrow="ПРИМЕР РАБОТЫ"
-        title="Показываю на собственном проекте"
-        description="Посмотрите, как услуги, стартовый прайс и понятный путь к заявке складываются в одну цельную страницу."
+        eyebrow="ПРИМЕРЫ РАБОТ"
+        title="Работы, которые можно показать"
+        description="Здесь собраны примеры сайтов и проектов. Каждый опубликованный пример помогает увидеть подход к структуре, содержанию и удобству."
       />
-      <article className="public-portfolio-card">
-        <div className="public-portfolio-image-wrap">
-          <img
-            src="/media/portfolio-zhizn-samuraya.jpg"
-            alt="Главная страница сайта «Жизнь самурая» с предложением услуг по созданию сайтов"
-            loading="eager"
-            decoding="async"
-          />
+      {isLoading ? (
+        <p className="public-catalog-state" role="status">
+          Загружаю примеры работ…
+        </p>
+      ) : isError ? (
+        <p className="public-catalog-state" role="status">
+          Не удалось загрузить примеры работ. Попробуйте обновить страницу или
+          свяжитесь со мной по телефону.
+        </p>
+      ) : items.length > 0 ? (
+        <div className="public-portfolio-list">
+          {items.map((item) => (
+            <article className="public-portfolio-card" key={item.id}>
+              <div className="public-portfolio-image-wrap">
+                {item.imageUrl ? (
+                  <img
+                    src={item.imageUrl}
+                    alt={`${item.title} — изображение примера работы`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <div className="public-portfolio-image-placeholder">
+                    <MonitorSmartphone aria-hidden="true" />
+                    <span>Изображение добавляется</span>
+                  </div>
+                )}
+              </div>
+              <div className="public-portfolio-copy">
+                <span className="public-portfolio-badge">
+                  <Sparkles aria-hidden="true" />
+                  {item.badge}
+                </span>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+                {item.highlights.length > 0 && (
+                  <ul className="public-portfolio-points">
+                    {item.highlights.map((highlight) => (
+                      <li key={highlight}>
+                        <Check aria-hidden="true" />
+                        {highlight}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Button asChild className="h-11 rounded-xl px-5">
+                  <a href="#contact">
+                    Обсудить ваш сайт
+                    <ArrowRight data-icon="inline-end" />
+                  </a>
+                </Button>
+              </div>
+            </article>
+          ))}
         </div>
-        <div className="public-portfolio-copy">
-          <span className="public-portfolio-badge">
-            <Sparkles aria-hidden="true" />
-            Собственный демонстрационный проект
-          </span>
-          <h3>Сайт «Жизнь самурая»</h3>
-          <p>
-            Это мой сайт для презентации услуг, а не заказ клиента. На нём
-            собраны форматы сайтов, ориентиры по цене и срокам, этапы работы,
-            ответы на вопросы и форма обращения.
-          </p>
-          <ul className="public-portfolio-points">
-            <li>
-              <Check aria-hidden="true" />
-              Структура и тексты помогают быстро понять предложение
-            </li>
-            <li>
-              <Check aria-hidden="true" />
-              Страница адаптирована для телефона и компьютера
-            </li>
-            <li>
-              <Check aria-hidden="true" />
-              Заявка ведёт прямо к обсуждению задачи
-            </li>
-          </ul>
-          <Button asChild className="h-11 rounded-xl px-5">
-            <a href="#contact">
-              Обсудить ваш сайт
-              <ArrowRight data-icon="inline-end" />
-            </a>
-          </Button>
-        </div>
-      </article>
+      ) : (
+        <p className="public-catalog-state">
+          Новые примеры скоро появятся. Расскажите о своей задаче — подберём
+          подходящий формат.
+        </p>
+      )}
     </div>
   </section>
 )

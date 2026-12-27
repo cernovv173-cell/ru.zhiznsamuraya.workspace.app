@@ -11,6 +11,7 @@ import {
   PublicServicePrices,
   PublicSiteFooter,
 } from "@/features/public-site/PublicLandingSections"
+import { getPublicPortfolio } from "@/features/public-site/public-portfolio.api"
 import { getPublicServicePrices } from "@/features/public-site/public-service-prices.api"
 
 export const PublicLeadPage = () => {
@@ -21,7 +22,14 @@ export const PublicLeadPage = () => {
     staleTime: 60_000,
     retry: 1,
   })
+  const portfolioQuery = useQuery({
+    queryKey: ["public-portfolio"],
+    queryFn: getPublicPortfolio,
+    staleTime: 60_000,
+    retry: 1,
+  })
   const prices = pricesQuery.data?.items ?? []
+  const portfolioItems = portfolioQuery.data?.items ?? []
 
   return (
     <main className="public-site">
@@ -33,7 +41,11 @@ export const PublicLeadPage = () => {
         onChoose={setSelectedService}
       />
       <PublicFormatsSection />
-      <PublicPortfolioSection />
+      <PublicPortfolioSection
+        items={portfolioItems}
+        isLoading={portfolioQuery.isPending}
+        isError={portfolioQuery.isError}
+      />
       <PublicProcessSection />
       <PublicFaqSection />
       <PublicLeadForm

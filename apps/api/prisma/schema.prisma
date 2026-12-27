@@ -465,3 +465,23 @@ model WorkspaceServicePriceItem {
   @@index([active, category, position])
   @@map("workspace_service_price_items")
 }
+
+model WorkspacePortfolioItem {
+  id                   String   @id @default(uuid()) @db.Uuid
+  title                String   @db.VarChar(160)
+  badge                String   @default("Проект") @db.VarChar(80)
+  description          String   @db.VarChar(2000)
+  highlights           String[] @default([])
+  imageStorageObjectId String?  @unique @map("image_storage_object_id") @db.Uuid
+  imageName            String?  @map("image_name") @db.VarChar(255)
+  imageContentType     String?  @map("image_content_type") @db.VarChar(80)
+  imageSizeBytes       BigInt?  @map("image_size_bytes")
+  imagePath            String?  @map("image_path") @db.VarChar(500)
+  active               Boolean  @default(true)
+  position             Int      @default(0)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([active, position, createdAt])
+  @@map("workspace_portfolio_items")
+}
