@@ -15,6 +15,7 @@ import { Route as ClientsRouteImport } from "./routes/clients"
 import { Route as KnowledgeRouteImport } from "./routes/knowledge"
 import { Route as MoneyRouteImport } from "./routes/money"
 import { Route as PortalRouteImport } from "./routes/portal"
+import { Route as PriceListRouteImport } from "./routes/price-list"
 import { Route as ProjectsRouteImport } from "./routes/projects"
 import { Route as TemplatesRouteImport } from "./routes/templates"
 import { Route as WeekRouteImport } from "./routes/week"
@@ -50,6 +51,11 @@ const PortalRoute = PortalRouteImport.update({
   path: "/portal",
   getParentRoute: () => rootRouteImport,
 } as any)
+const PriceListRoute = PriceListRouteImport.update({
+  id: "/price-list",
+  path: "/price-list",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsRoute = ProjectsRouteImport.update({
   id: "/projects",
   path: "/projects",
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   "/knowledge": typeof KnowledgeRoute
   "/money": typeof MoneyRoute
   "/portal": typeof PortalRoute
+  "/price-list": typeof PriceListRoute
   "/projects": typeof ProjectsRouteWithChildren
   "/templates": typeof TemplatesRoute
   "/week": typeof WeekRoute
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   "/knowledge": typeof KnowledgeRoute
   "/money": typeof MoneyRoute
   "/portal": typeof PortalRoute
+  "/price-list": typeof PriceListRoute
   "/projects": typeof ProjectsRouteWithChildren
   "/templates": typeof TemplatesRoute
   "/week": typeof WeekRoute
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   "/knowledge": typeof KnowledgeRoute
   "/money": typeof MoneyRoute
   "/portal": typeof PortalRoute
+  "/price-list": typeof PriceListRoute
   "/projects": typeof ProjectsRouteWithChildren
   "/templates": typeof TemplatesRoute
   "/week": typeof WeekRoute
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | "/knowledge"
     | "/money"
     | "/portal"
+    | "/price-list"
     | "/projects"
     | "/templates"
     | "/week"
@@ -129,6 +139,7 @@ export interface FileRouteTypes {
     | "/knowledge"
     | "/money"
     | "/portal"
+    | "/price-list"
     | "/projects"
     | "/templates"
     | "/week"
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | "/knowledge"
     | "/money"
     | "/portal"
+    | "/price-list"
     | "/projects"
     | "/templates"
     | "/week"
@@ -154,6 +166,7 @@ export interface RootRouteChildren {
   KnowledgeRoute: typeof KnowledgeRoute
   MoneyRoute: typeof MoneyRoute
   PortalRoute: typeof PortalRoute
+  PriceListRoute: typeof PriceListRoute
   ProjectsRoute: typeof ProjectsRouteWithChildren
   TemplatesRoute: typeof TemplatesRoute
   WeekRoute: typeof WeekRoute
@@ -201,6 +214,13 @@ declare module "@tanstack/react-router" {
       path: "/portal"
       fullPath: "/portal"
       preLoaderRoute: typeof PortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/price-list": {
+      id: "/price-list"
+      path: "/price-list"
+      fullPath: "/price-list"
+      preLoaderRoute: typeof PriceListRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/projects": {
@@ -253,6 +273,7 @@ const rootRouteChildren: RootRouteChildren = {
   KnowledgeRoute: KnowledgeRoute,
   MoneyRoute: MoneyRoute,
   PortalRoute: PortalRoute,
+  PriceListRoute: PriceListRoute,
   ProjectsRoute: ProjectsRouteWithChildren,
   TemplatesRoute: TemplatesRoute,
   WeekRoute: WeekRoute,

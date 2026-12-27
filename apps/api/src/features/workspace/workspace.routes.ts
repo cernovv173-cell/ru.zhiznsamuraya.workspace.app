@@ -18,6 +18,7 @@ import {
 } from "./project-registrar-credentials.crypto.js";
 import { createProjectTemplatesRouter } from "./project-templates.routes.js";
 import { createProjectWorkflowRouter } from "./project-workflow.routes.js";
+import { createServicePricesRouter } from "./service-prices.routes.js";
 
 const isoDateSchema = z
   .string()
@@ -1221,6 +1222,7 @@ export const createWorkspaceRouter = ({
     }),
   );
   router.use(createProjectTemplatesRouter({ database }));
+  router.use(createServicePricesRouter({ database }));
 
   return router;
 };

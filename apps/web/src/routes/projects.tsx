@@ -34,6 +34,7 @@ import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
   createProject,
   formatDate,
+  formatMoney,
   fromDateInputValue,
   getProjectBalanceKopecks,
   getProjectPaidKopecks,
@@ -44,12 +45,18 @@ import {
   type NewProject,
   type WorkspaceProject,
 } from "@/features/workspace/workspace.api"
+import { getServicePrices } from "@/features/workspace/service-prices.api"
 import { pluralizeRu } from "@/lib/russianPlural"
 
 const statusLabels: Record<WorkspaceProject["status"], string> = {
   ACCEPTED: "В работе",
   REVISION: "На доработке",
   COMPLETED: "Завершён",
+}
+
+const toRublesInput = (kopecks: string) => {
+  const amount = BigInt(kopecks)
+  return `${amount / 100n}.${(amount % 100n).toString().padStart(2, "0")}`
 }
 
 const ProjectForm = ({ onDone }: { onDone: () => void }) => {
@@ -59,11 +66,16 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
     queryKey: ["project-templates"],
     queryFn: getProjectTemplates,
   })
+  const servicePricesQuery = useQuery({
+    queryKey: ["service-prices"],
+    queryFn: getServicePrices,
+  })
   const clients = workspace.data?.clients ?? []
   const [clientId, setClientId] = useState("")
   const selectedClientId = clientId || clients[0]?.id || ""
   const [title, setTitle] = useState("")
   const [templateId, setTemplateId] = useState("")
+  const [servicePriceId, setServicePriceId] = useState("")
   const [total, setTotal] = useState("")
   const [deadline, setDeadline] = useState("")
   const [nextAction, setNextAction] = useState("")
@@ -74,6 +86,7 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
       await queryClient.invalidateQueries({ queryKey: ["workspace"] })
       setTitle("")
       setTemplateId("")
+      setServicePriceId("")
       setTotal("")
       setDeadline("")
       setNextAction("")
@@ -162,18 +175,47 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
             </select>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="project-total">Стоимость, ₽ *</Label>
-            <Input
-              id="project-total"
-              required
-              inputMode="decimal"
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={total}
-              onChange={(event) => setTotal(event.target.value)}
-              placeholder="0,00"
-            />
+            <Label htmlFor="project-service-price">Цена из прайса</Label>
+            <select
+              id="project-service-price"
+              className="form-select"
+              value={servicePriceId}
+              onChange={(event) => {
+                const item = servicePricesQuery.data?.items.find(
+                  (priceItem) => priceItem.id === event.target.value
+                )
+                setServicePriceId(event.target.value)
+                if (item) {
+                  setTitle(item.title)
+                  setTotal(toRublesInput(item.priceKopecks))
+                }
+              }}
+            >
+              <option value="">Без выбора · ввести вручную</option>
+              {(servicePricesQuery.data?.items ?? [])
+                .filter((item) => item.active)
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title} · от {formatMoney(item.priceKopecks)}
+                  </option>
+                ))}
+            </select>
+            {servicePricesQuery.isError ? (
+              <p className="text-xs text-muted-foreground">
+                Не удалось загрузить прайс. Можно указать стоимость вручную.
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Выбранная услуга подставит название и стартовую цену; оба поля
+                можно изменить.{" "}
+                <Link
+                  to="/price-list"
+                  className="font-medium text-primary hover:underline"
+                >
+                  Настроить прайс
+                </Link>
+              </p>
+            )}
           </div>
           <div className="grid gap-2 sm:col-span-2">
             <Label htmlFor="project-title">Название проекта *</Label>
@@ -184,6 +226,20 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Например, сайт компании"
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="project-total">Стоимость проекта, ₽ *</Label>
+            <Input
+              id="project-total"
+              required
+              inputMode="decimal"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={total}
+              onChange={(event) => setTotal(event.target.value)}
+              placeholder="0,00"
             />
           </div>
           <div className="grid gap-2 sm:col-span-2">

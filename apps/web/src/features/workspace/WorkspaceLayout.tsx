@@ -9,6 +9,7 @@ import {
   ListTodo,
   LogOut,
   ShieldCheck,
+  Tags,
   UsersRound,
 } from "lucide-react"
 import type { ReactNode } from "react"
@@ -24,6 +25,7 @@ const navigation = [
   { to: "/projects", label: "Проекты", icon: BriefcaseBusiness },
   { to: "/clients", label: "Клиенты", icon: UsersRound },
   { to: "/money", label: "Деньги", icon: CircleDollarSign },
+  { to: "/price-list", label: "Прайс", icon: Tags },
   { to: "/week", label: "Неделя", icon: CalendarDays },
   { to: "/knowledge", label: "Знания", icon: BookOpenText },
   { to: "/templates", label: "Шаблоны", icon: ListTodo },
