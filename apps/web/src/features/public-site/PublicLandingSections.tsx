@@ -565,6 +565,10 @@ export const PublicSiteFooter = () => (
         <a className="public-footer-phone" href={`tel:${publicPhoneNumber}`}>
           <Phone aria-hidden="true" /> {publicPhoneDisplay}
         </a>
+        <p className="public-footer-operator">
+          Исполнитель — Картышов Владимир Александрович, самозанятый · г.
+          Пушкино, Московская область
+        </p>
         <p className="public-footer-privacy">
           <LockKeyhole aria-hidden="true" />
           <span>

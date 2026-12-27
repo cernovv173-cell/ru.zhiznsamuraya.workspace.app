@@ -2670,14 +2670,23 @@
   color: #f0bdd1;
 }
 
+.public-footer-operator {
+  grid-column: 1 / span 2;
+  grid-row: 2;
+  margin: -6px 0 0;
+  color: rgb(255 248 252 / 70%);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
 .public-footer-privacy {
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 3;
 }
 
 .public-admin-link {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 3;
   border-color: rgb(255 248 252 / 24%);
   background: rgb(255 255 255 / 7%);
   color: #fff8fc;
@@ -2691,6 +2700,7 @@
 
 .public-footer-note {
   grid-column: 1 / span 2;
+  grid-row: 4;
   color: rgb(255 248 252 / 58%);
   font-size: 0.72rem;
   line-height: 1.55;
@@ -2950,6 +2960,7 @@
     gap: 16px;
   }
 
+  .public-footer-operator,
   .public-footer-privacy,
   .public-admin-link,
   .public-footer-note {
@@ -2961,6 +2972,7 @@
     width: 100%;
   }
 
+  .public-footer-operator,
   .public-footer-note {
     max-width: 420px;
   }
