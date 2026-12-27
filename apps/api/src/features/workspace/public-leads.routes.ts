@@ -23,6 +23,7 @@ const requestBodySchema = z
     task: z.string().trim().min(3).max(1800),
     consent: z.literal(true),
     website: z.string().trim().max(120).default(""),
+    utmSource: z.enum(["vk", "max"]).optional(),
   })
   .strict();
 
@@ -147,7 +148,17 @@ export const createPublicLeadRouter = ({
       const client = getProjectOperationsDatabase(database);
       const phoneKey = normalizePhoneKey(input.phone);
       const now = new Date();
-      const interactionSummary = `Заявка с сайта. Имя: ${input.name}. Запрос: ${input.task}. Согласие на связь отмечено.`;
+      const platformName =
+        input.utmSource === "vk"
+          ? "ВКонтакте"
+          : input.utmSource === "max"
+            ? "MAX"
+            : undefined;
+      const sourceLabel = platformName
+        ? `Сайт «Жизнь самурая» · ${platformName}`
+        : "Сайт «Жизнь самурая»";
+      const attribution = platformName ? ` Источник: ${platformName}.` : "";
+      const interactionSummary = `Заявка с сайта.${attribution} Имя: ${input.name}. Запрос: ${input.task}. Согласие на связь отмечено.`;
       const existing = await client.workspaceClient.findUnique({
         where: { phoneKey },
         select: { id: true },
@@ -174,7 +185,7 @@ export const createPublicLeadRouter = ({
             email: "",
             website: "",
             address: "",
-            source: "Сайт «Жизнь самурая»",
+            source: sourceLabel,
             contactPreference: "PHONE",
             status: "LEAD",
             notes: `Запрос с сайта (согласие на связь отмечено):\n${input.task}`,

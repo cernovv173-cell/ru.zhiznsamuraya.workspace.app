@@ -6,6 +6,7 @@ export type PublicLeadInput = {
   task: string
   consent: true
   website: string
+  utmSource?: "vk" | "max"
 }
 
 export const submitPublicLead = async (input: PublicLeadInput) => {

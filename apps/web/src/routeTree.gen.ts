@@ -16,6 +16,7 @@ import { Route as KnowledgeRouteImport } from "./routes/knowledge"
 import { Route as MoneyRouteImport } from "./routes/money"
 import { Route as PortalRouteImport } from "./routes/portal"
 import { Route as PriceListRouteImport } from "./routes/price-list"
+import { Route as PrivacyRouteImport } from "./routes/privacy"
 import { Route as ProjectsRouteImport } from "./routes/projects"
 import { Route as RequestRouteImport } from "./routes/request"
 import { Route as TemplatesRouteImport } from "./routes/templates"
@@ -58,6 +59,11 @@ const PriceListRoute = PriceListRouteImport.update({
   path: "/price-list",
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: "/privacy",
+  path: "/privacy",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsRoute = ProjectsRouteImport.update({
   id: "/projects",
   path: "/projects",
@@ -97,6 +103,7 @@ export interface FileRoutesByFullPath {
   "/money": typeof MoneyRoute
   "/portal": typeof PortalRoute
   "/price-list": typeof PriceListRoute
+  "/privacy": typeof PrivacyRoute
   "/projects": typeof ProjectsRouteWithChildren
   "/request": typeof RequestRoute
   "/templates": typeof TemplatesRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   "/money": typeof MoneyRoute
   "/portal": typeof PortalRoute
   "/price-list": typeof PriceListRoute
+  "/privacy": typeof PrivacyRoute
   "/projects": typeof ProjectsRouteWithChildren
   "/request": typeof RequestRoute
   "/templates": typeof TemplatesRoute
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   "/money": typeof MoneyRoute
   "/portal": typeof PortalRoute
   "/price-list": typeof PriceListRoute
+  "/privacy": typeof PrivacyRoute
   "/projects": typeof ProjectsRouteWithChildren
   "/request": typeof RequestRoute
   "/templates": typeof TemplatesRoute
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | "/money"
     | "/portal"
     | "/price-list"
+    | "/privacy"
     | "/projects"
     | "/request"
     | "/templates"
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | "/money"
     | "/portal"
     | "/price-list"
+    | "/privacy"
     | "/projects"
     | "/request"
     | "/templates"
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | "/money"
     | "/portal"
     | "/price-list"
+    | "/privacy"
     | "/projects"
     | "/request"
     | "/templates"
@@ -191,6 +203,7 @@ export interface RootRouteChildren {
   MoneyRoute: typeof MoneyRoute
   PortalRoute: typeof PortalRoute
   PriceListRoute: typeof PriceListRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProjectsRoute: typeof ProjectsRouteWithChildren
   RequestRoute: typeof RequestRoute
   TemplatesRoute: typeof TemplatesRoute
@@ -247,6 +260,13 @@ declare module "@tanstack/react-router" {
       path: "/price-list"
       fullPath: "/price-list"
       preLoaderRoute: typeof PriceListRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/privacy": {
+      id: "/privacy"
+      path: "/privacy"
+      fullPath: "/privacy"
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/projects": {
@@ -314,6 +334,7 @@ const rootRouteChildren: RootRouteChildren = {
   MoneyRoute: MoneyRoute,
   PortalRoute: PortalRoute,
   PriceListRoute: PriceListRoute,
+  PrivacyRoute: PrivacyRoute,
   ProjectsRoute: ProjectsRouteWithChildren,
   RequestRoute: RequestRoute,
   TemplatesRoute: TemplatesRoute,

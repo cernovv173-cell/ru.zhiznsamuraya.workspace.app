@@ -54,12 +54,22 @@ export const PublicLeadForm = ({
       const fullTask = selectedService
         ? `Интересует услуга: ${selectedService}.\n\n${task.trim()}`
         : task.trim()
+      const utmSource = new URLSearchParams(window.location.search)
+        .get("utm_source")
+        ?.toLowerCase()
+      const normalizedUtmSource =
+        utmSource === "vk" || utmSource === "vkontakte"
+          ? "vk"
+          : utmSource === "max"
+            ? "max"
+            : undefined
       const result = await submitPublicLead({
         name,
         phone,
         task: fullTask,
         consent: true,
         website,
+        ...(normalizedUtmSource ? { utmSource: normalizedUtmSource } : {}),
       })
       if (!result?.submitted) throw new Error("Заявка не подтверждена.")
       setSubmitted(true)
@@ -108,8 +118,8 @@ export const PublicLeadForm = ({
             </span>
           </a>
           <p className="public-contact-note">
-            Контакты останутся приватными и будут использованы только для ответа
-            на вашу заявку.
+            Данные из формы сохраняются в закрытой рабочей зоне и используются
+            для ответа на заявку.
           </p>
         </div>
 
@@ -258,8 +268,17 @@ export const PublicLeadForm = ({
                         </FieldDescription>
                       ) : (
                         <FieldDescription>
-                          Имя, телефон и описание сохраняются в рабочей зоне и
-                          используются для ответа на запрос.
+                          Имя, телефон и описание сохраняются в закрытой рабочей
+                          зоне для ответа на запрос. Подробности — в{" "}
+                          <a
+                            className="public-inline-privacy-link"
+                            href="/privacy"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            информации о данных
+                          </a>
+                          .
                         </FieldDescription>
                       )}
                     </FieldContent>

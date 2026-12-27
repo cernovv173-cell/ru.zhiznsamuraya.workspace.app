@@ -73,6 +73,7 @@ export const PublicHeader = () => (
     <nav className="public-nav" aria-label="Основная навигация">
       <a href="#services">Услуги и цены</a>
       <a href="#formats">Форматы</a>
+      <a href="#portfolio">Пример работы</a>
       <a href="#process">Как работаем</a>
       <a href="#faq">Вопросы</a>
     </nav>
@@ -170,6 +171,9 @@ export const PublicServicePrices = ({
               <CardHeader className="public-price-card-header">
                 <span className="public-price-category">{item.category}</span>
                 <CardTitle>{item.title}</CardTitle>
+                <p className="public-price-included">
+                  В стартовый вариант входит
+                </p>
                 <p className="public-price-description">{item.description}</p>
               </CardHeader>
               <CardContent className="public-price-card-details">
@@ -204,8 +208,9 @@ export const PublicServicePrices = ({
         </p>
       )}
       <p className="public-price-disclaimer">
-        Указаны стартовые цены и примерные сроки в рабочих днях. Точная оценка
-        зависит от согласованного объёма и исходных материалов.
+        Описание карточки показывает состав стартового варианта. До начала
+        отдельно согласуем итоговый объём, стоимость и сроки; дополнительные
+        пожелания оценим до выполнения.
       </p>
     </div>
   </section>
@@ -287,6 +292,65 @@ const processSteps = [
       "Сверяем страницы и отображение на телефоне; дальнейший запуск обсуждаем по задаче.",
   },
 ]
+
+export const PublicPortfolioSection = () => (
+  <section
+    className="public-section public-portfolio-section"
+    id="portfolio"
+    aria-labelledby="portfolio-title"
+  >
+    <div className="public-section-inner">
+      <SectionIntro
+        id="portfolio-title"
+        eyebrow="ПРИМЕР РАБОТЫ"
+        title="Показываю на собственном проекте"
+        description="Посмотрите, как услуги, стартовый прайс и понятный путь к заявке складываются в одну цельную страницу."
+      />
+      <article className="public-portfolio-card">
+        <div className="public-portfolio-image-wrap">
+          <img
+            src="/media/portfolio-zhizn-samuraya.jpg"
+            alt="Главная страница сайта «Жизнь самурая» с предложением услуг по созданию сайтов"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <div className="public-portfolio-copy">
+          <span className="public-portfolio-badge">
+            <Sparkles aria-hidden="true" />
+            Собственный демонстрационный проект
+          </span>
+          <h3>Сайт «Жизнь самурая»</h3>
+          <p>
+            Это мой сайт для презентации услуг, а не заказ клиента. На нём
+            собраны форматы сайтов, ориентиры по цене и срокам, этапы работы,
+            ответы на вопросы и форма обращения.
+          </p>
+          <ul className="public-portfolio-points">
+            <li>
+              <Check aria-hidden="true" />
+              Структура и тексты помогают быстро понять предложение
+            </li>
+            <li>
+              <Check aria-hidden="true" />
+              Страница адаптирована для телефона и компьютера
+            </li>
+            <li>
+              <Check aria-hidden="true" />
+              Заявка ведёт прямо к обсуждению задачи
+            </li>
+          </ul>
+          <Button asChild className="h-11 rounded-xl px-5">
+            <a href="#contact">
+              Обсудить ваш сайт
+              <ArrowRight data-icon="inline-end" />
+            </a>
+          </Button>
+        </div>
+      </article>
+    </div>
+  </section>
+)
 
 export const PublicProcessSection = () => (
   <section
@@ -403,7 +467,10 @@ export const PublicSiteFooter = () => (
       </a>
       <p className="public-footer-privacy">
         <LockKeyhole aria-hidden="true" />
-        Контакты из заявки не публикуются
+        <span>
+          Данные из заявки не публикуются ·{" "}
+          <a href="/privacy">Информация о данных</a>
+        </span>
       </p>
       <Button
         asChild

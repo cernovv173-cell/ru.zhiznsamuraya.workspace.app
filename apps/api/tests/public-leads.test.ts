@@ -194,7 +194,23 @@ test("public inquiry creates a website-sourced lead without admin auth and retur
   });
 });
 
-test("public inquiry validates phone and consent before writing", async () => {
+test("public inquiry keeps a supported VK attribution on the new lead", async () => {
+  const { database, clients } = createMemoryDatabase();
+
+  await withServer(database, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/public/leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(makeBody({ utmSource: "vk" })),
+    });
+
+    assert.equal(response.status, 202);
+    assert.equal(clients.length, 1);
+    assert.equal(clients[0]?.source, "Сайт «Жизнь самурая» · ВКонтакте");
+  });
+});
+
+test("public inquiry validates phone, consent, and attribution before writing", async () => {
   const { database, clients } = createMemoryDatabase();
 
   await withServer(database, async (baseUrl) => {
@@ -202,6 +218,7 @@ test("public inquiry validates phone and consent before writing", async () => {
       makeBody({ phone: "1234" }),
       makeBody({ phone: "+7 977 ABC-06-22" }),
       makeBody({ consent: false }),
+      makeBody({ utmSource: "telegram" }),
     ]) {
       const response = await fetch(`${baseUrl}/api/public/leads`, {
         method: "POST",
@@ -257,7 +274,7 @@ test("repeat inquiries on a known phone are added to its history without exposin
     const response = await fetch(`${baseUrl}/api/public/leads`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(makeBody()),
+      body: JSON.stringify(makeBody({ utmSource: "max" })),
     });
     assert.equal(response.status, 202);
     assert.deepEqual(await response.json(), { submitted: true });
@@ -267,6 +284,7 @@ test("repeat inquiries on a known phone are added to its history without exposin
     assert.equal(interactions[0]?.type, "MESSAGE");
     assert.equal(interactions[0]?.channel, "OTHER");
     assert.match(interactions[0]?.summary ?? "", /Нужен сайт-визитка/u);
+    assert.match(interactions[0]?.summary ?? "", /Источник: MAX/u);
     assert.match(
       interactions[0]?.summary ?? "",
       /согласие на связь отмечено/iu,

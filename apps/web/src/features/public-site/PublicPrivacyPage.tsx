@@ -1,0 +1,110 @@
+import { ArrowLeft, LockKeyhole, Phone } from "lucide-react"
+
+import { BrandMark } from "@/components/BrandMark"
+import { Button } from "@/components/ui/button"
+import {
+  publicPhoneDisplay,
+  publicPhoneNumber,
+} from "@/features/public-site/public-site.constants"
+
+export const PublicPrivacyPage = () => (
+  <main className="public-site public-privacy-page">
+    <header className="public-privacy-header">
+      <a
+        className="public-brand"
+        href="/"
+        aria-label="Жизнь самурая — на главную"
+      >
+        <BrandMark className="brand-symbol-small" />
+        <span>
+          <strong>Жизнь самурая</strong>
+          <small>Создание сайтов</small>
+        </span>
+      </a>
+      <Button asChild variant="outline" className="rounded-xl">
+        <a href="/">
+          <ArrowLeft data-icon="inline-start" />
+          На главную
+        </a>
+      </Button>
+    </header>
+
+    <article className="public-privacy-content">
+      <span className="public-privacy-draft">
+        <LockKeyhole aria-hidden="true" />
+        Черновик для проверки владельцем
+      </span>
+      <p className="public-eyebrow">ЗАЯВКА НА СОЗДАНИЕ САЙТА</p>
+      <h1>Информация об обращениях и данных</h1>
+      <p className="public-privacy-lead">
+        Ниже описано, какие сведения запрашивает форма на сайте «Жизнь самурая»
+        и как они используются. Это рабочий черновик: сведения об ответственном
+        лице и сроке хранения ещё нужно подтвердить до официального запуска.
+      </p>
+
+      <section
+        className="public-privacy-card"
+        aria-labelledby="privacy-operator"
+      >
+        <h2 id="privacy-operator">Кто отвечает за заявку</h2>
+        <p>
+          Проект и форма работают от имени сервиса «Жизнь самурая». ФИО и
+          правовой статус ответственного владельца сайта здесь пока не указаны;
+          их необходимо добавить перед официальной публикацией.
+        </p>
+      </section>
+
+      <section className="public-privacy-card" aria-labelledby="privacy-data">
+        <h2 id="privacy-data">Какие сведения поступают</h2>
+        <ul>
+          <li>имя и номер телефона;</li>
+          <li>описание задачи и выбранный формат сайта, если он указан;</li>
+          <li>
+            источник перехода — ВКонтакте или MAX, если вы открыли страницу по
+            специальной ссылке с соответствующей меткой.
+          </li>
+        </ul>
+        <p>
+          Специальная метка содержит только название площадки и прикрепляется к
+          заявке, чтобы владелец мог понять, откуда пришло обращение.
+        </p>
+      </section>
+
+      <section
+        className="public-privacy-card"
+        aria-labelledby="privacy-purpose"
+      >
+        <h2 id="privacy-purpose">Зачем и где используются сведения</h2>
+        <p>
+          Данные сохраняются в закрытой рабочей зоне проекта, чтобы ответить на
+          заявку, обсудить задачу, подходящий формат, стоимость и сроки. Если
+          номер уже есть в рабочей зоне, новое обращение добавляется в историю
+          этого контакта.
+        </p>
+        <p>
+          Сейчас для записей не настроено автоматическое удаление после ответа.
+          Владелец должен определить и указать срок хранения и порядок удаления
+          до официального запуска сайта.
+        </p>
+      </section>
+
+      <section
+        className="public-privacy-card"
+        aria-labelledby="privacy-contact"
+      >
+        <h2 id="privacy-contact">Вопросы по заявке</h2>
+        <p>Можно связаться по телефону, указанному на сайте:</p>
+        <a className="public-privacy-phone" href={`tel:${publicPhoneNumber}`}>
+          <Phone aria-hidden="true" />
+          {publicPhoneDisplay}
+        </a>
+      </section>
+
+      <aside className="public-privacy-reminder">
+        Перед размещением сайта в рекламе нужно подтвердить данные владельца,
+        контакты для обращений и срок хранения. После этого текст следует
+        проверить и утвердить как окончательный.
+      </aside>
+    </article>
+  </main>
+)

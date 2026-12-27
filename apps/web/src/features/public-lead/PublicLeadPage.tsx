@@ -6,6 +6,7 @@ import {
   PublicFaqSection,
   PublicFormatsSection,
   PublicHero,
+  PublicPortfolioSection,
   PublicProcessSection,
   PublicServicePrices,
   PublicSiteFooter,
@@ -32,6 +33,7 @@ export const PublicLeadPage = () => {
         onChoose={setSelectedService}
       />
       <PublicFormatsSection />
+      <PublicPortfolioSection />
       <PublicProcessSection />
       <PublicFaqSection />
       <PublicLeadForm
