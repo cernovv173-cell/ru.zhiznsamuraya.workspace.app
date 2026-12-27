@@ -1693,6 +1693,10 @@
   color: #f0bdd1;
 }
 
+.public-hero-title-reveal {
+  width: 100%;
+}
+
 .public-hero h1 {
   max-width: 900px;
   margin: 0;

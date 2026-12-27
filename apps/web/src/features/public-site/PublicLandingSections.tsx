@@ -100,9 +100,16 @@ export const PublicHero = () => (
     <ScrollReveal className="public-hero-reveal" preset="rise" duration={0.9}>
       <div className="public-hero-content">
         <p className="public-eyebrow">СОЗДАНИЕ САЙТОВ ДЛЯ БИЗНЕСА</p>
-        <h1 id="public-hero-title">
-          Сайт, который <span>понятно расскажет</span> о вашем деле
-        </h1>
+        <ScrollReveal
+          className="public-hero-title-reveal"
+          preset="bloom"
+          delay={0.12}
+          duration={1.05}
+        >
+          <h1 id="public-hero-title">
+            Сайт, который <span>понятно расскажет</span> о вашем деле
+          </h1>
+        </ScrollReveal>
         <p className="public-hero-description">
           Создаю сайты с помощью ИИ и готовых шаблонов: адаптирую результат под
           ваши задачи и материалы, затем проверяю перед запуском.
