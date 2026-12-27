@@ -1257,6 +1257,187 @@
   .dashboard-columns {
     grid-template-columns: 1fr;
   }
+
+  .workspace-shell {
+    --background: oklch(0.22 0.03 292);
+    --foreground: oklch(0.96 0.012 330);
+    --card: oklch(0.27 0.035 292);
+    --card-foreground: oklch(0.96 0.012 330);
+    --popover: oklch(0.29 0.038 292);
+    --popover-foreground: oklch(0.96 0.012 330);
+    --secondary: oklch(0.36 0.045 300);
+    --secondary-foreground: oklch(0.95 0.01 330);
+    --muted: oklch(0.33 0.035 295);
+    --muted-foreground: oklch(0.79 0.02 315);
+    --accent: oklch(0.41 0.07 345);
+    --accent-foreground: oklch(0.97 0.01 330);
+    --destructive: oklch(0.72 0.16 22);
+    --border: oklch(0.43 0.035 295);
+    --input: oklch(0.46 0.035 295);
+    --ring: oklch(0.74 0.11 350);
+    color: var(--foreground);
+    color-scheme: dark;
+  }
+
+  .workspace-shell .sakura-background--paper .sakura-background__veil {
+    background: linear-gradient(
+      115deg,
+      rgb(29 27 52 / 42%),
+      rgb(39 34 61 / 34%) 52%,
+      rgb(29 27 52 / 42%)
+    );
+  }
+
+  .workspace-mobile-header {
+    border-bottom-color: rgb(255 248 252 / 14%);
+    background: rgb(38 35 56 / 95%);
+    box-shadow: 0 5px 18px rgb(22 17 36 / 16%);
+  }
+
+  .workspace-mobile-header .workspace-brand-title {
+    color: #fff8fc;
+  }
+
+  .workspace-mobile-header .workspace-brand-subtitle {
+    color: #d8cfe2;
+  }
+
+  .workspace-mobile-header .workspace-logout-button {
+    color: #f4e9f2;
+  }
+
+  .workspace-mobile-nav {
+    border-top-color: rgb(255 248 252 / 16%);
+    background: rgb(38 35 56 / 97%);
+    box-shadow: 0 -9px 28px rgb(22 17 36 / 28%);
+  }
+
+  .workspace-nav-link-mobile {
+    color: #ddd3e4;
+  }
+
+  .workspace-nav-link-mobile:hover {
+    background: rgb(255 248 252 / 8%);
+    color: #fff8fc;
+  }
+
+  .workspace-nav-link-mobile.workspace-nav-link-active {
+    border: 1px solid rgb(255 248 252 / 14%);
+    background: #923b67;
+    box-shadow: inset 0 -2px #f0c7d9;
+    color: #fff8fc;
+  }
+
+  .metric-card,
+  .workspace-panel {
+    border-color: color-mix(in oklch, var(--border), transparent 8%);
+    background: color-mix(in oklch, var(--card), transparent 4%);
+    color: var(--card-foreground);
+    box-shadow: 0 8px 25px rgb(22 17 36 / 22%);
+  }
+
+  .metric-icon-sand,
+  .metric-icon-red {
+    background: rgb(182 79 125 / 20%);
+    color: #f0bdd1;
+  }
+
+  .metric-icon-green {
+    background: rgb(89 132 103 / 22%);
+    color: #c5e1cc;
+  }
+
+  .metric-icon-blue {
+    background: rgb(109 109 156 / 24%);
+    color: #d5d5f0;
+  }
+
+  .empty-state-icon {
+    border-color: var(--border);
+    background: var(--muted);
+    color: #f0d8aa;
+  }
+
+  .list-marker {
+    background: rgb(182 79 125 / 18%);
+    color: #f0c7d9;
+  }
+
+  .list-marker-green {
+    background: rgb(89 132 103 / 22%);
+    color: #c5e1cc;
+  }
+
+  .list-marker-red {
+    background: rgb(182 79 125 / 20%);
+    color: #f1b5cc;
+  }
+
+  .quick-link-card {
+    border-color: var(--border);
+    background: color-mix(in oklch, var(--secondary), transparent 5%);
+    color: var(--foreground);
+  }
+
+  .quick-link-card:hover {
+    border-color: var(--ring);
+    background: var(--accent);
+  }
+
+  .project-payment-summary,
+  .client-followup {
+    border-color: var(--border);
+    background: var(--muted);
+  }
+
+  .client-followup-icon {
+    background: rgb(182 79 125 / 20%);
+    color: #f0bdd1;
+  }
+
+  .progress-track {
+    background: color-mix(in oklch, var(--muted-foreground), transparent 68%);
+  }
+
+  .status-select {
+    border-color: var(--border);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  .project-note {
+    border-left-color: var(--ring);
+    color: var(--muted-foreground);
+  }
+
+  .record-card:hover {
+    border-color: var(--ring);
+    box-shadow: 0 9px 27px rgb(22 17 36 / 28%);
+  }
+
+  .status-accepted {
+    border-color: rgb(152 199 164 / 28%);
+    background: rgb(89 132 103 / 24%);
+    color: #c5e1cc;
+  }
+
+  .status-revision {
+    border-color: rgb(240 216 170 / 25%);
+    background: rgb(160 122 75 / 20%);
+    color: #f0d8aa;
+  }
+
+  .status-completed {
+    border-color: var(--border);
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+
+  .filter-chip-active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 0 2px 8px rgb(16 12 27 / 25%);
+  }
 }
 
 @media (max-width: 480px) {
