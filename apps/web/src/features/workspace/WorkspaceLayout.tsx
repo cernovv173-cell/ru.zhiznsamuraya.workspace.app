@@ -13,6 +13,7 @@ import {
   MessagesSquare,
   ShieldCheck,
   Tags,
+  Timer,
   UsersRound,
 } from "lucide-react"
 import type { ReactNode } from "react"
@@ -40,6 +41,7 @@ const navigation = [
   { to: "/knowledge", label: "Знания", icon: BookOpenText },
   { to: "/templates", label: "Шаблоны", icon: ListTodo },
   { to: "/messages", label: "Сообщения VK", icon: MessagesSquare },
+  { to: "/announcement", label: "Вывеска", icon: Timer },
 ] as const
 
 const activeFor = (pathname: string, item: (typeof navigation)[number]) =>

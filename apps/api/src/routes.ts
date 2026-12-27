@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { createAuthRouter } from "./features/auth/auth.routes.js";
 import { createSystemRouter } from "./features/system/system.routes.js";
+import { createPublicHomepageAnnouncementRouter } from "./features/workspace/homepage-announcement.routes.js";
 import { createPublicPortfolioRouter } from "./features/workspace/portfolio.routes.js";
 import { createPublicProjectPortalRouter } from "./features/workspace/project-portal.routes.js";
 import { createPublicApprovalRouter } from "./features/workspace/public-approval.routes.js";
@@ -52,6 +53,10 @@ export const createApiRouter = ({
   router.use(
     "/public/service-prices",
     createPublicServicePricesRouter({ database: database?.client }),
+  );
+  router.use(
+    "/public/homepage-announcement",
+    createPublicHomepageAnnouncementRouter({ database: database?.client }),
   );
   router.use(
     "/workspace",

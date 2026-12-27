@@ -8,6 +8,7 @@ import { validateRequest } from "../../lib/http/validate-request.js";
 import type { AdminAuthConfig } from "../auth/auth.security.js";
 import { requireAdmin } from "../auth/auth.security.js";
 import { normalizePhoneKey } from "./client-identity.js";
+import { createHomepageAnnouncementAdminRouter } from "./homepage-announcement.routes.js";
 import { createPortfolioRouter } from "./portfolio.routes.js";
 import { createProjectApprovalsShareRouter } from "./project-approvals-share.routes.js";
 import { createProjectContractsRouter } from "./project-contracts.routes.js";
@@ -1233,6 +1234,7 @@ export const createWorkspaceRouter = ({
       storage: storage ?? { apiUrl: undefined, projectToken: undefined },
     }),
   );
+  router.use(createHomepageAnnouncementAdminRouter({ database }));
 
   return router;
 };

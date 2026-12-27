@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from "./routes/__root"
 import { Route as IndexRouteImport } from "./routes/index"
+import { Route as AnnouncementRouteImport } from "./routes/announcement"
 import { Route as ApprovalRouteImport } from "./routes/approval"
 import { Route as ClientsRouteImport } from "./routes/clients"
 import { Route as KnowledgeRouteImport } from "./routes/knowledge"
@@ -29,6 +30,11 @@ import { Route as ProjectsProjectIdRouteImport } from "./routes/projects.$projec
 const IndexRoute = IndexRouteImport.update({
   id: "/",
   path: "/",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnnouncementRoute = AnnouncementRouteImport.update({
+  id: "/announcement",
+  path: "/announcement",
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApprovalRoute = ApprovalRouteImport.update({
@@ -109,6 +115,7 @@ const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
+  "/announcement": typeof AnnouncementRoute
   "/approval": typeof ApprovalRoute
   "/clients": typeof ClientsRoute
   "/knowledge": typeof KnowledgeRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
+  "/announcement": typeof AnnouncementRoute
   "/approval": typeof ApprovalRoute
   "/clients": typeof ClientsRoute
   "/knowledge": typeof KnowledgeRoute
@@ -146,6 +154,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   "/": typeof IndexRoute
+  "/announcement": typeof AnnouncementRoute
   "/approval": typeof ApprovalRoute
   "/clients": typeof ClientsRoute
   "/knowledge": typeof KnowledgeRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | "/"
+    | "/announcement"
     | "/approval"
     | "/clients"
     | "/knowledge"
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/"
+    | "/announcement"
     | "/approval"
     | "/clients"
     | "/knowledge"
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
   id:
     | "__root__"
     | "/"
+    | "/announcement"
     | "/approval"
     | "/clients"
     | "/knowledge"
@@ -221,6 +233,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AnnouncementRoute: typeof AnnouncementRoute
   ApprovalRoute: typeof ApprovalRoute
   ClientsRoute: typeof ClientsRoute
   KnowledgeRoute: typeof KnowledgeRoute
@@ -244,6 +257,13 @@ declare module "@tanstack/react-router" {
       path: "/"
       fullPath: "/"
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/announcement": {
+      id: "/announcement"
+      path: "/announcement"
+      fullPath: "/announcement"
+      preLoaderRoute: typeof AnnouncementRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/approval": {
@@ -368,6 +388,7 @@ const ProjectsRouteWithChildren = ProjectsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AnnouncementRoute: AnnouncementRoute,
   ApprovalRoute: ApprovalRoute,
   ClientsRoute: ClientsRoute,
   KnowledgeRoute: KnowledgeRoute,

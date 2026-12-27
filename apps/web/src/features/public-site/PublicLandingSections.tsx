@@ -13,6 +13,8 @@ import {
 } from "lucide-react"
 
 import { BrandMark } from "@/components/BrandMark"
+import { PublicHomepageAnnouncement } from "@/features/homepage-announcement/PublicHomepageAnnouncement"
+import type { PublicHomepageAnnouncement as Announcement } from "@/features/homepage-announcement/homepage-announcement.api"
 import { SakuraBackground } from "@/components/SakuraBackground"
 import {
   Accordion,
@@ -165,11 +167,13 @@ export const PublicHero = () => (
 
 export const PublicServicePrices = ({
   items,
+  announcement,
   isLoading,
   isError,
   onChoose,
 }: {
   items: PublicServicePrice[]
+  announcement: Announcement | null
   isLoading: boolean
   isError: boolean
   onChoose: (service: string) => void
@@ -180,6 +184,7 @@ export const PublicServicePrices = ({
     aria-labelledby="services-title"
   >
     <div className="public-section-inner">
+      <PublicHomepageAnnouncement announcement={announcement} />
       <SectionIntro
         id="services-title"
         eyebrow="УСЛУГИ И СТАРТОВЫЕ ЦЕНЫ"

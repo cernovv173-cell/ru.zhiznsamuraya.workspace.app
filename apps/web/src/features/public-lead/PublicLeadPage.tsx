@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { PublicLeadForm } from "@/features/public-lead/PublicLeadForm"
+import { getPublicHomepageAnnouncement } from "@/features/homepage-announcement/homepage-announcement.api"
 import {
   PublicFaqSection,
   PublicFormatsSection,
@@ -28,6 +29,12 @@ export const PublicLeadPage = () => {
     staleTime: 60_000,
     retry: 1,
   })
+  const announcementQuery = useQuery({
+    queryKey: ["public-homepage-announcement"],
+    queryFn: getPublicHomepageAnnouncement,
+    staleTime: 30_000,
+    retry: 1,
+  })
   const prices = pricesQuery.data?.items ?? []
   const portfolioItems = portfolioQuery.data?.items ?? []
 
@@ -36,6 +43,7 @@ export const PublicLeadPage = () => {
       <PublicHero />
       <PublicServicePrices
         items={prices}
+        announcement={announcementQuery.data?.announcement ?? null}
         isLoading={pricesQuery.isPending}
         isError={pricesQuery.isError}
         onChoose={setSelectedService}
