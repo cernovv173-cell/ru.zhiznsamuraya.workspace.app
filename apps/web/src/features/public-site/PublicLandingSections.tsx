@@ -32,6 +32,10 @@ import {
   publicPhoneDisplay,
   publicPhoneNumber,
 } from "@/features/public-site/public-site.constants"
+import {
+  ScrollReveal,
+  type ScrollRevealPreset,
+} from "@/features/public-site/ScrollReveal"
 import type { PublicPortfolioItem } from "@/features/public-site/public-portfolio.api"
 import type { PublicServicePrice } from "@/features/public-site/public-service-prices.api"
 
@@ -49,17 +53,21 @@ const SectionIntro = ({
   eyebrow,
   title,
   description,
+  preset,
 }: {
   id: string
   eyebrow: string
   title: string
   description: string
+  preset: ScrollRevealPreset
 }) => (
-  <div className="public-section-intro">
-    <p className="public-eyebrow">{eyebrow}</p>
-    <h2 id={id}>{title}</h2>
-    <p>{description}</p>
-  </div>
+  <ScrollReveal className="public-reveal" preset={preset}>
+    <div className="public-section-intro">
+      <p className="public-eyebrow">{eyebrow}</p>
+      <h2 id={id}>{title}</h2>
+      <p>{description}</p>
+    </div>
+  </ScrollReveal>
 )
 
 export const PublicHeader = () => (
@@ -89,38 +97,40 @@ export const PublicHero = () => (
   <section className="public-hero" id="top" aria-labelledby="public-hero-title">
     <SakuraBackground tone="ink" className="public-hero-background" />
     <PublicHeader />
-    <div className="public-hero-content">
-      <p className="public-eyebrow">СОЗДАНИЕ САЙТОВ ДЛЯ БИЗНЕСА</p>
-      <h1 id="public-hero-title">
-        Сайт, который <span>понятно расскажет</span> о вашем деле
-      </h1>
-      <p className="public-hero-description">
-        Создаю сайты с помощью ИИ и готовых шаблонов: адаптирую результат под
-        ваши задачи и материалы, затем проверяю перед запуском.
-      </p>
-      <div className="public-hero-actions">
-        <Button asChild className="h-12 rounded-full px-6 text-base">
-          <a href="#contact">
-            Обсудить проект
-            <ArrowRight data-icon="inline-end" />
-          </a>
-        </Button>
-        <Button
-          asChild
-          variant="outline"
-          className="public-hero-secondary h-12 rounded-full px-6 text-base"
-        >
-          <a href="#services">
-            Смотреть цены
-            <ArrowDown data-icon="inline-end" />
-          </a>
-        </Button>
+    <ScrollReveal className="public-hero-reveal" preset="rise" duration={0.9}>
+      <div className="public-hero-content">
+        <p className="public-eyebrow">СОЗДАНИЕ САЙТОВ ДЛЯ БИЗНЕСА</p>
+        <h1 id="public-hero-title">
+          Сайт, который <span>понятно расскажет</span> о вашем деле
+        </h1>
+        <p className="public-hero-description">
+          Создаю сайты с помощью ИИ и готовых шаблонов: адаптирую результат под
+          ваши задачи и материалы, затем проверяю перед запуском.
+        </p>
+        <div className="public-hero-actions">
+          <Button asChild className="h-12 rounded-full px-6 text-base">
+            <a href="#contact">
+              Обсудить проект
+              <ArrowRight data-icon="inline-end" />
+            </a>
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            className="public-hero-secondary h-12 rounded-full px-6 text-base"
+          >
+            <a href="#services">
+              Смотреть цены
+              <ArrowDown data-icon="inline-end" />
+            </a>
+          </Button>
+        </div>
+        <p className="public-hero-note">
+          Актуальные ориентиры по стоимости и срокам — ниже. Итоговый объём
+          согласуем до начала работы.
+        </p>
       </div>
-      <p className="public-hero-note">
-        Актуальные ориентиры по стоимости и срокам — ниже. Итоговый объём
-        согласуем до начала работы.
-      </p>
-    </div>
+    </ScrollReveal>
     <a className="public-scroll-cue" href="#services">
       <span>Посмотреть услуги</span>
       <ArrowDown aria-hidden="true" />
@@ -150,6 +160,7 @@ export const PublicServicePrices = ({
         eyebrow="УСЛУГИ И СТАРТОВЫЕ ЦЕНЫ"
         title="Выберите подходящий формат"
         description="Здесь собраны действующие ориентиры из прайса. Состав страниц, материалы и финальную стоимость обсудим под вашу задачу."
+        preset="rise"
       />
 
       {isLoading ? (
@@ -167,40 +178,49 @@ export const PublicServicePrices = ({
         </div>
       ) : items.length > 0 ? (
         <div className="public-price-grid">
-          {items.map((item) => (
-            <Card className="public-price-card" key={item.title}>
-              <CardHeader className="public-price-card-header">
-                <span className="public-price-category">{item.category}</span>
-                <CardTitle>{item.title}</CardTitle>
-                <p className="public-price-included">
-                  В стартовый вариант входит
-                </p>
-                <p className="public-price-description">{item.description}</p>
-              </CardHeader>
-              <CardContent className="public-price-card-details">
-                <p className="public-price-amount">
-                  <small>от</small> {formatRubleAmount(item.priceKopecks)}
-                </p>
-                {item.estimatedTime && (
-                  <p className="public-price-time">
-                    <Clock3 aria-hidden="true" />
-                    <span>{item.estimatedTime}</span>
+          {items.map((item, index) => (
+            <ScrollReveal
+              className="public-grid-reveal"
+              key={item.title}
+              preset={
+                index === 0 ? "tilt-left" : index === 1 ? "bloom" : "tilt-right"
+              }
+              delay={index * 0.12}
+            >
+              <Card className="public-price-card">
+                <CardHeader className="public-price-card-header">
+                  <span className="public-price-category">{item.category}</span>
+                  <CardTitle>{item.title}</CardTitle>
+                  <p className="public-price-included">
+                    В стартовый вариант входит
                   </p>
-                )}
-              </CardContent>
-              <CardFooter className="public-price-card-footer">
-                <Button
-                  asChild
-                  variant="outline"
-                  className="h-11 w-full rounded-xl"
-                >
-                  <a href="#contact" onClick={() => onChoose(item.title)}>
-                    Обсудить формат
-                    <ArrowRight data-icon="inline-end" />
-                  </a>
-                </Button>
-              </CardFooter>
-            </Card>
+                  <p className="public-price-description">{item.description}</p>
+                </CardHeader>
+                <CardContent className="public-price-card-details">
+                  <p className="public-price-amount">
+                    <small>от</small> {formatRubleAmount(item.priceKopecks)}
+                  </p>
+                  {item.estimatedTime && (
+                    <p className="public-price-time">
+                      <Clock3 aria-hidden="true" />
+                      <span>{item.estimatedTime}</span>
+                    </p>
+                  )}
+                </CardContent>
+                <CardFooter className="public-price-card-footer">
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-11 w-full rounded-xl"
+                  >
+                    <a href="#contact" onClick={() => onChoose(item.title)}>
+                      Обсудить формат
+                      <ArrowRight data-icon="inline-end" />
+                    </a>
+                  </Button>
+                </CardFooter>
+              </Card>
+            </ScrollReveal>
           ))}
         </div>
       ) : (
@@ -208,11 +228,13 @@ export const PublicServicePrices = ({
           Сейчас услуги не опубликованы. Позвоните — обсудим задачу напрямую.
         </p>
       )}
-      <p className="public-price-disclaimer">
-        Описание карточки показывает состав стартового варианта. До начала
-        отдельно согласуем итоговый объём, стоимость и сроки; дополнительные
-        пожелания оценим до выполнения.
-      </p>
+      <ScrollReveal className="public-reveal" preset="drift-right" delay={0.1}>
+        <p className="public-price-disclaimer">
+          Описание карточки показывает состав стартового варианта. До начала
+          отдельно согласуем итоговый объём, стоимость и сроки; дополнительные
+          пожелания оценим до выполнения.
+        </p>
+      </ScrollReveal>
     </div>
   </section>
 )
@@ -250,17 +272,27 @@ export const PublicFormatsSection = () => (
         eyebrow="ФОРМАТЫ САЙТА"
         title="Начинаем с задачи, а не с лишних страниц"
         description="Не уверены, что выбрать? Опишите, чем занимаетесь и что важно рассказать клиентам — вместе определим подходящий объём."
+        preset="drift-right"
       />
       <div className="public-formats-grid">
         {formatCards.map(({ icon: Icon, title, description }, index) => (
-          <article className="public-format-card" key={title}>
-            <div className="public-format-icon" aria-hidden="true">
-              <Icon />
-            </div>
-            <span className="public-format-index">0{index + 1}</span>
-            <h3>{title}</h3>
-            <p>{description}</p>
-          </article>
+          <ScrollReveal
+            className="public-grid-reveal"
+            key={title}
+            preset={
+              index === 0 ? "bloom" : index === 1 ? "tilt-left" : "tilt-right"
+            }
+            delay={index * 0.12}
+          >
+            <article className="public-format-card">
+              <div className="public-format-icon" aria-hidden="true">
+                <Icon />
+              </div>
+              <span className="public-format-index">0{index + 1}</span>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </article>
+          </ScrollReveal>
         ))}
       </div>
     </div>
@@ -314,6 +346,7 @@ export const PublicPortfolioSection = ({
         eyebrow="ПРИМЕРЫ РАБОТ"
         title="Работы, которые можно показать"
         description="Здесь собраны примеры сайтов и проектов. Каждый опубликованный пример помогает увидеть подход к структуре, содержанию и удобству."
+        preset="bloom"
       />
       {isLoading ? (
         <p className="public-catalog-state" role="status">
@@ -326,48 +359,55 @@ export const PublicPortfolioSection = ({
         </p>
       ) : items.length > 0 ? (
         <div className="public-portfolio-list">
-          {items.map((item) => (
-            <article className="public-portfolio-card" key={item.id}>
-              <div className="public-portfolio-image-wrap">
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={`${item.title} — изображение примера работы`}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <div className="public-portfolio-image-placeholder">
-                    <MonitorSmartphone aria-hidden="true" />
-                    <span>Изображение добавляется</span>
-                  </div>
-                )}
-              </div>
-              <div className="public-portfolio-copy">
-                <span className="public-portfolio-badge">
-                  <Sparkles aria-hidden="true" />
-                  {item.badge}
-                </span>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-                {item.highlights.length > 0 && (
-                  <ul className="public-portfolio-points">
-                    {item.highlights.map((highlight) => (
-                      <li key={highlight}>
-                        <Check aria-hidden="true" />
-                        {highlight}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <Button asChild className="h-11 rounded-xl px-5">
-                  <a href="#contact">
-                    Обсудить ваш сайт
-                    <ArrowRight data-icon="inline-end" />
-                  </a>
-                </Button>
-              </div>
-            </article>
+          {items.map((item, index) => (
+            <ScrollReveal
+              className="public-reveal"
+              key={item.id}
+              preset={index % 2 === 0 ? "drift-left" : "drift-right"}
+              delay={index * 0.14}
+            >
+              <article className="public-portfolio-card">
+                <div className="public-portfolio-image-wrap">
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt={`${item.title} — изображение примера работы`}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <div className="public-portfolio-image-placeholder">
+                      <MonitorSmartphone aria-hidden="true" />
+                      <span>Изображение добавляется</span>
+                    </div>
+                  )}
+                </div>
+                <div className="public-portfolio-copy">
+                  <span className="public-portfolio-badge">
+                    <Sparkles aria-hidden="true" />
+                    {item.badge}
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                  {item.highlights.length > 0 && (
+                    <ul className="public-portfolio-points">
+                      {item.highlights.map((highlight) => (
+                        <li key={highlight}>
+                          <Check aria-hidden="true" />
+                          {highlight}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <Button asChild className="h-11 rounded-xl px-5">
+                    <a href="#contact">
+                      Обсудить ваш сайт
+                      <ArrowRight data-icon="inline-end" />
+                    </a>
+                  </Button>
+                </div>
+              </article>
+            </ScrollReveal>
           ))}
         </div>
       ) : (
@@ -392,26 +432,43 @@ export const PublicProcessSection = () => (
         eyebrow="ПОНЯТНЫЙ ПРОЦЕСС"
         title="От идеи — к готовым страницам"
         description="Сначала разбираемся, что действительно нужно. Затем фиксируем формат, цену и примерный срок, чтобы не начинать вслепую."
+        preset="drift-left"
       />
       <ol className="public-process-grid">
         {processSteps.map(({ icon: Icon, title, description }, index) => (
-          <li className="public-process-step" key={title}>
-            <div className="public-process-step-top">
-              <span className="public-process-number">0{index + 1}</span>
-              <Icon aria-hidden="true" />
-            </div>
-            <h3>{title}</h3>
-            <p>{description}</p>
+          <li key={title}>
+            <ScrollReveal
+              className="public-process-step"
+              preset={
+                index === 0
+                  ? "step"
+                  : index === 1
+                    ? "drift-right"
+                    : index === 2
+                      ? "bloom"
+                      : "drift-left"
+              }
+              delay={index * 0.1}
+            >
+              <div className="public-process-step-top">
+                <span className="public-process-number">0{index + 1}</span>
+                <Icon aria-hidden="true" />
+              </div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </ScrollReveal>
           </li>
         ))}
       </ol>
-      <div className="public-process-note">
-        <Check aria-hidden="true" />
-        <p>
-          В прайсе указаны ориентиры. Конкретный список работ и срок
-          подтверждаются после обсуждения проекта.
-        </p>
-      </div>
+      <ScrollReveal className="public-reveal" preset="drift-right" delay={0.12}>
+        <div className="public-process-note">
+          <Check aria-hidden="true" />
+          <p>
+            В прайсе указаны ориентиры. Конкретный список работ и срок
+            подтверждаются после обсуждения проекта.
+          </p>
+        </div>
+      </ScrollReveal>
     </div>
   </section>
 )
@@ -451,74 +508,85 @@ export const PublicFaqSection = () => (
     aria-labelledby="faq-title"
   >
     <div className="public-section-inner public-faq-layout">
-      <div className="public-faq-aside">
-        <div className="public-faq-icon" aria-hidden="true">
-          <FileText />
+      <ScrollReveal className="public-faq-reveal" preset="drift-left">
+        <div className="public-faq-aside">
+          <div className="public-faq-icon" aria-hidden="true">
+            <FileText />
+          </div>
+          <p className="public-eyebrow">ПЕРЕД СТАРТОМ</p>
+          <h2 id="faq-title">Частые вопросы</h2>
+          <p>
+            Если ваш вопрос не попал в список — напишите его в заявке, и я
+            отвечу.
+          </p>
+          <a href="#contact">
+            Задать свой вопрос <ArrowRight aria-hidden="true" />
+          </a>
         </div>
-        <p className="public-eyebrow">ПЕРЕД СТАРТОМ</p>
-        <h2 id="faq-title">Частые вопросы</h2>
-        <p>
-          Если ваш вопрос не попал в список — напишите его в заявке, и я отвечу.
-        </p>
-        <a href="#contact">
-          Задать свой вопрос <ArrowRight aria-hidden="true" />
-        </a>
-      </div>
-      <Accordion
-        type="single"
-        collapsible
-        className="public-faq-list"
-        defaultValue="question-1"
+      </ScrollReveal>
+      <ScrollReveal
+        className="public-faq-reveal"
+        preset="drift-right"
+        delay={0.12}
       >
-        {faqItems.map(({ question, answer }, index) => (
-          <AccordionItem
-            className="public-faq-item"
-            key={question}
-            value={`question-${index + 1}`}
-          >
-            <AccordionTrigger>{question}</AccordionTrigger>
-            <AccordionContent>{answer}</AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
+        <Accordion
+          type="single"
+          collapsible
+          className="public-faq-list"
+          defaultValue="question-1"
+        >
+          {faqItems.map(({ question, answer }, index) => (
+            <AccordionItem
+              className="public-faq-item"
+              key={question}
+              value={`question-${index + 1}`}
+            >
+              <AccordionTrigger>{question}</AccordionTrigger>
+              <AccordionContent>{answer}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </ScrollReveal>
     </div>
   </section>
 )
 
 export const PublicSiteFooter = () => (
   <footer className="public-site-footer">
-    <div className="public-section-inner public-footer-inner">
-      <a className="public-brand public-footer-brand" href="#top">
-        <BrandMark className="brand-symbol-small" />
-        <span>
-          <strong>Жизнь самурая</strong>
-          <small>Создание сайтов</small>
-        </span>
-      </a>
-      <a className="public-footer-phone" href={`tel:${publicPhoneNumber}`}>
-        <Phone aria-hidden="true" /> {publicPhoneDisplay}
-      </a>
-      <p className="public-footer-privacy">
-        <LockKeyhole aria-hidden="true" />
-        <span>
-          Данные из заявки не публикуются ·{" "}
-          <a href="/privacy">Информация о данных</a>
-        </span>
-      </p>
-      <Button
-        asChild
-        variant="outline"
-        className="public-admin-link h-10 rounded-xl"
-      >
-        <a href="/workspace">
-          <LockKeyhole data-icon="inline-start" />
-          Вход для администратора
+    <ScrollReveal className="public-reveal" preset="rise">
+      <div className="public-section-inner public-footer-inner">
+        <a className="public-brand public-footer-brand" href="#top">
+          <BrandMark className="brand-symbol-small" />
+          <span>
+            <strong>Жизнь самурая</strong>
+            <small>Создание сайтов</small>
+          </span>
         </a>
-      </Button>
-      <small className="public-footer-note">
-        Стоимость и сроки в прайсе — стартовые ориентиры; детали согласуются до
-        начала работ.
-      </small>
-    </div>
+        <a className="public-footer-phone" href={`tel:${publicPhoneNumber}`}>
+          <Phone aria-hidden="true" /> {publicPhoneDisplay}
+        </a>
+        <p className="public-footer-privacy">
+          <LockKeyhole aria-hidden="true" />
+          <span>
+            Данные из заявки не публикуются ·{" "}
+            <a href="/privacy">Информация о данных</a>
+          </span>
+        </p>
+        <Button
+          asChild
+          variant="outline"
+          className="public-admin-link h-10 rounded-xl"
+        >
+          <a href="/workspace">
+            <LockKeyhole data-icon="inline-start" />
+            Вход для администратора
+          </a>
+        </Button>
+        <small className="public-footer-note">
+          Стоимость и сроки в прайсе — стартовые ориентиры; детали согласуются
+          до начала работ.
+        </small>
+      </div>
+    </ScrollReveal>
   </footer>
 )

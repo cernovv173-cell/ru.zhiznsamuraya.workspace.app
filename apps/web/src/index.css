@@ -1562,6 +1562,7 @@
 /* Public service landing page */
 .public-site {
   min-height: 100svh;
+  overflow-x: clip;
   background: var(--background);
   color: var(--foreground);
 }
@@ -1590,9 +1591,15 @@
 
 .public-header,
 .public-hero-content,
-.public-scroll-cue {
+.public-scroll-cue,
+.public-hero-reveal {
   position: relative;
   z-index: 1;
+}
+
+.public-hero-reveal {
+  width: min(100%, 900px);
+  margin-inline: auto;
 }
 
 .public-header {
@@ -1759,6 +1766,28 @@
 .public-section-inner {
   width: min(100%, 1120px);
   margin-inline: auto;
+}
+
+.public-reveal,
+.public-grid-reveal,
+.public-faq-reveal,
+.public-contact-reveal {
+  min-width: 0;
+}
+
+.public-grid-reveal {
+  display: flex;
+}
+
+.public-grid-reveal > .public-price-card,
+.public-grid-reveal > .public-format-card {
+  width: 100%;
+  flex: 1 1 auto;
+}
+
+.public-faq-reveal,
+.public-contact-reveal {
+  width: 100%;
 }
 
 .public-prices-section {
@@ -2146,6 +2175,14 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.public-process-grid > li {
+  min-width: 0;
+}
+
+.public-process-grid > li > .public-process-step {
+  height: 100%;
 }
 
 .public-process-step {
