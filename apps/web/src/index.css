@@ -2251,6 +2251,53 @@
   background: #fbf7f8;
 }
 
+.public-prices-section,
+.public-formats-section,
+.public-faq-section {
+  position: relative;
+  isolation: isolate;
+}
+
+.public-prices-section::before,
+.public-formats-section::before,
+.public-faq-section::before {
+  position: absolute;
+  z-index: 0;
+  width: clamp(340px, 58vw, 650px);
+  aspect-ratio: 1;
+  background: url("/media/sakura-branch-decoration.webp") center / contain no-repeat;
+  content: "";
+  opacity: 0.17;
+  pointer-events: none;
+}
+
+.public-prices-section > .public-section-inner,
+.public-formats-section > .public-section-inner,
+.public-faq-section > .public-section-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.public-prices-section::before {
+  top: -250px;
+  right: -180px;
+  transform: rotate(4deg);
+}
+
+.public-formats-section::before {
+  bottom: -300px;
+  left: -205px;
+  opacity: 0.15;
+  transform: scaleX(-1) rotate(-8deg);
+}
+
+.public-faq-section::before {
+  top: -205px;
+  right: -190px;
+  opacity: 0.14;
+  transform: rotate(12deg);
+}
+
 .public-faq-layout {
   display: grid;
   grid-template-columns: minmax(230px, 0.75fr) minmax(0, 1.25fr);
@@ -2821,6 +2868,30 @@
   .public-section,
   .public-contact-section {
     padding: 72px 18px;
+  }
+
+  .public-prices-section::before {
+    top: -150px;
+    right: -220px;
+    width: 430px;
+    opacity: 0.13;
+  }
+
+  .public-formats-section::before {
+    top: -130px;
+    right: -80px;
+    bottom: auto;
+    left: auto;
+    width: 410px;
+    opacity: 0.1;
+    transform: rotate(8deg);
+  }
+
+  .public-faq-section::before {
+    top: -160px;
+    right: -230px;
+    width: 420px;
+    opacity: 0.12;
   }
 
   .public-section-intro {
