@@ -4,7 +4,7 @@ type SakuraBackgroundProps = {
   tone?: "paper" | "ink"
 }
 
-const poster = "/media/sakura-evening-poster.jpg"
+const poster = "/media/samurai-sakura-background-poster.jpg"
 
 export const SakuraBackground = ({ tone = "paper" }: SakuraBackgroundProps) => {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -48,7 +48,7 @@ export const SakuraBackground = ({ tone = "paper" }: SakuraBackgroundProps) => {
         poster={poster}
         tabIndex={-1}
       >
-        <source src="/media/sakura-evening.mp4" type="video/mp4" />
+        <source src="/media/samurai-sakura-background.mp4" type="video/mp4" />
       </video>
       <div className="sakura-background__veil" />
     </div>

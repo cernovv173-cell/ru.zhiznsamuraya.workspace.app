@@ -3,6 +3,7 @@ import { Check, CheckCircle2, LoaderCircle, Phone, Send } from "lucide-react"
 import { useState, type FormEvent } from "react"
 
 import { BrandMark } from "@/components/BrandMark"
+import { SakuraBackground } from "@/components/SakuraBackground"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -74,22 +75,23 @@ const RequestPage = () => {
   }
 
   return (
-    <main className="min-h-svh bg-[radial-gradient(ellipse_at_top,_#f6eaf1_0%,_#f4f1f5_48%,_#edf0ed_100%)] px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mx-auto grid w-full max-w-2xl gap-6">
+    <main className="relative isolate min-h-svh overflow-hidden bg-[#262644] px-4 py-8 text-white sm:px-6 sm:py-12">
+      <SakuraBackground tone="ink" />
+      <div className="relative z-10 mx-auto grid w-full max-w-2xl gap-6">
         <header className="grid justify-items-center gap-4 text-center">
           <div className="flex items-center gap-3">
             <BrandMark className="brand-symbol-small" />
             <div className="text-left">
               <p className="text-sm font-semibold">Жизнь самурая</p>
-              <p className="text-xs text-muted-foreground">Создание сайтов</p>
+              <p className="text-xs text-white/70">Создание сайтов</p>
             </div>
           </div>
           <div className="grid max-w-xl gap-2">
-            <p className="eyebrow">ВАШ ПРОЕКТ — МОЯ ЗАДАЧА</p>
-            <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
+            <p className="eyebrow text-white/75">ВАШ ПРОЕКТ — МОЯ ЗАДАЧА</p>
+            <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance text-white sm:text-4xl">
               Расскажите, какой сайт вам нужен
             </h1>
-            <p className="text-sm leading-relaxed text-pretty text-muted-foreground sm:text-base">
+            <p className="text-sm leading-relaxed text-pretty text-white/80 sm:text-base">
               Опишите идею — обсудим задачу, подходящий формат и следующие шаги.
             </p>
           </div>
@@ -278,15 +280,15 @@ const RequestPage = () => {
         </Card>
 
         <footer className="grid justify-items-center gap-2 text-center">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Check size={15} className="text-primary" aria-hidden="true" />
+          <p className="flex items-center gap-2 text-sm text-white/75">
+            <Check size={15} className="text-rose-200" aria-hidden="true" />
             Без публикации ваших контактов
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-white/75">
             Неудобно заполнять?{" "}
             <a
               href={`tel:${phoneNumber}`}
-              className="font-semibold whitespace-nowrap text-foreground underline decoration-primary/50 underline-offset-4 hover:decoration-primary"
+              className="font-semibold whitespace-nowrap text-white underline decoration-rose-200/70 underline-offset-4 hover:decoration-rose-100"
             >
               Позвоните: +7 (977) 616-06-22
             </a>

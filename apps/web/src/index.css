@@ -1139,6 +1139,14 @@
 }
 
 @media (max-width: 720px) {
+  .sakura-background {
+    background-position: left center;
+  }
+
+  .sakura-background__video {
+    object-position: left center;
+  }
+
   .login-shell {
     padding: 38px 20px 72px;
   }
