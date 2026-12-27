@@ -10,6 +10,7 @@ import {
   CalendarDays,
   ListTodo,
   LogOut,
+  MessagesSquare,
   ShieldCheck,
   Tags,
   UsersRound,
@@ -38,6 +39,7 @@ const navigation = [
   { to: "/week", label: "Неделя", icon: CalendarDays },
   { to: "/knowledge", label: "Знания", icon: BookOpenText },
   { to: "/templates", label: "Шаблоны", icon: ListTodo },
+  { to: "/messages", label: "Сообщения VK", icon: MessagesSquare },
 ] as const
 
 const activeFor = (pathname: string, item: (typeof navigation)[number]) =>

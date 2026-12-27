@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from "./routes/index"
 import { Route as ApprovalRouteImport } from "./routes/approval"
 import { Route as ClientsRouteImport } from "./routes/clients"
 import { Route as KnowledgeRouteImport } from "./routes/knowledge"
+import { Route as MessagesRouteImport } from "./routes/messages"
 import { Route as MoneyRouteImport } from "./routes/money"
 import { Route as PortalRouteImport } from "./routes/portal"
 import { Route as PortfolioRouteImport } from "./routes/portfolio"
@@ -43,6 +44,11 @@ const ClientsRoute = ClientsRouteImport.update({
 const KnowledgeRoute = KnowledgeRouteImport.update({
   id: "/knowledge",
   path: "/knowledge",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesRoute = MessagesRouteImport.update({
+  id: "/messages",
+  path: "/messages",
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoneyRoute = MoneyRouteImport.update({
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   "/approval": typeof ApprovalRoute
   "/clients": typeof ClientsRoute
   "/knowledge": typeof KnowledgeRoute
+  "/messages": typeof MessagesRoute
   "/money": typeof MoneyRoute
   "/portal": typeof PortalRoute
   "/portfolio": typeof PortfolioRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   "/approval": typeof ApprovalRoute
   "/clients": typeof ClientsRoute
   "/knowledge": typeof KnowledgeRoute
+  "/messages": typeof MessagesRoute
   "/money": typeof MoneyRoute
   "/portal": typeof PortalRoute
   "/portfolio": typeof PortfolioRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   "/approval": typeof ApprovalRoute
   "/clients": typeof ClientsRoute
   "/knowledge": typeof KnowledgeRoute
+  "/messages": typeof MessagesRoute
   "/money": typeof MoneyRoute
   "/portal": typeof PortalRoute
   "/portfolio": typeof PortfolioRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | "/approval"
     | "/clients"
     | "/knowledge"
+    | "/messages"
     | "/money"
     | "/portal"
     | "/portfolio"
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | "/approval"
     | "/clients"
     | "/knowledge"
+    | "/messages"
     | "/money"
     | "/portal"
     | "/portfolio"
@@ -194,6 +205,7 @@ export interface FileRouteTypes {
     | "/approval"
     | "/clients"
     | "/knowledge"
+    | "/messages"
     | "/money"
     | "/portal"
     | "/portfolio"
@@ -212,6 +224,7 @@ export interface RootRouteChildren {
   ApprovalRoute: typeof ApprovalRoute
   ClientsRoute: typeof ClientsRoute
   KnowledgeRoute: typeof KnowledgeRoute
+  MessagesRoute: typeof MessagesRoute
   MoneyRoute: typeof MoneyRoute
   PortalRoute: typeof PortalRoute
   PortfolioRoute: typeof PortfolioRoute
@@ -252,6 +265,13 @@ declare module "@tanstack/react-router" {
       path: "/knowledge"
       fullPath: "/knowledge"
       preLoaderRoute: typeof KnowledgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/messages": {
+      id: "/messages"
+      path: "/messages"
+      fullPath: "/messages"
+      preLoaderRoute: typeof MessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/money": {
@@ -351,6 +371,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApprovalRoute: ApprovalRoute,
   ClientsRoute: ClientsRoute,
   KnowledgeRoute: KnowledgeRoute,
+  MessagesRoute: MessagesRoute,
   MoneyRoute: MoneyRoute,
   PortalRoute: PortalRoute,
   PortfolioRoute: PortfolioRoute,
