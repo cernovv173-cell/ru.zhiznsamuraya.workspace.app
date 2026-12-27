@@ -47,6 +47,9 @@ const activeFor = (pathname: string, item: (typeof navigation)[number]) =>
     ? pathname === item.to
     : pathname.startsWith(item.to)
 
+const primaryLinks = navigation.slice(0, 4)
+const additionalLinks = navigation.slice(4)
+
 const LogoutButton = ({ mobile = false }: { mobile?: boolean }) => {
   const queryClient = useQueryClient()
   const logout = useMutation({
@@ -121,13 +124,11 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
     )
   }
 
-  if (mobile) {
-    const primaryLinks = navigation.slice(0, 4)
-    const additionalLinks = navigation.slice(4)
-    const additionalActive = additionalLinks.some((item) =>
-      activeFor(pathname, item)
-    )
+  const additionalActive = additionalLinks.some((item) =>
+    activeFor(pathname, item)
+  )
 
+  if (mobile) {
     return (
       <nav
         aria-label="Разделы рабочего пространства"
@@ -176,7 +177,43 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
 
   return (
     <nav aria-label="Разделы рабочего пространства" className="grid gap-1.5">
-      {navigation.map(renderLink)}
+      {primaryLinks.map(renderLink)}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="Ещё разделы"
+            className={`workspace-nav-link ${additionalActive ? "workspace-nav-link-active" : ""}`}
+          >
+            <Ellipsis size={17} aria-hidden="true" />
+            <span>Ещё</span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          side="right"
+          align="start"
+          sideOffset={8}
+          className="workspace-sidebar-menu"
+        >
+          <p className="workspace-sidebar-menu-heading">Другие разделы</p>
+          {additionalLinks.map((item) => {
+            const Icon = item.icon
+            const active = activeFor(pathname, item)
+            return (
+              <DropdownMenuItem
+                key={item.to}
+                asChild
+                className={`workspace-sidebar-menu-item ${active ? "workspace-sidebar-menu-item-active" : ""}`}
+              >
+                <Link to={item.to} aria-current={active ? "page" : undefined}>
+                  <Icon size={17} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </Link>
+              </DropdownMenuItem>
+            )
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </nav>
   )
 }

@@ -463,6 +463,42 @@
   font-weight: 650;
 }
 
+.workspace-sidebar-menu {
+  width: 220px;
+  border: 1px solid rgb(255 248 252 / 17%);
+  border-radius: 12px;
+  background: #302c49;
+  color: #fff8fc;
+  box-shadow: 0 12px 32px rgb(13 10 23 / 38%);
+}
+
+.workspace-sidebar-menu-heading {
+  padding: 7px 10px 5px;
+  color: #d8cfe2;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+}
+
+.workspace-sidebar-menu-item {
+  min-height: 42px;
+  gap: 10px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #f2eaf4;
+  text-decoration: none;
+}
+
+.workspace-sidebar-menu-item[data-highlighted],
+.workspace-sidebar-menu-item-active {
+  background: #923b67;
+  color: #fff8fc;
+}
+
+.workspace-sidebar-menu-item-active {
+  box-shadow: inset 2px 0 #f0c7d9;
+}
+
 .workspace-sidebar-bottom {
   display: grid;
   gap: 11px;
@@ -2265,7 +2301,8 @@
   z-index: 0;
   width: clamp(340px, 58vw, 650px);
   aspect-ratio: 1;
-  background: url("/media/sakura-branch-decoration.webp") center / contain no-repeat;
+  background: url("/media/sakura-branch-decoration.webp") center / contain
+    no-repeat;
   content: "";
   opacity: 0.17;
   pointer-events: none;
