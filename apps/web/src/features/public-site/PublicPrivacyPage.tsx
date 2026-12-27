@@ -3,12 +3,19 @@ import { ArrowLeft, LockKeyhole, Phone } from "lucide-react"
 import { BrandMark } from "@/components/BrandMark"
 import { Button } from "@/components/ui/button"
 import {
+  preventPublicTextCopy,
+  PublicBackToTop,
+} from "@/features/public-site/PublicSiteUtilities"
+import {
   publicPhoneDisplay,
   publicPhoneNumber,
 } from "@/features/public-site/public-site.constants"
 
 export const PublicPrivacyPage = () => (
-  <main className="public-site public-privacy-page">
+  <main
+    className="public-site public-privacy-page"
+    onCopy={preventPublicTextCopy}
+  >
     <header className="public-privacy-header">
       <a
         className="public-brand"
@@ -128,5 +135,6 @@ export const PublicPrivacyPage = () => (
         окончательный.
       </aside>
     </article>
+    <PublicBackToTop />
   </main>
 )

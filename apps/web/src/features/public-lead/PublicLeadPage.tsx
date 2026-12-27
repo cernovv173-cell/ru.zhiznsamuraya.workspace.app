@@ -4,6 +4,10 @@ import { useState } from "react"
 import { PublicLeadForm } from "@/features/public-lead/PublicLeadForm"
 import { getPublicHomepageAnnouncement } from "@/features/homepage-announcement/homepage-announcement.api"
 import {
+  preventPublicTextCopy,
+  PublicBackToTop,
+} from "@/features/public-site/PublicSiteUtilities"
+import {
   PublicFaqSection,
   PublicFormatsSection,
   PublicHero,
@@ -39,7 +43,7 @@ export const PublicLeadPage = () => {
   const portfolioItems = portfolioQuery.data?.items ?? []
 
   return (
-    <main className="public-site">
+    <main className="public-site" onCopy={preventPublicTextCopy}>
       <PublicHero />
       <PublicServicePrices
         items={prices}
@@ -67,6 +71,7 @@ export const PublicLeadPage = () => {
         onSelectService={setSelectedService}
       />
       <PublicSiteFooter />
+      <PublicBackToTop />
     </main>
   )
 }
