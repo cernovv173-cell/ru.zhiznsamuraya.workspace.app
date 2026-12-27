@@ -41,10 +41,19 @@ import {
   formatMoney,
   rublesToKopecks,
 } from "@/features/workspace/workspace.api"
+import {
+  formatPromotionEndDate,
+  isServicePromotionActive,
+} from "@/lib/servicePricing"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 
-type PriceDraft = Omit<ServicePriceItemInput, "priceKopecks"> & {
+type PriceDraft = Omit<
+  ServicePriceItemInput,
+  "priceKopecks" | "promotionPriceKopecks" | "promotionEndsOn"
+> & {
   price: string
+  promotionPrice: string
+  promotionEndsOn: string
 }
 
 const emptyDraft = (): PriceDraft => ({
@@ -52,6 +61,8 @@ const emptyDraft = (): PriceDraft => ({
   category: "Сайты на шаблоне",
   description: "",
   price: "",
+  promotionPrice: "",
+  promotionEndsOn: "",
   estimatedTime: "",
   active: true,
   position: 0,
@@ -64,6 +75,10 @@ const draftFromItem = (item: WorkspaceServicePriceItem): PriceDraft => {
     category: item.category,
     description: item.description,
     price: `${price / 100n}.${(price % 100n).toString().padStart(2, "0")}`,
+    promotionPrice: item.promotionPriceKopecks
+      ? `${BigInt(item.promotionPriceKopecks) / 100n}.${(BigInt(item.promotionPriceKopecks) % 100n).toString().padStart(2, "0")}`
+      : "",
+    promotionEndsOn: item.promotionEndsOn ?? "",
     estimatedTime: item.estimatedTime,
     active: item.active,
     position: item.position,
@@ -90,11 +105,32 @@ const ServicePriceForm = ({
       toast.error("Укажите положительную цену в рублях.")
       return
     }
+    const promotionPriceKopecks = draft.promotionPrice.trim()
+      ? rublesToKopecks(draft.promotionPrice)
+      : null
+    if (draft.promotionPrice.trim() && !promotionPriceKopecks) {
+      toast.error("Укажите положительную акционную цену в рублях.")
+      return
+    }
+    const promotionEndsOn = draft.promotionEndsOn || null
+    if ((promotionPriceKopecks === null) !== (promotionEndsOn === null)) {
+      toast.error("Для акции укажите и цену, и дату окончания.")
+      return
+    }
+    if (
+      promotionPriceKopecks !== null &&
+      BigInt(promotionPriceKopecks) >= BigInt(priceKopecks)
+    ) {
+      toast.error("Акционная цена должна быть ниже обычной.")
+      return
+    }
     onSave({
       title: draft.title.trim(),
       category: draft.category.trim(),
       description: draft.description.trim(),
       priceKopecks,
+      promotionPriceKopecks,
+      promotionEndsOn,
       estimatedTime: draft.estimatedTime.trim(),
       active: draft.active,
       position: draft.position,
@@ -134,7 +170,9 @@ const ServicePriceForm = ({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="service-price-amount">Цена от, ₽ *</FieldLabel>
+          <FieldLabel htmlFor="service-price-amount">
+            Обычная цена от, ₽ *
+          </FieldLabel>
           <Input
             id="service-price-amount"
             required
@@ -146,6 +184,38 @@ const ServicePriceForm = ({
             placeholder="15 000"
           />
         </Field>
+        <Field>
+          <FieldLabel htmlFor="service-price-promotion-amount">
+            Цена по акции от, ₽
+          </FieldLabel>
+          <Input
+            id="service-price-promotion-amount"
+            inputMode="decimal"
+            value={draft.promotionPrice}
+            onChange={(event) =>
+              setDraft({ ...draft, promotionPrice: event.target.value })
+            }
+            placeholder="49 500"
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="service-price-promotion-end">
+            Акция действует до включительно
+          </FieldLabel>
+          <Input
+            id="service-price-promotion-end"
+            type="date"
+            value={draft.promotionEndsOn}
+            onChange={(event) =>
+              setDraft({ ...draft, promotionEndsOn: event.target.value })
+            }
+          />
+        </Field>
+        <p className="text-xs leading-relaxed text-muted-foreground sm:col-span-2">
+          Для акции заполните оба поля. Дата окончания включительна и
+          рассчитывается по московскому времени; чтобы убрать акцию, очистите
+          цену и дату.
+        </p>
         <Field>
           <FieldLabel htmlFor="service-price-time">
             Ориентир по сроку
@@ -205,9 +275,13 @@ const ServicePriceCard = ({
   onArchive: () => void
   onRestore: () => void
 }) => {
+  const promotionActive = isServicePromotionActive(item)
+
   const copyForClient = async () => {
     const text = [
-      `${item.title} — от ${formatMoney(item.priceKopecks)}`,
+      promotionActive && item.promotionPriceKopecks && item.promotionEndsOn
+        ? `${item.title} — от ${formatMoney(item.promotionPriceKopecks)} вместо ${formatMoney(item.priceKopecks)} до ${formatPromotionEndDate(item.promotionEndsOn)}`
+        : `${item.title} — от ${formatMoney(item.priceKopecks)}`,
       item.estimatedTime ? `Срок: ${item.estimatedTime}` : "",
       item.description,
       "Итоговая стоимость уточняется после обсуждения объёма работ и материалов.",
@@ -236,9 +310,35 @@ const ServicePriceCard = ({
             </div>
             <h2 className="text-base font-semibold">{item.title}</h2>
           </div>
-          <p className="shrink-0 text-right text-lg font-bold text-primary">
-            от {formatMoney(item.priceKopecks)}
-          </p>
+          <div className="shrink-0 text-right">
+            {promotionActive && item.promotionPriceKopecks ? (
+              <>
+                <p className="text-xs font-medium text-muted-foreground line-through">
+                  {formatMoney(item.priceKopecks)}
+                </p>
+                <p className="text-lg font-bold text-primary">
+                  от {formatMoney(item.promotionPriceKopecks)}
+                </p>
+                {item.promotionEndsOn && (
+                  <p className="text-xs text-muted-foreground">
+                    до {formatPromotionEndDate(item.promotionEndsOn)}
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="text-lg font-bold text-primary">
+                  от {formatMoney(item.priceKopecks)}
+                </p>
+                {item.promotionEndsOn && (
+                  <p className="text-xs text-muted-foreground">
+                    Акция завершилась{" "}
+                    {formatPromotionEndDate(item.promotionEndsOn)}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
         </div>
         {item.description && (
           <p className="text-sm leading-relaxed text-muted-foreground">

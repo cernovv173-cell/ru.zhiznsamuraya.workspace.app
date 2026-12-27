@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 
-import { createPublicServicePricesRouter } from "../src/features/workspace/public-service-prices.routes.js";
+import {
+  createPublicServicePricesRouter,
+  isPromotionActive,
+} from "../src/features/workspace/public-service-prices.routes.js";
 import type { DatabaseClient } from "../src/lib/database/database.js";
 import { errorHandler } from "../src/lib/http/error-handler.js";
 
@@ -13,6 +16,8 @@ type PriceItemRecord = {
   category: string;
   description: string;
   priceKopecks: bigint;
+  promotionPriceKopecks: bigint | null;
+  promotionEndsOn: Date | null;
   estimatedTime: string;
   active: boolean;
   position: number;
@@ -26,6 +31,8 @@ const activeItem: PriceItemRecord = {
   category: "Сайты на шаблоне",
   description: "Адаптация шаблона и проверка мобильной версии.",
   priceKopecks: 1_500_000n,
+  promotionPriceKopecks: 1_250_000n,
+  promotionEndsOn: new Date("2099-01-31T00:00:00.000Z"),
   estimatedTime: "3–5 рабочих дней",
   active: true,
   position: 1,
@@ -89,6 +96,8 @@ test("public service prices expose only active catalog fields without authentica
         category: true,
         description: true,
         priceKopecks: true,
+        promotionPriceKopecks: true,
+        promotionEndsOn: true,
         estimatedTime: true,
       },
       orderBy: [{ position: "asc" }, { category: "asc" }, { title: "asc" }],
@@ -100,6 +109,8 @@ test("public service prices expose only active catalog fields without authentica
           category: activeItem.category,
           description: activeItem.description,
           priceKopecks: "1500000",
+          promotionPriceKopecks: "1250000",
+          promotionEndsOn: "2099-01-31",
           estimatedTime: activeItem.estimatedTime,
         },
       ],
@@ -107,4 +118,21 @@ test("public service prices expose only active catalog fields without authentica
   } finally {
     await fixture.close();
   }
+});
+
+test("promotions remain active through the final Moscow calendar day", () => {
+  const endDate = new Date("2027-01-31T00:00:00.000Z");
+
+  assert.equal(
+    isPromotionActive(endDate, new Date("2027-01-31T20:59:59.999Z")),
+    true,
+  );
+  assert.equal(
+    isPromotionActive(endDate, new Date("2027-01-31T21:00:00Z")),
+    false,
+  );
+  assert.equal(
+    isPromotionActive(null, new Date("2027-01-01T00:00:00Z")),
+    false,
+  );
 });

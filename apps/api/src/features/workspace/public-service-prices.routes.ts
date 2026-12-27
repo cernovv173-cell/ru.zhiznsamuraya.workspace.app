@@ -8,8 +8,29 @@ const publicItemSelect = {
   category: true,
   description: true,
   priceKopecks: true,
+  promotionPriceKopecks: true,
+  promotionEndsOn: true,
   estimatedTime: true,
 } as const;
+
+const moscowDateKey = (date: Date) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Moscow",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+};
+
+export const isPromotionActive = (
+  promotionEndsOn: Date | null,
+  now = new Date(),
+) =>
+  promotionEndsOn !== null &&
+  promotionEndsOn.toISOString().slice(0, 10) >= moscowDateKey(now);
 
 export const createPublicServicePricesRouter = ({
   database,
@@ -35,13 +56,24 @@ export const createPublicServicePricesRouter = ({
     });
 
     response.json({
-      items: items.map((item) => ({
-        title: item.title,
-        category: item.category,
-        description: item.description,
-        priceKopecks: item.priceKopecks.toString(),
-        estimatedTime: item.estimatedTime,
-      })),
+      items: items.map((item) => {
+        const promotionActive =
+          item.promotionPriceKopecks !== null &&
+          isPromotionActive(item.promotionEndsOn);
+        return {
+          title: item.title,
+          category: item.category,
+          description: item.description,
+          priceKopecks: item.priceKopecks.toString(),
+          promotionPriceKopecks: promotionActive
+            ? item.promotionPriceKopecks!.toString()
+            : null,
+          promotionEndsOn: promotionActive
+            ? (item.promotionEndsOn?.toISOString().slice(0, 10) ?? null)
+            : null,
+          estimatedTime: item.estimatedTime,
+        };
+      }),
     });
   });
 

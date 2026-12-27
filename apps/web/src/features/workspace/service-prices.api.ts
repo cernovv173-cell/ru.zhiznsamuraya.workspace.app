@@ -6,6 +6,8 @@ export type WorkspaceServicePriceItem = {
   category: string
   description: string
   priceKopecks: string
+  promotionPriceKopecks: string | null
+  promotionEndsOn: string | null
   estimatedTime: string
   active: boolean
   position: number
@@ -19,6 +21,8 @@ export type ServicePriceItemInput = Pick<
   | "category"
   | "description"
   | "priceKopecks"
+  | "promotionPriceKopecks"
+  | "promotionEndsOn"
   | "estimatedTime"
   | "active"
   | "position"

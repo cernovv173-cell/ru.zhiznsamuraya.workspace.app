@@ -20,6 +20,8 @@ type PriceItemRecord = {
   category: string;
   description: string;
   priceKopecks: bigint;
+  promotionPriceKopecks: bigint | null;
+  promotionEndsOn: Date | null;
   estimatedTime: string;
   active: boolean;
   position: number;
@@ -41,6 +43,15 @@ const createTestServer = () => {
   const database = {
     workspaceServicePriceItem: {
       findMany: async () => [...items],
+      findUnique: async ({ where }: { where: { id: string } }) => {
+        const item = items.find((record) => record.id === where.id);
+        return item
+          ? {
+              priceKopecks: item.priceKopecks,
+              promotionPriceKopecks: item.promotionPriceKopecks,
+            }
+          : null;
+      },
       create: async ({
         data,
       }: {
@@ -141,6 +152,8 @@ test("service price catalog is private, editable and serializes prices safely", 
         category: "Сайты на шаблоне",
         description: "Адаптация готового шаблона",
         priceKopecks: "1500000",
+        promotionPriceKopecks: "1250000",
+        promotionEndsOn: "2099-01-31",
         estimatedTime: "3–5 рабочих дней",
         active: true,
         position: 0,
@@ -148,10 +161,18 @@ test("service price catalog is private, editable and serializes prices safely", 
     });
     assert.equal(created.status, 201);
     const createdPayload = (await created.json()) as {
-      item: { id: string; priceKopecks: string };
+      item: {
+        id: string;
+        priceKopecks: string;
+        promotionPriceKopecks: string | null;
+        promotionEndsOn: string | null;
+      };
     };
     assert.equal(createdPayload.item.priceKopecks, "1500000");
+    assert.equal(createdPayload.item.promotionPriceKopecks, "1250000");
+    assert.equal(createdPayload.item.promotionEndsOn, "2099-01-31");
     assert.equal(fixture.items[0]?.priceKopecks, 1_500_000n);
+    assert.equal(fixture.items[0]?.promotionPriceKopecks, 1_250_000n);
 
     const archived = await fetch(`${catalogUrl}/${createdPayload.item.id}`, {
       method: "PATCH",
@@ -160,17 +181,69 @@ test("service price catalog is private, editable and serializes prices safely", 
     });
     assert.equal(archived.status, 200);
     assert.equal(fixture.items[0]?.active, false);
+    assert.equal(fixture.items[0]?.promotionPriceKopecks, 1_250_000n);
+
+    const invalidPromotion = await fetch(
+      `${catalogUrl}/${createdPayload.item.id}`,
+      {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          priceKopecks: "1000000",
+          promotionPriceKopecks: "1250000",
+          promotionEndsOn: "2099-01-31",
+        }),
+      },
+    );
+    assert.equal(invalidPromotion.status, 400);
+    assert.equal(fixture.items[0]?.priceKopecks, 1_500_000n);
+
+    const mismatchedPromotionFields = await fetch(
+      `${catalogUrl}/${createdPayload.item.id}`,
+      {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          promotionPriceKopecks: null,
+          promotionEndsOn: "2099-01-31",
+        }),
+      },
+    );
+    assert.equal(mismatchedPromotionFields.status, 400);
 
     const list = await fetch(catalogUrl, {
       headers: { Cookie: fixture.cookie },
     });
     assert.equal(list.status, 200);
     const listPayload = (await list.json()) as {
-      items: Array<{ id: string; active: boolean; priceKopecks: string }>;
+      items: Array<{
+        id: string;
+        active: boolean;
+        priceKopecks: string;
+        promotionPriceKopecks: string | null;
+        promotionEndsOn: string | null;
+      }>;
     };
     assert.equal(listPayload.items[0]?.id, createdPayload.item.id);
     assert.equal(listPayload.items[0]?.active, false);
     assert.equal(listPayload.items[0]?.priceKopecks, "1500000");
+    assert.equal(listPayload.items[0]?.promotionPriceKopecks, "1250000");
+    assert.equal(listPayload.items[0]?.promotionEndsOn, "2099-01-31");
+
+    const clearedPromotion = await fetch(
+      `${catalogUrl}/${createdPayload.item.id}`,
+      {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          promotionPriceKopecks: null,
+          promotionEndsOn: null,
+        }),
+      },
+    );
+    assert.equal(clearedPromotion.status, 200);
+    assert.equal(fixture.items[0]?.promotionPriceKopecks, null);
+    assert.equal(fixture.items[0]?.promotionEndsOn, null);
   } finally {
     await fixture.close();
   }

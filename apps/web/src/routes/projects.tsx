@@ -46,6 +46,7 @@ import {
   type WorkspaceProject,
 } from "@/features/workspace/workspace.api"
 import { getServicePrices } from "@/features/workspace/service-prices.api"
+import { getEffectiveServicePriceKopecks } from "@/lib/servicePricing"
 import { pluralizeRu } from "@/lib/russianPlural"
 
 const statusLabels: Record<WorkspaceProject["status"], string> = {
@@ -187,18 +188,26 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
                 setServicePriceId(event.target.value)
                 if (item) {
                   setTitle(item.title)
-                  setTotal(toRublesInput(item.priceKopecks))
+                  setTotal(toRublesInput(getEffectiveServicePriceKopecks(item)))
                 }
               }}
             >
               <option value="">Без выбора · ввести вручную</option>
               {(servicePricesQuery.data?.items ?? [])
                 .filter((item) => item.active)
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.title} · от {formatMoney(item.priceKopecks)}
-                  </option>
-                ))}
+                .map((item) => {
+                  const effectivePrice = getEffectiveServicePriceKopecks(item)
+                  const hasActivePromotion =
+                    effectivePrice !== item.priceKopecks
+                  return (
+                    <option key={item.id} value={item.id}>
+                      {item.title} · от {formatMoney(effectivePrice)}
+                      {hasActivePromotion
+                        ? ` (вместо ${formatMoney(item.priceKopecks)})`
+                        : ""}
+                    </option>
+                  )
+                })}
             </select>
             {servicePricesQuery.isError ? (
               <p className="text-xs text-muted-foreground">

@@ -5,6 +5,8 @@ export type PublicServicePrice = {
   category: string
   description: string
   priceKopecks: string
+  promotionPriceKopecks: string | null
+  promotionEndsOn: string | null
   estimatedTime: string
 }
 

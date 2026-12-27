@@ -38,6 +38,10 @@ import {
 } from "@/features/public-site/ScrollReveal"
 import type { PublicPortfolioItem } from "@/features/public-site/public-portfolio.api"
 import type { PublicServicePrice } from "@/features/public-site/public-service-prices.api"
+import {
+  formatPromotionEndDate,
+  isServicePromotionActive,
+} from "@/lib/servicePricing"
 
 const formatRubleAmount = (kopecks: string) => {
   const amount = BigInt(kopecks)
@@ -218,9 +222,30 @@ export const PublicServicePrices = ({
                   <p className="public-price-description">{item.description}</p>
                 </CardHeader>
                 <CardContent className="public-price-card-details">
-                  <p className="public-price-amount">
-                    <small>от</small> {formatRubleAmount(item.priceKopecks)}
-                  </p>
+                  {item.promotionPriceKopecks && item.promotionEndsOn ? (
+                    <div className="public-price-promotion">
+                      <p className="public-price-amount public-price-amount--promotion">
+                        <small>от</small>
+                        <del
+                          aria-label={`Обычная цена: ${formatRubleAmount(item.priceKopecks)}`}
+                        >
+                          {formatRubleAmount(item.priceKopecks)}
+                        </del>
+                        <ins
+                          aria-label={`Цена по акции: ${formatRubleAmount(item.promotionPriceKopecks)}`}
+                        >
+                          {formatRubleAmount(item.promotionPriceKopecks)}
+                        </ins>
+                      </p>
+                      <p className="public-price-promotion-note">
+                        Акция до {formatPromotionEndDate(item.promotionEndsOn)}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="public-price-amount">
+                      <small>от</small> {formatRubleAmount(item.priceKopecks)}
+                    </p>
+                  )}
                   {item.estimatedTime && (
                     <p className="public-price-time">
                       <Clock3 aria-hidden="true" />
@@ -336,6 +361,7 @@ export const PublicFormatsSection = ({
             )
             if (!item) return []
             const Icon = offer.icon
+            const promotionActive = isServicePromotionActive(item)
 
             return [
               <ScrollReveal
@@ -357,9 +383,32 @@ export const PublicFormatsSection = ({
                   <p className="public-format-time">
                     <Clock3 aria-hidden="true" /> {item.estimatedTime}
                   </p>
-                  <p className="public-format-price">
-                    <small>от</small> {formatRubleAmount(item.priceKopecks)}
+                  <p
+                    className={`public-format-price${promotionActive ? "public-format-price--promotion" : ""}`}
+                  >
+                    <small>от</small>
+                    {promotionActive && item.promotionPriceKopecks ? (
+                      <>
+                        <del
+                          aria-label={`Обычная цена: ${formatRubleAmount(item.priceKopecks)}`}
+                        >
+                          {formatRubleAmount(item.priceKopecks)}
+                        </del>
+                        <ins
+                          aria-label={`Цена по акции: ${formatRubleAmount(item.promotionPriceKopecks)}`}
+                        >
+                          {formatRubleAmount(item.promotionPriceKopecks)}
+                        </ins>
+                      </>
+                    ) : (
+                      formatRubleAmount(item.priceKopecks)
+                    )}
                   </p>
+                  {promotionActive && item.promotionEndsOn && (
+                    <p className="public-format-promotion-note">
+                      Акция до {formatPromotionEndDate(item.promotionEndsOn)}
+                    </p>
+                  )}
                   <Button
                     asChild
                     variant="outline"

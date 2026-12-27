@@ -451,16 +451,18 @@ model WorkspaceProjectTemplate {
 }
 
 model WorkspaceServicePriceItem {
-  id            String   @id @default(uuid()) @db.Uuid
-  title         String   @db.VarChar(160)
-  category      String   @default("Сайты на шаблоне") @db.VarChar(80)
-  description   String   @default("") @db.VarChar(2000)
-  priceKopecks  BigInt   @map("price_kopecks")
-  estimatedTime String   @default("") @map("estimated_time") @db.VarChar(80)
-  active        Boolean  @default(true)
-  position      Int      @default(0)
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                    String    @id @default(uuid()) @db.Uuid
+  title                 String    @db.VarChar(160)
+  category              String    @default("Сайты на шаблоне") @db.VarChar(80)
+  description           String    @default("") @db.VarChar(2000)
+  priceKopecks          BigInt    @map("price_kopecks")
+  promotionPriceKopecks BigInt?   @map("promotion_price_kopecks")
+  promotionEndsOn       DateTime? @map("promotion_ends_on") @db.Date
+  estimatedTime         String    @default("") @map("estimated_time") @db.VarChar(80)
+  active                Boolean   @default(true)
+  position              Int       @default(0)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([active, category, position])
   @@map("workspace_service_price_items")

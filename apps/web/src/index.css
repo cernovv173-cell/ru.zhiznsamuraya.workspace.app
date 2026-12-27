@@ -1940,6 +1940,40 @@
   letter-spacing: 0;
 }
 
+.public-price-promotion {
+  display: grid;
+  gap: 5px;
+}
+
+.public-price-amount--promotion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: clamp(1.55rem, 2.7vw, 2rem);
+}
+
+.public-price-amount--promotion del {
+  color: #766d74;
+  font-size: 0.7em;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  text-decoration-color: #a64d6c;
+  text-decoration-thickness: 2px;
+}
+
+.public-price-amount--promotion ins {
+  color: #91254f;
+  text-decoration: none;
+}
+
+.public-price-promotion-note {
+  margin: 0;
+  color: #873c59;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
 .public-price-time {
   display: flex;
   align-items: center;
@@ -2252,6 +2286,34 @@
   font-size: 0.82rem;
   font-weight: 550;
   letter-spacing: 0;
+}
+
+.public-format-price--promotion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: clamp(1.45rem, 2.5vw, 1.9rem) !important;
+}
+
+.public-format-price--promotion del {
+  color: #766d74;
+  font-size: 0.7em;
+  font-weight: 550;
+  text-decoration-color: #a64d6c;
+  text-decoration-thickness: 2px;
+}
+
+.public-format-price--promotion ins {
+  color: #91254f;
+  text-decoration: none;
+}
+
+.public-format-promotion-note {
+  margin-top: -6px !important;
+  color: #873c59;
+  font-size: 0.78rem;
+  font-weight: 650;
 }
 
 .public-format-select {
