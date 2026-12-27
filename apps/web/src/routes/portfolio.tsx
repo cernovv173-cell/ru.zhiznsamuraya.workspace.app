@@ -145,8 +145,9 @@ const PortfolioForm = ({
               : "Новая работа"}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Добавьте короткое описание и реальные преимущества проекта. Скрытые
-            работы останутся в админке, но не будут видны посетителям.
+            Опишите задачу, для кого сделан сайт, его страницы и функции. Если
+            это демонстрационный пример, так и укажите; скрытые работы останутся
+            в админке, но не будут видны посетителям.
           </p>
         </div>
         <form className="grid gap-4" onSubmit={submit}>
@@ -178,7 +179,7 @@ const PortfolioForm = ({
                 onChange={(event) =>
                   setDraft({ ...draft, badge: event.target.value })
                 }
-                placeholder="Клиентский проект или демо"
+                placeholder="Клиентский проект или демонстрационный пример"
               />
             </Field>
             <Field className="sm:col-span-2">
@@ -194,7 +195,7 @@ const PortfolioForm = ({
                 onChange={(event) =>
                   setDraft({ ...draft, description: event.target.value })
                 }
-                placeholder="Какая была задача и что получилось сделать?"
+                placeholder="Для кого сайт, какую задачу решает, какие страницы и функции сделаны? Уточните, если это демонстрационный пример."
               />
             </Field>
             <Field className="sm:col-span-2">

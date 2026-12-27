@@ -33,6 +33,9 @@ export const PublicLeadForm = ({
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
   const [task, setTask] = useState("")
+  const [business, setBusiness] = useState("")
+  const [materials, setMaterials] = useState("")
+  const [requestedTimeline, setRequestedTimeline] = useState("")
   const [website, setWebsite] = useState("")
   const [consent, setConsent] = useState(false)
   const [consentError, setConsentError] = useState(false)
@@ -52,9 +55,15 @@ export const PublicLeadForm = ({
 
     setPending(true)
     try {
-      const fullTask = selectedService
-        ? `Интересует услуга: ${selectedService}.\n\n${task.trim()}`
-        : task.trim()
+      const fullTask = [
+        selectedService ? `Интересует услуга: ${selectedService}.` : "",
+        task.trim(),
+        business.trim() ? `Сфера деятельности: ${business.trim()}.` : "",
+        materials ? `Материалы: ${materials}.` : "",
+        requestedTimeline ? `Желаемый срок: ${requestedTimeline}.` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n")
       const utmSource = new URLSearchParams(window.location.search)
         .get("utm_source")
         ?.toLowerCase()
@@ -89,6 +98,9 @@ export const PublicLeadForm = ({
     setName("")
     setPhone("")
     setTask("")
+    setBusiness("")
+    setMaterials("")
+    setRequestedTimeline("")
     setWebsite("")
     setConsent(false)
     setConsentError(false)
@@ -246,13 +258,90 @@ export const PublicLeadForm = ({
                         id="request-task"
                         name="task"
                         rows={4}
-                        maxLength={selectedService ? 1600 : 1800}
+                        maxLength={1200}
                         placeholder="Например: сайт для студии, портфолио или страница услуги…"
                         value={task}
                         onChange={(event) => setTask(event.target.value)}
                         required
                       />
                     </Field>
+
+                    <details className="public-request-details">
+                      <summary>
+                        Добавить детали для точной оценки (необязательно)
+                      </summary>
+                      <div className="public-request-details-content">
+                        <Field>
+                          <FieldLabel htmlFor="request-business">
+                            Чем занимается ваш бизнес?
+                          </FieldLabel>
+                          <Input
+                            id="request-business"
+                            name="business"
+                            maxLength={100}
+                            placeholder="Например: студия, магазин, ремонт техники"
+                            value={business}
+                            onChange={(event) =>
+                              setBusiness(event.target.value)
+                            }
+                          />
+                        </Field>
+
+                        <Field>
+                          <FieldLabel htmlFor="request-materials">
+                            Материалы для сайта
+                          </FieldLabel>
+                          <NativeSelect
+                            id="request-materials"
+                            name="materials"
+                            value={materials}
+                            onChange={(event) =>
+                              setMaterials(event.target.value)
+                            }
+                          >
+                            <NativeSelectOption value="">
+                              Пока не знаю
+                            </NativeSelectOption>
+                            <NativeSelectOption value="тексты и изображения готовы">
+                              Тексты и изображения готовы
+                            </NativeSelectOption>
+                            <NativeSelectOption value="часть материалов готова">
+                              Есть часть материалов
+                            </NativeSelectOption>
+                            <NativeSelectOption value="материалы нужно подготовить">
+                              Материалы нужно подготовить
+                            </NativeSelectOption>
+                          </NativeSelect>
+                        </Field>
+
+                        <Field>
+                          <FieldLabel htmlFor="request-timeline">
+                            Когда нужен сайт?
+                          </FieldLabel>
+                          <NativeSelect
+                            id="request-timeline"
+                            name="timeline"
+                            value={requestedTimeline}
+                            onChange={(event) =>
+                              setRequestedTimeline(event.target.value)
+                            }
+                          >
+                            <NativeSelectOption value="">
+                              Срок пока не определён
+                            </NativeSelectOption>
+                            <NativeSelectOption value="желательно как можно скорее">
+                              Желательно как можно скорее
+                            </NativeSelectOption>
+                            <NativeSelectOption value="в течение месяца">
+                              В течение месяца
+                            </NativeSelectOption>
+                            <NativeSelectOption value="срок гибкий">
+                              Срок гибкий
+                            </NativeSelectOption>
+                          </NativeSelect>
+                        </Field>
+                      </div>
+                    </details>
 
                     <Field
                       orientation="horizontal"
@@ -281,8 +370,9 @@ export const PublicLeadForm = ({
                           </FieldDescription>
                         ) : (
                           <FieldDescription>
-                            Имя, телефон и описание сохраняются в закрытой
-                            рабочей зоне для ответа на запрос. Подробности — в{" "}
+                            Имя, телефон и описание запроса (в том числе
+                            необязательные детали) сохраняются в закрытой
+                            рабочей зоне для ответа. Подробности — в{" "}
                             <a
                               className="public-inline-privacy-link"
                               href="/privacy"

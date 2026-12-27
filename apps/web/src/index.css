@@ -2110,6 +2110,16 @@
   line-height: 1.75;
 }
 
+.public-portfolio-description {
+  white-space: pre-line;
+}
+
+.public-portfolio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .public-portfolio-points {
   display: grid;
   gap: 11px;
@@ -2137,13 +2147,16 @@
 
 .public-formats-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
 .public-format-card {
   position: relative;
-  min-height: 265px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid rgb(56 41 53 / 10%);
   border-radius: 20px;
@@ -2187,12 +2200,80 @@
   letter-spacing: -0.025em;
 }
 
+.public-format-card h3 {
+  margin: 2px 0 0;
+}
+
 .public-format-card p,
 .public-process-step p {
   margin: 0;
   color: var(--muted-foreground);
   font-size: 0.89rem;
   line-height: 1.7;
+}
+
+.public-format-audience {
+  max-width: 38rem;
+  color: #71334f;
+  font-size: 0.83rem;
+  font-weight: 620;
+  line-height: 1.55;
+}
+
+.public-format-scope {
+  min-height: 3.1em;
+}
+
+.public-format-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+}
+
+.public-format-time svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: #91486a;
+}
+
+.public-format-price {
+  color: #342538 !important;
+  font-size: clamp(1.7rem, 3vw, 2.15rem) !important;
+  font-weight: 720;
+  letter-spacing: -0.05em;
+  line-height: 1.2 !important;
+}
+
+.public-format-price small {
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+
+.public-format-select {
+  align-self: end;
+  border-color: rgb(56 41 53 / 17%);
+  background: #fffdfd;
+  color: #332536;
+}
+
+.public-format-select:hover {
+  border-color: #a24d73;
+  background: #f9edf2;
+  color: #6d304e;
+}
+
+.public-format-note {
+  max-width: 800px;
+  margin: 22px auto 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  line-height: 1.65;
+  text-align: center;
 }
 
 .public-process-section {
@@ -2474,6 +2555,37 @@
 .public-form-card [data-slot="field-description"] {
   font-size: 0.76rem;
   line-height: 1.55;
+}
+
+.public-request-details {
+  overflow: hidden;
+  border: 1px solid rgb(56 41 53 / 12%);
+  border-radius: 14px;
+  background: #fbf7f8;
+}
+
+.public-request-details > summary {
+  cursor: pointer;
+  padding: 13px 15px;
+  color: #71334f;
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.public-request-details > summary:focus-visible {
+  outline: 2px solid #91486a;
+  outline-offset: -3px;
+}
+
+.public-request-details[open] > summary {
+  border-bottom: 1px solid rgb(56 41 53 / 10%);
+}
+
+.public-request-details-content {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
 }
 
 .public-inline-privacy-link {
@@ -2975,8 +3087,12 @@
   }
 
   .public-format-card {
-    min-height: 220px;
+    min-height: 0;
     padding: 22px;
+  }
+
+  .public-format-scope {
+    min-height: 0;
   }
 
   .public-process-grid {
@@ -2998,6 +3114,14 @@
 
   .public-portfolio-copy {
     padding: 21px;
+  }
+
+  .public-portfolio-actions {
+    width: 100%;
+  }
+
+  .public-portfolio-actions > a {
+    flex: 1 1 100%;
   }
 
   .public-portfolio-badge {

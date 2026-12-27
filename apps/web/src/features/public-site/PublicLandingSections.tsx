@@ -48,6 +48,20 @@ const formatRubleAmount = (kopecks: string) => {
     : `${rubles},${remainder.toString().padStart(2, "0")} ₽`
 }
 
+const findPortfolioUrl = (description: string) => {
+  const match = description.match(
+    /https:\/\/(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}(?:\/[^\s]*)?/iu
+  )?.[0]
+  if (!match) return null
+
+  try {
+    const url = new URL(match)
+    return url.protocol === "https:" ? url.href : null
+  } catch {
+    return null
+  }
+}
+
 const SectionIntro = ({
   id,
   eyebrow,
@@ -246,28 +260,52 @@ export const PublicServicePrices = ({
   </section>
 )
 
-const formatCards = [
+const formatOffers = [
   {
+    serviceTitle: "Лендинг на шаблоне · до 6–8 блоков",
     icon: PanelsTopLeft,
-    title: "Лендинг услуги",
-    description:
-      "Одна страница, чтобы представить предложение, показать важное и дать посетителю понятный следующий шаг.",
+    title: "Лендинг на шаблоне",
+    audience:
+      "Подойдёт, если нужно быстро представить одну услугу или продукт.",
+    scope: "Одна страница, до 6–8 блоков, готовая визуальная основа.",
   },
   {
+    serviceTitle: "Сайт компании на шаблоне · до 5 страниц",
     icon: MonitorSmartphone,
-    title: "Сайт компании",
-    description:
-      "Несколько страниц, чтобы отдельно рассказать о компании, направлениях работы и способах связи.",
+    title: "Сайт компании на шаблоне",
+    audience:
+      "Для нескольких услуг или направлений, которым нужны отдельные страницы.",
+    scope: "До 5 страниц на основе готового шаблона.",
   },
   {
+    serviceTitle: "Лендинг без шаблона · до 8 блоков",
+    icon: Sparkles,
+    title: "Индивидуальный лендинг",
+    audience:
+      "Для одного предложения, когда важны своя структура и оформление.",
+    scope: "Одна страница, индивидуальная структура, до 8 смысловых блоков.",
+  },
+  {
+    serviceTitle: "Сайт компании без шаблона · до 5 страниц",
     icon: Layers3,
-    title: "Сайт на готовом шаблоне",
-    description:
-      "Основа уже есть — её можно адаптировать по цветам, наполнить вашими материалами и проверить перед запуском.",
+    title: "Индивидуальный сайт компании",
+    audience:
+      "Для бизнеса с несколькими направлениями и более подробной подачей.",
+    scope: "До 5 страниц с индивидуальной структурой и оформлением.",
   },
 ]
 
-export const PublicFormatsSection = () => (
+export const PublicFormatsSection = ({
+  items,
+  isLoading,
+  isError,
+  onChoose,
+}: {
+  items: PublicServicePrice[]
+  isLoading: boolean
+  isError: boolean
+  onChoose: (service: string) => void
+}) => (
   <section
     className="public-section public-formats-section"
     id="formats"
@@ -276,32 +314,72 @@ export const PublicFormatsSection = () => (
     <div className="public-section-inner">
       <SectionIntro
         id="formats-title"
-        eyebrow="ФОРМАТЫ САЙТА"
-        title="Начинаем с задачи, а не с лишних страниц"
-        description="Не уверены, что выбрать? Опишите, чем занимаетесь и что важно рассказать клиентам — вместе определим подходящий объём."
+        eyebrow="СРАВНЕНИЕ ФОРМАТОВ"
+        title="Шаблон или индивидуальная разработка?"
+        description="Сравните стартовый объём, сроки и цены. Если сомневаетесь — выберите любой вариант или оставьте поле формата пустым: обсудим задачу вместе."
         preset="drift-right"
       />
-      <div className="public-formats-grid">
-        {formatCards.map(({ icon: Icon, title, description }, index) => (
-          <ScrollReveal
-            className="public-grid-reveal"
-            key={title}
-            preset={
-              index === 0 ? "bloom" : index === 1 ? "tilt-left" : "tilt-right"
-            }
-            delay={index * 0.12}
-          >
-            <article className="public-format-card">
-              <div className="public-format-icon" aria-hidden="true">
-                <Icon />
-              </div>
-              <span className="public-format-index">0{index + 1}</span>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </article>
-          </ScrollReveal>
-        ))}
-      </div>
+      {isLoading ? (
+        <p className="public-catalog-state" role="status">
+          Загружаю актуальные форматы и цены…
+        </p>
+      ) : isError ? (
+        <p className="public-catalog-state" role="status">
+          Сравнение временно недоступно. Актуальные цены можно посмотреть в
+          разделе услуг выше.
+        </p>
+      ) : (
+        <div className="public-formats-grid">
+          {formatOffers.flatMap((offer, index) => {
+            const item = items.find(
+              (price) => price.title === offer.serviceTitle
+            )
+            if (!item) return []
+            const Icon = offer.icon
+
+            return [
+              <ScrollReveal
+                className="public-grid-reveal"
+                key={item.title}
+                preset={index % 2 === 0 ? "bloom" : "tilt-left"}
+                delay={index * 0.12}
+              >
+                <article className="public-format-card">
+                  <div className="public-format-icon" aria-hidden="true">
+                    <Icon />
+                  </div>
+                  <span className="public-format-index">0{index + 1}</span>
+                  <span className="public-format-audience">
+                    {offer.audience}
+                  </span>
+                  <h3>{offer.title}</h3>
+                  <p className="public-format-scope">{offer.scope}</p>
+                  <p className="public-format-time">
+                    <Clock3 aria-hidden="true" /> {item.estimatedTime}
+                  </p>
+                  <p className="public-format-price">
+                    <small>от</small> {formatRubleAmount(item.priceKopecks)}
+                  </p>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="public-format-select h-11 w-full rounded-xl"
+                  >
+                    <a href="#contact" onClick={() => onChoose(item.title)}>
+                      Выбрать формат
+                      <ArrowRight data-icon="inline-end" />
+                    </a>
+                  </Button>
+                </article>
+              </ScrollReveal>,
+            ]
+          })}
+        </div>
+      )}
+      <p className="public-format-note">
+        Интернет-магазин и другие варианты из прайса — в карточках услуг выше:
+        для них объём работ отличается от обычного сайта компании.
+      </p>
     </div>
   </section>
 )
@@ -317,7 +395,7 @@ const processSteps = [
     icon: Layers3,
     title: "Согласуем формат",
     description:
-      "Определяем страницы и состав работ, сверяем стартовую цену и ориентир по сроку.",
+      "Фиксируем состав работ, цену и срок, а также заранее обсуждаем порядок правок, оплату и то, какие материалы и доступы будут переданы.",
   },
   {
     icon: Sparkles,
@@ -351,8 +429,8 @@ export const PublicPortfolioSection = ({
       <SectionIntro
         id="portfolio-title"
         eyebrow="ПРИМЕРЫ РАБОТ"
-        title="Работы, которые можно показать"
-        description="Здесь собраны примеры сайтов и проектов. Каждый опубликованный пример помогает увидеть подход к структуре, содержанию и удобству."
+        title="Примеры сайтов и проектов"
+        description="В карточках указаны задача, сделанные элементы и особенности проекта — если эти сведения добавлены. Собственные демонстрационные работы отдельно помечены, чтобы их не путать с заказами клиентов."
         preset="bloom"
       />
       {isLoading ? (
@@ -366,56 +444,80 @@ export const PublicPortfolioSection = ({
         </p>
       ) : items.length > 0 ? (
         <div className="public-portfolio-list">
-          {items.map((item, index) => (
-            <ScrollReveal
-              className="public-reveal"
-              key={item.id}
-              preset={index % 2 === 0 ? "drift-left" : "drift-right"}
-              delay={index * 0.14}
-            >
-              <article className="public-portfolio-card">
-                <div className="public-portfolio-image-wrap">
-                  {item.imageUrl ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={`${item.title} — изображение примера работы`}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div className="public-portfolio-image-placeholder">
-                      <MonitorSmartphone aria-hidden="true" />
-                      <span>Изображение добавляется</span>
+          {items.map((item, index) => {
+            const portfolioUrl = findPortfolioUrl(item.description)
+
+            return (
+              <ScrollReveal
+                className="public-reveal"
+                key={item.id}
+                preset={index % 2 === 0 ? "drift-left" : "drift-right"}
+                delay={index * 0.14}
+              >
+                <article className="public-portfolio-card">
+                  <div className="public-portfolio-image-wrap">
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={`${item.title} — ${item.badge}`}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className="public-portfolio-image-placeholder">
+                        <MonitorSmartphone aria-hidden="true" />
+                        <span>Изображение добавляется</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="public-portfolio-copy">
+                    <span className="public-portfolio-badge">
+                      <Sparkles aria-hidden="true" />
+                      {item.badge}
+                    </span>
+                    <h3>{item.title}</h3>
+                    <p className="public-portfolio-description">
+                      {item.description}
+                    </p>
+                    {item.highlights.length > 0 && (
+                      <ul className="public-portfolio-points">
+                        {item.highlights.map((highlight) => (
+                          <li key={highlight}>
+                            <Check aria-hidden="true" />
+                            {highlight}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="public-portfolio-actions">
+                      {portfolioUrl && (
+                        <Button
+                          asChild
+                          variant="outline"
+                          className="h-11 rounded-xl px-5"
+                        >
+                          <a
+                            href={portfolioUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Открыть сайт проекта
+                            <ArrowRight data-icon="inline-end" />
+                          </a>
+                        </Button>
+                      )}
+                      <Button asChild className="h-11 rounded-xl px-5">
+                        <a href="#contact">
+                          Обсудить ваш сайт
+                          <ArrowRight data-icon="inline-end" />
+                        </a>
+                      </Button>
                     </div>
-                  )}
-                </div>
-                <div className="public-portfolio-copy">
-                  <span className="public-portfolio-badge">
-                    <Sparkles aria-hidden="true" />
-                    {item.badge}
-                  </span>
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                  {item.highlights.length > 0 && (
-                    <ul className="public-portfolio-points">
-                      {item.highlights.map((highlight) => (
-                        <li key={highlight}>
-                          <Check aria-hidden="true" />
-                          {highlight}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <Button asChild className="h-11 rounded-xl px-5">
-                    <a href="#contact">
-                      Обсудить ваш сайт
-                      <ArrowRight data-icon="inline-end" />
-                    </a>
-                  </Button>
-                </div>
-              </article>
-            </ScrollReveal>
-          ))}
+                  </div>
+                </article>
+              </ScrollReveal>
+            )
+          })}
         </div>
       ) : (
         <p className="public-catalog-state">
@@ -500,6 +602,21 @@ const faqItems = [
     question: "На кого регистрируется домен?",
     answer:
       "Если проекту нужен домен, он регистрируется только на имя собственника будущего сайта, а не на исполнителя.",
+  },
+  {
+    question: "Как согласуются правки и передача сайта?",
+    answer:
+      "До старта отдельно договоримся о порядке и объёме правок, а также о том, какие файлы и доступы входят в передачу. Эти условия фиксируются вместе с составом работ, ценой и сроком.",
+  },
+  {
+    question: "Будут ли дополнительные расходы после запуска?",
+    answer:
+      "Домен, хостинг, платные сервисы и дальнейшее сопровождение могут оплачиваться отдельно. Если для выбранного решения они понадобятся, их стоимость и условия обсудим заранее — до подключения и начала работ.",
+  },
+  {
+    question: "Нужно ли продолжать платить за поддержку сайта?",
+    answer:
+      "Постоянная поддержка не добавляется автоматически. Если она вам нужна, отдельно согласуем её состав, сроки и стоимость; домен, хостинг и сторонние сервисы оплачиваются по условиям их поставщиков.",
   },
   {
     question: "Можно обратиться, если я ещё не выбрал формат?",

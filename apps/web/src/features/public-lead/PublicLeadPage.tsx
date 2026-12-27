@@ -40,7 +40,12 @@ export const PublicLeadPage = () => {
         isError={pricesQuery.isError}
         onChoose={setSelectedService}
       />
-      <PublicFormatsSection />
+      <PublicFormatsSection
+        items={prices}
+        isLoading={pricesQuery.isPending}
+        isError={pricesQuery.isError}
+        onChoose={setSelectedService}
+      />
       <PublicPortfolioSection
         items={portfolioItems}
         isLoading={portfolioQuery.isPending}
