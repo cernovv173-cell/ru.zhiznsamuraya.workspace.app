@@ -52,10 +52,10 @@ pnpm build
 
 APK собирается в облаке Expo (EAS Build) профилем `preview`; ключ подписи хранится в Expo и нужен, чтобы новые версии устанавливались поверх старых. Для сборки нужен `EXPO_TOKEN` аккаунта `wowass-team` в окружении.
 
-1. Повысьте `expo.version` и `expo.android.versionCode` в `app.json` (текущая сборка — версия 1.0.0, versionCode 1).
+1. Повысьте `expo.version` и `expo.android.versionCode` в `app.json` (текущая сборка — версия 1.1.0, versionCode 2).
 2. Из `apps/native` запустите `npx eas-cli build -p android --profile preview` и дождитесь статуса `FINISHED`.
 3. Скачайте APK по ссылке сборки, посчитайте размер и SHA-256 и загрузите файл в хранилище проекта Amazi.
-4. Запишите ID объекта, размер, контрольную сумму и версию в [`apps/api/src/features/mobile-app/android-release.ts`](../api/src/features/mobile-app/android-release.ts). Страница **Приложение** (`/app`) в веб-панели сразу начнёт отдавать новый файл; старый объект можно удалить из хранилища.
+4. Запишите ID объекта, размер, контрольную сумму и версию в [`apps/api/src/features/mobile-app/android-release.ts`](../api/src/features/mobile-app/android-release.ts). Страница **Приложение** (`/app`) в веб-панели начнёт отдавать новый файл после публикации API. Старый объект оставьте до проверки новой версии; затем его можно удалить, если он больше не нужен для отката.
 
 APK, ключи и каталог `android/` не добавляются в Git. Собранное приложение обращается к API по адресу, зафиксированному на момент сборки (сейчас — Preview из `config/mobile.json`), поэтому при переходе на постоянный домен APK нужно пересобрать.
 

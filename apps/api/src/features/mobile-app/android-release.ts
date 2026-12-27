@@ -18,13 +18,13 @@ export type AndroidRelease = {
 };
 
 export const currentAndroidRelease: AndroidRelease | null = {
-  version: "1.0.0",
-  buildNumber: 1,
+  version: "1.1.0",
+  buildNumber: 2,
   packageName: "ru.zhiznsamuraya.workspace.app",
-  fileName: "zhizn-samuraya-1.0.0.apk",
-  storageObjectId: "6de8919a-399a-4c79-a6b6-1dc914cb70e0",
-  sizeBytes: 113128313,
-  sha256: "56f1ef1b06b34c98049ff6f2060a7fb1fb27268bc405eee2730ea449911f9cee",
+  fileName: "zhizn-samuraya-1.1.0.apk",
+  storageObjectId: "93fa0137-63e5-480d-a2a7-8b62c9d6e8f0",
+  sizeBytes: 113794484,
+  sha256: "99a13d2503d585d5edf121dc5c33208af046d9e6272d1e2d5a37abe68d3f824d",
   minAndroidVersion: "7.0",
-  builtAt: "2026-12-26T17:09:35.731Z",
+  builtAt: "2026-12-26T22:08:30.859Z",
 };
