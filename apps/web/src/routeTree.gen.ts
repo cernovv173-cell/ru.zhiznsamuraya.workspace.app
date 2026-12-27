@@ -20,6 +20,7 @@ import { Route as ProjectsRouteImport } from "./routes/projects"
 import { Route as RequestRouteImport } from "./routes/request"
 import { Route as TemplatesRouteImport } from "./routes/templates"
 import { Route as WeekRouteImport } from "./routes/week"
+import { Route as WorkspaceRouteImport } from "./routes/workspace"
 import { Route as ProjectsProjectIdRouteImport } from "./routes/projects.$projectId"
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,6 +78,11 @@ const WeekRoute = WeekRouteImport.update({
   path: "/week",
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkspaceRoute = WorkspaceRouteImport.update({
+  id: "/workspace",
+  path: "/workspace",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
   id: "/$projectId",
   path: "/$projectId",
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   "/request": typeof RequestRoute
   "/templates": typeof TemplatesRoute
   "/week": typeof WeekRoute
+  "/workspace": typeof WorkspaceRoute
   "/projects/$projectId": typeof ProjectsProjectIdRoute
 }
 export interface FileRoutesByTo {
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   "/request": typeof RequestRoute
   "/templates": typeof TemplatesRoute
   "/week": typeof WeekRoute
+  "/workspace": typeof WorkspaceRoute
   "/projects/$projectId": typeof ProjectsProjectIdRoute
 }
 export interface FileRoutesById {
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   "/request": typeof RequestRoute
   "/templates": typeof TemplatesRoute
   "/week": typeof WeekRoute
+  "/workspace": typeof WorkspaceRoute
   "/projects/$projectId": typeof ProjectsProjectIdRoute
 }
 export interface FileRouteTypes {
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | "/request"
     | "/templates"
     | "/week"
+    | "/workspace"
     | "/projects/$projectId"
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | "/request"
     | "/templates"
     | "/week"
+    | "/workspace"
     | "/projects/$projectId"
   id:
     | "__root__"
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | "/request"
     | "/templates"
     | "/week"
+    | "/workspace"
     | "/projects/$projectId"
   fileRoutesById: FileRoutesById
 }
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   RequestRoute: typeof RequestRoute
   TemplatesRoute: typeof TemplatesRoute
   WeekRoute: typeof WeekRoute
+  WorkspaceRoute: typeof WorkspaceRoute
 }
 
 declare module "@tanstack/react-router" {
@@ -264,6 +277,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof WeekRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/workspace": {
+      id: "/workspace"
+      path: "/workspace"
+      fullPath: "/workspace"
+      preLoaderRoute: typeof WorkspaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/projects/$projectId": {
       id: "/projects/$projectId"
       path: "/$projectId"
@@ -298,6 +318,7 @@ const rootRouteChildren: RootRouteChildren = {
   RequestRoute: RequestRoute,
   TemplatesRoute: TemplatesRoute,
   WeekRoute: WeekRoute,
+  WorkspaceRoute: WorkspaceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

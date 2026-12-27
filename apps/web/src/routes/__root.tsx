@@ -14,6 +14,7 @@ const RootComponent = () => {
     select: (state) => state.location.pathname,
   })
   if (
+    pathname === "/" ||
     pathname === "/approval" ||
     pathname === "/portal" ||
     pathname === "/request"
@@ -37,7 +38,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           Вернитесь в рабочую зону — нужные разделы доступны из меню.
         </p>
         <Button asChild>
-          <Link to="/">Открыть рабочую зону</Link>
+          <Link to="/workspace">Открыть рабочую зону</Link>
         </Button>
       </main>
     ),

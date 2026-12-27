@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button"
 import { logoutAdmin } from "@/features/auth/auth.api"
 
 const navigation = [
-  { to: "/", label: "Сегодня", icon: LayoutDashboard, exact: true },
+  { to: "/workspace", label: "Сегодня", icon: LayoutDashboard, exact: true },
   { to: "/projects", label: "Проекты", icon: BriefcaseBusiness },
   { to: "/clients", label: "Клиенты", icon: UsersRound },
   { to: "/money", label: "Деньги", icon: CircleDollarSign },
@@ -74,7 +74,7 @@ const LogoutButton = ({ mobile = false }: { mobile?: boolean }) => {
 
 const Brand = ({ dark = false }: { dark?: boolean }) => (
   <Link
-    to="/"
+    to="/workspace"
     className={`workspace-brand flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring ${dark ? "workspace-brand-dark" : ""}`}
   >
     <BrandMark className="brand-symbol-small" />
