@@ -8,6 +8,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { AuthBoundary } from "@/features/auth/AuthBoundary"
+import { PublicCookieNotice } from "@/features/public-site/PublicCookieNotice"
 
 const RootComponent = () => {
   const pathname = useRouterState({
@@ -20,7 +21,12 @@ const RootComponent = () => {
     pathname === "/request" ||
     pathname === "/privacy"
   )
-    return <Outlet />
+    return (
+      <>
+        <Outlet />
+        <PublicCookieNotice />
+      </>
+    )
   return (
     <AuthBoundary>
       <Outlet />

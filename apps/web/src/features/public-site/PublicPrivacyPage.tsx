@@ -90,6 +90,25 @@ export const PublicPrivacyPage = () => (
 
       <section
         className="public-privacy-card"
+        id="cookies"
+        aria-labelledby="privacy-cookies"
+      >
+        <h2 id="privacy-cookies">Cookie-файлы и настройки браузера</h2>
+        <p>
+          В закрытой рабочей зоне используются технические cookie: служебная
+          cookie поддерживает вход администратора, а настройка меню запоминает
+          его состояние. Это не рекламные технологии и они не предназначены для
+          отслеживания посетителей.
+        </p>
+        <p>
+          Закрытие уведомления о cookie запоминается в локальном хранилище этого
+          браузера — это не cookie-файл. Сейчас аналитические и рекламные cookie
+          на сайте не используются.
+        </p>
+      </section>
+
+      <section
+        className="public-privacy-card"
         aria-labelledby="privacy-contact"
       >
         <h2 id="privacy-contact">Вопросы по заявке</h2>
