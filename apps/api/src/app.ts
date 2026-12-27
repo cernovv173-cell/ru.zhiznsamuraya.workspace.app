@@ -64,7 +64,6 @@ export const createApp = ({
         "Access-Control-Allow-Headers",
         [
           "Content-Type",
-          "Authorization",
           "X-Project-File-Name",
           "X-Project-File-Content-Type",
           "X-Project-File-Caption",

@@ -8,7 +8,6 @@ import {
   ListTodo,
   LogOut,
   ShieldCheck,
-  Smartphone,
   UsersRound,
 } from "lucide-react"
 import type { ReactNode } from "react"
@@ -26,7 +25,6 @@ const navigation = [
   { to: "/money", label: "Деньги", icon: CircleDollarSign },
   { to: "/knowledge", label: "Знания", icon: BookOpenText },
   { to: "/templates", label: "Шаблоны", icon: ListTodo },
-  { to: "/app", label: "Приложение", icon: Smartphone, desktopOnly: true },
 ] as const
 
 const activeFor = (pathname: string, item: (typeof navigation)[number]) =>
@@ -97,47 +95,22 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
       aria-label="Разделы рабочего пространства"
       className={mobile ? "grid grid-cols-6 gap-1" : "grid gap-1.5"}
     >
-      {navigation
-        .filter((item) => !mobile || !("desktopOnly" in item))
-        .map((item) => {
-          const Icon = item.icon
-          const active = activeFor(pathname, item)
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              aria-current={active ? "page" : undefined}
-              className={`workspace-nav-link ${mobile ? "workspace-nav-link-mobile" : ""} ${active ? "workspace-nav-link-active" : ""}`}
-            >
-              <Icon size={mobile ? 19 : 17} aria-hidden="true" />
-              <span>{item.label}</span>
-            </Link>
-          )
-        })}
+      {navigation.map((item) => {
+        const Icon = item.icon
+        const active = activeFor(pathname, item)
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={active ? "page" : undefined}
+            className={`workspace-nav-link ${mobile ? "workspace-nav-link-mobile" : ""} ${active ? "workspace-nav-link-active" : ""}`}
+          >
+            <Icon size={mobile ? 19 : 17} aria-hidden="true" />
+            <span>{item.label}</span>
+          </Link>
+        )
+      })}
     </nav>
-  )
-}
-
-const MobileAppLink = () => {
-  const active = useRouterState({
-    select: (state) => state.location.pathname === "/app",
-  })
-
-  return (
-    <Button
-      asChild
-      variant="ghost"
-      size="icon"
-      className={`size-10 rounded-xl ${active ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}
-    >
-      <Link
-        to="/app"
-        aria-label="Мобильное приложение"
-        aria-current={active ? "page" : undefined}
-      >
-        <Smartphone size={19} aria-hidden="true" />
-      </Link>
-    </Button>
   )
 }
 
@@ -192,7 +165,6 @@ export const WorkspaceLayout = ({
         <header className="workspace-mobile-header">
           <Brand />
           <div className="flex items-center gap-1">
-            <MobileAppLink />
             <LogoutButton mobile />
           </div>
         </header>

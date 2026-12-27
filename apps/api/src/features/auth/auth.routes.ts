@@ -57,61 +57,47 @@ export const createAuthRouter = (auth: AdminAuthConfig): Router => {
     response.json({ authenticated: true, username: auth.username });
   });
 
-  const handleLogin =
-    (returnToken: boolean) =>
-    (request: Request, response: Response, next: NextFunction) => {
-      const body = response.locals.input.body as z.infer<typeof loginSchema>;
-      const address = request.ip ?? request.socket.remoteAddress ?? "unknown";
+  const handleLogin = (
+    request: Request,
+    response: Response,
+    next: NextFunction,
+  ) => {
+    const body = response.locals.input.body as z.infer<typeof loginSchema>;
+    const address = request.ip ?? request.socket.remoteAddress ?? "unknown";
 
-      if (limiter.isBlocked(address)) {
-        response.setHeader("Retry-After", "900");
-        next(
-          new HttpError(
-            429,
-            "LOGIN_RATE_LIMITED",
-            "Слишком много попыток. Попробуйте через 15 минут.",
-          ),
-        );
-        return;
-      }
+    if (limiter.isBlocked(address)) {
+      response.setHeader("Retry-After", "900");
+      next(
+        new HttpError(
+          429,
+          "LOGIN_RATE_LIMITED",
+          "Слишком много попыток. Попробуйте через 15 минут.",
+        ),
+      );
+      return;
+    }
 
-      if (!verifyAdminCredentials(body.username, body.password, auth)) {
-        limiter.recordFailure(address);
-        next(
-          new HttpError(
-            401,
-            "INVALID_CREDENTIALS",
-            "Неверный логин или пароль.",
-          ),
-        );
-        return;
-      }
+    if (!verifyAdminCredentials(body.username, body.password, auth)) {
+      limiter.recordFailure(address);
+      next(
+        new HttpError(401, "INVALID_CREDENTIALS", "Неверный логин или пароль."),
+      );
+      return;
+    }
 
-      limiter.clearAddress(address);
-      const token = createAdminSessionToken(auth.sessionSecret);
-      if (!returnToken) {
-        response.setHeader(
-          "Set-Cookie",
-          createAdminCookie(token, auth.secureCookies),
-        );
-      }
-      response.status(200).json({
-        authenticated: true,
-        username: auth.username,
-        ...(returnToken ? { accessToken: token } : {}),
-      });
-    };
+    limiter.clearAddress(address);
+    const token = createAdminSessionToken(auth.sessionSecret);
+    response.setHeader(
+      "Set-Cookie",
+      createAdminCookie(token, auth.secureCookies),
+    );
+    response.status(200).json({
+      authenticated: true,
+      username: auth.username,
+    });
+  };
 
-  router.post(
-    "/login",
-    validateRequest({ body: loginSchema }),
-    handleLogin(false),
-  );
-  router.post(
-    "/mobile/login",
-    validateRequest({ body: loginSchema }),
-    handleLogin(true),
-  );
+  router.post("/login", validateRequest({ body: loginSchema }), handleLogin);
 
   clearSession(router, auth);
   return router;

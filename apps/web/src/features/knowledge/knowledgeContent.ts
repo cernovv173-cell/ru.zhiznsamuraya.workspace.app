@@ -5,11 +5,9 @@ import {
   ClipboardCheck,
   ContactRound,
   Globe2,
-  HardDriveDownload,
-  ShieldCheck,
 } from "lucide-react"
 
-export type KnowledgeCategory = "all" | "projects" | "sites" | "money" | "data"
+export type KnowledgeCategory = "all" | "projects" | "sites" | "money"
 
 export type KnowledgeArticle = {
   id: string
@@ -30,7 +28,6 @@ export const knowledgeCategories: {
   { value: "projects", label: "Проекты и клиенты" },
   { value: "sites", label: "Сайты" },
   { value: "money", label: "Деньги" },
-  { value: "data", label: "Данные и безопасность" },
 ]
 
 export const knowledgeArticles: KnowledgeArticle[] = [
@@ -108,35 +105,5 @@ export const knowledgeArticles: KnowledgeArticle[] = [
     ],
     icon: Banknote,
     iconTone: "green",
-  },
-  {
-    id: "sync-scope",
-    category: "data",
-    categoryLabel: "Данные и безопасность",
-    title: "Перед синхронизацией проверьте её состав",
-    summary:
-      "У мобильного приложения и веб-панели могут быть разные границы обмена данными.",
-    points: [
-      "В справке APK «Жизнь самурая» 1.9.3 для мобильной синхронизации описан ограниченный набор карточек клиентов и основных полей проектов.",
-      "Там отдельно указано, что пароли, оплаты, расходы, чеки, вложения, история общения и задачи в эту синхронизацию не входят.",
-      "Перед первой отправкой проверьте показанный состав и разрешите обмен только если понимаете, какие данные будут переданы.",
-    ],
-    icon: ShieldCheck,
-    iconTone: "blue",
-  },
-  {
-    id: "backup-recovery",
-    category: "data",
-    categoryLabel: "Данные и безопасность",
-    title: "Подготовьте копию до восстановления",
-    summary:
-      "Восстановление может заменить текущие записи, поэтому сначала сохраните их отдельно.",
-    points: [
-      "Для резервной копии мобильного приложения храните файл и парольную фразу раздельно: без фразы зашифрованную копию не открыть.",
-      "Перед восстановлением сделайте отдельную копию текущих данных и убедитесь, что выбрали нужный архив.",
-      "Эти правила описывают резервные копии Android-приложения из APK. Они не подтверждают, что веб-панель использует тот же способ шифрования или восстановления.",
-    ],
-    icon: HardDriveDownload,
-    iconTone: "sand",
   },
 ]

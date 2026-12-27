@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { BookOpenCheck, Search, ShieldCheck } from "lucide-react"
+import { BookOpenCheck, Search } from "lucide-react"
 import { Link } from "@tanstack/react-router"
 
 import { Badge } from "@/components/ui/badge"
@@ -202,22 +202,6 @@ export const KnowledgePage = () => {
           })}
         </section>
       )}
-
-      <Card className="workspace-panel mt-5 border-dashed">
-        <CardContent className="flex gap-3 p-4 sm:p-5">
-          <ShieldCheck
-            className="mt-0.5 shrink-0 text-primary"
-            size={18}
-            aria-hidden="true"
-          />
-          <p className="text-xs leading-5 text-muted-foreground">
-            Справочник составлен по материалам APK «Жизнь самурая» 1.9.3.
-            Описания шифрования, резервных копий и синхронизации относятся к
-            мобильному приложению и не являются обещанием таких же механизмов в
-            этой веб-панели.
-          </p>
-        </CardContent>
-      </Card>
     </WorkspaceLayout>
   )
 }

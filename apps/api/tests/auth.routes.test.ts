@@ -14,7 +14,6 @@ const SCRYPT_OPTIONS = {
   maxmem: 128 * 1024 * 1024,
 } as const;
 const password = "route-test-password-that-is-not-a-real-credential";
-const nativePreviewOrigin = "https://native.preview.example";
 const salt = randomBytes(16);
 const config = readConfig({
   ADMIN_USERNAME: "operator",
@@ -24,7 +23,7 @@ const config = readConfig({
   ),
   SESSION_SECRET: randomBytes(48).toString("base64url"),
   NODE_ENV: "test",
-  WEB_ORIGINS: `http://127.0.0.1:5173,${nativePreviewOrigin}`,
+  WEB_ORIGINS: "http://127.0.0.1:5173",
 });
 
 test("auth routes expose only the login screen state and require a valid admin session", async () => {
@@ -88,62 +87,52 @@ test("auth routes expose only the login screen state and require a valid admin s
     });
     assert.equal(privateDataWithCookie.status, 503);
 
+    const bearerToken = decodeURIComponent(
+      cookie.slice(cookie.indexOf("=") + 1),
+    );
+    const privateDataWithBearer = await fetch(`${baseUrl}/api/workspace`, {
+      headers: { Authorization: `Bearer ${bearerToken}` },
+    });
+    assert.equal(privateDataWithBearer.status, 401);
+
+    const bearerSession = await fetch(`${baseUrl}/api/auth/session`, {
+      headers: { Authorization: `Bearer ${bearerToken}` },
+    });
+    assert.equal(bearerSession.status, 401);
+
     const mobileLogin = await fetch(`${baseUrl}/api/auth/mobile/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: "operator", password }),
     });
-    assert.equal(mobileLogin.status, 200);
-    assert.equal(mobileLogin.headers.get("set-cookie"), null);
-    const mobileSession = (await mobileLogin.json()) as {
-      authenticated: boolean;
-      username: string;
-      accessToken: string;
-    };
-    assert.equal(mobileSession.authenticated, true);
-    assert.equal(mobileSession.username, "operator");
-    assert.equal(typeof mobileSession.accessToken, "string");
-    assert.ok(mobileSession.accessToken.length > 40);
+    assert.equal(mobileLogin.status, 404);
 
-    const authenticatedMobileSession = await fetch(
-      `${baseUrl}/api/auth/session`,
-      {
-        headers: { Authorization: `Bearer ${mobileSession.accessToken}` },
-      },
+    const mobileRelease = await fetch(
+      `${baseUrl}/api/workspace/mobile-app/android`,
+      { headers: { Cookie: cookie } },
     );
-    assert.equal(authenticatedMobileSession.status, 200);
-    assert.deepEqual(await authenticatedMobileSession.json(), {
-      authenticated: true,
-      username: "operator",
-    });
+    assert.equal(mobileRelease.status, 404);
 
-    const privateDataWithBearer = await fetch(`${baseUrl}/api/workspace`, {
-      headers: { Authorization: `Bearer ${mobileSession.accessToken}` },
-    });
-    assert.equal(privateDataWithBearer.status, 503);
+    const mobileDownload = await fetch(
+      `${baseUrl}/api/workspace/mobile-app/android/download`,
+      { headers: { Cookie: cookie } },
+    );
+    assert.equal(mobileDownload.status, 404);
 
-    const invalidBearerWithCookie = await fetch(`${baseUrl}/api/auth/session`, {
-      headers: {
-        Cookie: cookie,
-        Authorization: "Bearer malformed-token",
-      },
-    });
-    assert.equal(invalidBearerWithCookie.status, 401);
-
-    const bearerPreflight = await fetch(`${baseUrl}/api/auth/session`, {
+    const webPreflight = await fetch(`${baseUrl}/api/auth/session`, {
       method: "OPTIONS",
       headers: {
-        Origin: nativePreviewOrigin,
-        "Access-Control-Request-Headers": "authorization,content-type",
+        Origin: "http://127.0.0.1:5173",
+        "Access-Control-Request-Headers": "content-type",
       },
     });
-    assert.equal(bearerPreflight.status, 204);
+    assert.equal(webPreflight.status, 204);
     assert.equal(
-      bearerPreflight.headers.get("access-control-allow-origin"),
-      nativePreviewOrigin,
+      webPreflight.headers.get("access-control-allow-origin"),
+      "http://127.0.0.1:5173",
     );
-    assert.match(
-      bearerPreflight.headers.get("access-control-allow-headers") ?? "",
+    assert.doesNotMatch(
+      webPreflight.headers.get("access-control-allow-headers") ?? "",
       /Authorization/u,
     );
 

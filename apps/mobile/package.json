@@ -1,9 +1,0 @@
-{
-  "name": "native-webview-application",
-  "version": "1.0.0",
-  "private": true,
-  "scripts": {
-    "check": "node --test scripts/check-config.test.mjs",
-    "signing:android": "node scripts/create-android-signing.mjs"
-  }
-}

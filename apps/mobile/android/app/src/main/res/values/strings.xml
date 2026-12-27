@@ -1,6 +1,0 @@
-<resources>
-    <string name="app_name">Жизнь самурая</string>
-    <string name="load_error">Не удалось открыть рабочую зону. Проверьте интернет и попробуйте ещё раз.</string>
-    <string name="retry">Повторить</string>
-    <string name="config_error">Укажите корректный HTTPS-адрес в config/mobile.json.</string>
-</resources>

@@ -17,12 +17,6 @@ export default defineConfig({
   },
   server: {
     host: "127.0.0.1",
-    cors: {
-      origin: [
-        "https://b21b6313-17fc-4195-b369-c4bdc3220d4b.preview.8evo.ru",
-        "https://b21b6313-17fc-4195-b369-c4bdc3220d4b.preview.amazi.pro",
-      ],
-    },
     proxy: {
       "/api": {
         target: "http://127.0.0.1:3000",

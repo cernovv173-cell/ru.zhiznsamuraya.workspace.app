@@ -7,7 +7,6 @@ import { HttpError } from "../../lib/http/http-error.js";
 import { validateRequest } from "../../lib/http/validate-request.js";
 import type { AdminAuthConfig } from "../auth/auth.security.js";
 import { requireAdmin } from "../auth/auth.security.js";
-import { createMobileAppRouter } from "../mobile-app/mobile-app.routes.js";
 import { createProjectApprovalsShareRouter } from "./project-approvals-share.routes.js";
 import { createProjectContractsRouter } from "./project-contracts.routes.js";
 import { createProjectFilesRouter } from "./project-files.routes.js";
@@ -1188,11 +1187,6 @@ export const createWorkspaceRouter = ({
     }),
   );
   router.use(createProjectTemplatesRouter({ database }));
-  router.use(
-    createMobileAppRouter({
-      storage: storage ?? { apiUrl: undefined, projectToken: undefined },
-    }),
-  );
 
   return router;
 };

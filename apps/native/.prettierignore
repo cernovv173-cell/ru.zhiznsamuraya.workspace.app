@@ -1,8 +1,0 @@
-node_modules
-dist
-.expo
-android
-ios
-pnpm-lock.yaml
-src/uniwind-types.d.ts
-expo-env.d.ts

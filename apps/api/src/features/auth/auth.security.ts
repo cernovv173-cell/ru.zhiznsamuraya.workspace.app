@@ -98,14 +98,8 @@ export const readAdminCookie = (request: Request) => {
   }
 };
 
-export const readAdminSessionToken = (request: Request) => {
-  const authorization = request.header("authorization");
-  if (authorization !== undefined) {
-    const match = /^Bearer ([^\s]+)$/u.exec(authorization);
-    return match?.[1];
-  }
-  return readAdminCookie(request);
-};
+export const readAdminSessionToken = (request: Request) =>
+  readAdminCookie(request);
 
 export const createAdminCookie = (token: string, secure: boolean) =>
   `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_DURATION_SECONDS}; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`;
