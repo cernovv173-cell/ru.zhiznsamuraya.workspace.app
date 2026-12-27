@@ -28,6 +28,8 @@ export const createApp = ({
   const allowedOrigins = new Set(config.allowedOrigins);
 
   app.disable("x-powered-by");
+  // Amazi routes requests through one reverse-proxy hop before the API.
+  app.set("trust proxy", 1);
   app.use(helmet());
   app.use(
     pinoHttp({
