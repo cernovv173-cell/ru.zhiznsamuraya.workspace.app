@@ -5,6 +5,7 @@ import {
   Banknote,
   BriefcaseBusiness,
   CalendarClock,
+  CalendarDays,
   PhoneCall,
   Plus,
   UsersRound,
@@ -123,12 +124,20 @@ const DashboardPage = () => {
       title="Сегодня"
       description="Ваши дела, проекты и движение денег — в одном месте."
       action={
-        <Button asChild className="rounded-xl">
-          <Link to="/projects">
-            <Plus data-icon="inline-start" size={16} />
-            Новый проект
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" className="rounded-xl">
+            <Link to="/week" search={{ week: undefined }}>
+              <CalendarDays data-icon="inline-start" size={16} />
+              План на неделю
+            </Link>
+          </Button>
+          <Button asChild className="rounded-xl">
+            <Link to="/projects">
+              <Plus data-icon="inline-start" size={16} />
+              Новый проект
+            </Link>
+          </Button>
+        </div>
       }
     >
       <section

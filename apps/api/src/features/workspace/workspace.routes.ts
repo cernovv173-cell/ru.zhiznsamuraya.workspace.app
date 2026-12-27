@@ -10,6 +10,8 @@ import { requireAdmin } from "../auth/auth.security.js";
 import { createProjectApprovalsShareRouter } from "./project-approvals-share.routes.js";
 import { createProjectContractsRouter } from "./project-contracts.routes.js";
 import { createProjectFilesRouter } from "./project-files.routes.js";
+import { createProjectPlanningRouter } from "./project-planning.routes.js";
+import { createProjectPortalAdminRouter } from "./project-portal.routes.js";
 import {
   decryptProjectRegistrarCredentials,
   encryptProjectRegistrarCredentials,
@@ -350,6 +352,7 @@ export const createWorkspaceRouter = ({
               contextType: true,
               contextId: true,
               contextTitle: true,
+              clientVisible: true,
               createdAt: true,
             },
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -357,6 +360,14 @@ export const createWorkspaceRouter = ({
           materials: { orderBy: [{ dueAt: "asc" }, { requestedAt: "asc" }] },
           changeRequests: { orderBy: [{ createdAt: "desc" }] },
           renewals: { orderBy: [{ renewalAt: "asc" }] },
+          paymentStages: {
+            include: { payment: { select: { id: true, paidAt: true } } },
+            orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }],
+          },
+          estimateItems: {
+            orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+          },
+          portalShare: { select: { expiresAt: true, revokedAt: true } },
         },
         orderBy: [{ updatedAt: "desc" }, { title: "asc" }],
       }),
@@ -365,7 +376,7 @@ export const createWorkspaceRouter = ({
     response.json({
       clients,
       projects: projects.map((project) => {
-        const { client: relatedClient, ...projectData } = project;
+        const { client: relatedClient, portalShare, ...projectData } = project;
         return {
           ...projectData,
           totalKopecks: project.totalKopecks.toString(),
@@ -402,6 +413,23 @@ export const createWorkspaceRouter = ({
             ...renewal,
             amountKopecks: renewal.amountKopecks?.toString() ?? null,
           })),
+          paymentStages: (project.paymentStages ?? []).map((stage) => ({
+            ...stage,
+            amountKopecks: stage.amountKopecks.toString(),
+            payment: stage.payment
+              ? { id: stage.payment.id, paidAt: stage.payment.paidAt }
+              : null,
+          })),
+          estimateItems: (project.estimateItems ?? []).map((item) => ({
+            ...item,
+            amountKopecks: item.amountKopecks.toString(),
+          })),
+          portalHasActiveShare: Boolean(
+            portalShare &&
+            !portalShare.revokedAt &&
+            portalShare.expiresAt > new Date(),
+          ),
+          portalShareExpiresAt: portalShare?.expiresAt ?? null,
         };
       }),
     });
@@ -662,6 +690,10 @@ export const createWorkspaceRouter = ({
           materials: [],
           changeRequests: [],
           renewals: [],
+          paymentStages: [],
+          estimateItems: [],
+          portalHasActiveShare: false,
+          portalShareExpiresAt: null,
         },
       });
     },
@@ -1179,6 +1211,8 @@ export const createWorkspaceRouter = ({
 
   router.use(createProjectWorkflowRouter({ database }));
   router.use(createProjectContractsRouter({ database }));
+  router.use(createProjectPlanningRouter({ database }));
+  router.use(createProjectPortalAdminRouter({ database }));
   router.use(createProjectApprovalsShareRouter({ database }));
   router.use(
     createProjectFilesRouter({

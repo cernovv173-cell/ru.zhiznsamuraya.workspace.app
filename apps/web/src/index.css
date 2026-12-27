@@ -1018,6 +1018,115 @@
   box-shadow: 0 1px 3px rgb(43 35 28 / 12%);
 }
 
+.estimate-print-document {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm;
+  }
+
+  body {
+    background: white !important;
+    color: #171717 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .estimate-print-document,
+  .estimate-print-document * {
+    visibility: visible !important;
+  }
+
+  .estimate-print-document {
+    position: fixed;
+    inset: 0;
+    display: block !important;
+    width: 100%;
+    background: white;
+    color: #171717;
+    font-family: Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .estimate-print-header {
+    margin-bottom: 22px;
+    border-bottom: 2px solid #b64f7d;
+    padding-bottom: 14px;
+  }
+
+  .estimate-print-header h1 {
+    margin: 5px 0;
+    font-size: 24pt;
+  }
+
+  .estimate-print-header p,
+  .estimate-print-meta p,
+  .estimate-print-payments p {
+    margin: 4px 0;
+  }
+
+  .estimate-print-eyebrow {
+    color: #6d5d6b;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+
+  .estimate-print-meta {
+    margin-bottom: 18px;
+  }
+
+  .estimate-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 18px;
+  }
+
+  .estimate-print-table th,
+  .estimate-print-table td {
+    border: 1px solid #d4cbd2;
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .estimate-print-table th:last-child,
+  .estimate-print-table td:last-child {
+    text-align: right;
+  }
+
+  .estimate-print-table thead {
+    background: #f7eef4;
+  }
+
+  .estimate-print-table tfoot {
+    font-size: 12pt;
+    font-weight: 700;
+  }
+
+  .estimate-print-payments {
+    margin-top: 22px;
+  }
+
+  .estimate-print-payments h2 {
+    margin-bottom: 8px;
+    font-size: 14pt;
+  }
+
+  .estimate-print-note,
+  .estimate-print-disclaimer {
+    margin-top: 16px;
+    color: #514851;
+    font-size: 9pt;
+  }
+}
+
 @media (max-width: 900px) {
   .login-content {
     grid-template-columns: minmax(0, 0.9fr) minmax(310px, 0.95fr);
@@ -1078,7 +1187,7 @@
 
   .workspace-main-column {
     margin-left: 0;
-    padding-bottom: 78px;
+    padding-bottom: 138px;
   }
 
   .workspace-mobile-header {

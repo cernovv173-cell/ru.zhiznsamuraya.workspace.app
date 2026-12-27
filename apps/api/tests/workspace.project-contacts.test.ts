@@ -56,6 +56,10 @@ const createMemoryDatabase = () => {
     nextAction: "Согласовать структуру",
     nextActionAt: null,
     notes: "",
+    portalShare: {
+      expiresAt: new Date("2027-01-15T12:00:00.000Z"),
+      revokedAt: null,
+    },
     client: { name: "Анна Иванова" },
     payments: [],
     expenses: [],
@@ -227,10 +231,22 @@ test("project contact routes persist multiple contacts and remain admin-only", a
     });
     assert.equal(workspaceResponse.status, 200);
     const workspace = (await workspaceResponse.json()) as {
-      projects: Array<{ id: string; contacts: StoredProjectContact[] }>;
+      projects: Array<{
+        id: string;
+        contacts: StoredProjectContact[];
+        portalHasActiveShare: boolean;
+        portalShareExpiresAt: string;
+        portalShare?: unknown;
+      }>;
     };
     assert.equal(workspace.projects[0]?.id, projectId);
     assert.equal(workspace.projects[0]?.contacts.length, 2);
+    assert.equal(workspace.projects[0]?.portalHasActiveShare, true);
+    assert.equal(
+      workspace.projects[0]?.portalShareExpiresAt,
+      "2027-01-15T12:00:00.000Z",
+    );
+    assert.equal("portalShare" in (workspace.projects[0] ?? {}), false);
 
     const emptyPatch = await fetch(`${collectionUrl}/${created.contact.id}`, {
       method: "PATCH",

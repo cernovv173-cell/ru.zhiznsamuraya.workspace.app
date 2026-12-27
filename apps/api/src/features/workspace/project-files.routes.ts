@@ -12,6 +12,7 @@ import { getProjectOperationsDatabase } from "./project-operations.shared.js";
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const projectParamsSchema = z.object({ projectId: z.uuid() });
 const fileParamsSchema = z.object({ projectId: z.uuid(), fileId: z.uuid() });
+const fileVisibilityBodySchema = z.object({ clientVisible: z.boolean() });
 const contextTypes = [
   "PROJECT",
   "TASK",
@@ -31,6 +32,7 @@ const fileSelect = {
   contextType: true,
   contextId: true,
   contextTitle: true,
+  clientVisible: true,
   createdAt: true,
 } as const;
 
@@ -429,6 +431,36 @@ export const createProjectFilesRouter = ({
         `attachment; filename*=UTF-8''${encodedName}`,
       );
       response.status(200).send(bytes);
+    },
+  );
+
+  router.patch(
+    "/projects/:projectId/files/:fileId/visibility",
+    validateRequest({
+      params: fileParamsSchema,
+      body: fileVisibilityBodySchema,
+    }),
+    async (_request, response) => {
+      const { projectId, fileId } = response.locals.input.params as z.infer<
+        typeof fileParamsSchema
+      >;
+      const { clientVisible } = response.locals.input.body as z.infer<
+        typeof fileVisibilityBodySchema
+      >;
+      const client = getProjectOperationsDatabase(database);
+      const updated = await client.workspaceProjectFile.updateMany({
+        where: { id: fileId, projectId },
+        data: { clientVisible },
+      });
+      if (updated.count === 0)
+        throw new HttpError(404, "FILE_NOT_FOUND", "Файл не найден.");
+      const file = await client.workspaceProjectFile.findFirst({
+        where: { id: fileId, projectId },
+        select: fileSelect,
+      });
+      response.json({
+        file: file && { ...file, sizeBytes: file.sizeBytes.toString() },
+      });
     },
   );
 

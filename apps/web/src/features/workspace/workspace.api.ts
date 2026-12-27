@@ -200,6 +200,7 @@ export type WorkspaceProjectFile = {
   contextType: WorkspaceProjectFileContextType
   contextId: string | null
   contextTitle: string | null
+  clientVisible: boolean
   createdAt: string
 }
 
@@ -209,6 +210,28 @@ export type WorkspaceProjectTemplate = {
   description: string
   taskTitles: string[]
   checkTitles: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type WorkspaceProjectPaymentStage = {
+  id: string
+  projectId: string
+  title: string
+  amountKopecks: string
+  dueAt: string
+  paymentId: string | null
+  payment: { id: string; paidAt: string } | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type WorkspaceProjectEstimateItem = {
+  id: string
+  projectId: string
+  title: string
+  amountKopecks: string
+  position: number
   createdAt: string
   updatedAt: string
 }
@@ -237,6 +260,10 @@ export type WorkspaceProject = {
   materials: WorkspaceProjectMaterial[]
   changeRequests: WorkspaceProjectChangeRequest[]
   renewals: WorkspaceProjectRenewal[]
+  paymentStages: WorkspaceProjectPaymentStage[]
+  estimateItems: WorkspaceProjectEstimateItem[]
+  portalHasActiveShare: boolean
+  portalShareExpiresAt: string | null
 }
 
 export type WorkspaceData = {
@@ -431,6 +458,16 @@ export const deleteProjectFile = async (projectId: string, fileId: string) => {
     { method: "DELETE" }
   )
 }
+
+export const setProjectFileClientVisible = (
+  projectId: string,
+  fileId: string,
+  clientVisible: boolean
+) =>
+  fetchJson<{ file: WorkspaceProjectFile }>(
+    `/api/workspace/projects/${projectId}/files/${fileId}/visibility`,
+    { method: "PATCH", body: { clientVisible } }
+  )
 
 export const updateProject = (
   projectId: string,
@@ -748,6 +785,130 @@ export const deleteProjectContact = async (
     { method: "DELETE" }
   )
 }
+
+export type ProjectPaymentStageInput = Pick<
+  WorkspaceProjectPaymentStage,
+  "title" | "amountKopecks" | "dueAt"
+>
+
+export const createPaymentStage = (
+  projectId: string,
+  input: ProjectPaymentStageInput
+) =>
+  fetchJson<{ paymentStage: WorkspaceProjectPaymentStage }>(
+    `/api/workspace/projects/${projectId}/payment-stages`,
+    { method: "POST", body: input }
+  )
+
+export const updatePaymentStage = (
+  projectId: string,
+  stageId: string,
+  input: Partial<ProjectPaymentStageInput>
+) =>
+  fetchJson<{ paymentStage: WorkspaceProjectPaymentStage }>(
+    `/api/workspace/projects/${projectId}/payment-stages/${stageId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deletePaymentStage = async (
+  projectId: string,
+  stageId: string
+) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/payment-stages/${stageId}`,
+    { method: "DELETE" }
+  )
+}
+
+export const receivePaymentStage = (
+  projectId: string,
+  stageId: string,
+  paidAt: string
+) =>
+  fetchJson<{ paymentStage: WorkspaceProjectPaymentStage }>(
+    `/api/workspace/projects/${projectId}/payment-stages/${stageId}/receive`,
+    { method: "POST", body: { paidAt } }
+  )
+
+export type EstimateItemInput = Pick<
+  WorkspaceProjectEstimateItem,
+  "title" | "amountKopecks"
+>
+
+export const createEstimateItem = (
+  projectId: string,
+  input: EstimateItemInput
+) =>
+  fetchJson<{ estimateItem: WorkspaceProjectEstimateItem }>(
+    `/api/workspace/projects/${projectId}/estimate-items`,
+    { method: "POST", body: input }
+  )
+
+export const updateEstimateItem = (
+  projectId: string,
+  itemId: string,
+  input: Partial<EstimateItemInput>
+) =>
+  fetchJson<{ estimateItem: WorkspaceProjectEstimateItem }>(
+    `/api/workspace/projects/${projectId}/estimate-items/${itemId}`,
+    { method: "PATCH", body: input }
+  )
+
+export const deleteEstimateItem = async (projectId: string, itemId: string) => {
+  await fetchJson<null>(
+    `/api/workspace/projects/${projectId}/estimate-items/${itemId}`,
+    { method: "DELETE" }
+  )
+}
+
+export const createProjectPortal = async (
+  projectId: string,
+  expiresInDays: number
+) =>
+  requireData(
+    await fetchJson<{ token: string; expiresAt: string }>(
+      `/api/workspace/projects/${projectId}/portal`,
+      { method: "POST", body: { expiresInDays } }
+    )
+  )
+
+export const revokeProjectPortal = async (projectId: string) => {
+  await fetchJson<null>(`/api/workspace/projects/${projectId}/portal`, {
+    method: "DELETE",
+  })
+}
+
+export type PublicProjectPortal = {
+  title: string
+  status: WorkspaceProject["status"]
+  deadlineAt: string | null
+  nextAction: string
+  nextActionAt: string | null
+  files: Array<
+    Pick<
+      WorkspaceProjectFile,
+      "id" | "fileName" | "contentType" | "sizeBytes" | "createdAt"
+    >
+  >
+}
+
+export const getPublicProjectPortal = async (
+  token: string,
+  signal?: AbortSignal
+) =>
+  requireData(
+    await fetchJson<{ project: PublicProjectPortal; expiresAt: string }>(
+      "/api/public/portals/lookup",
+      { method: "POST", body: { token }, signal }
+    )
+  )
+
+export const downloadPublicPortalFile = (token: string, fileId: string) =>
+  fetch("/api/public/portals/download", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, fileId }),
+  })
 
 export const createPayment = (projectId: string, input: NewPayment) =>
   fetchJson<{ payment: WorkspacePayment }>(

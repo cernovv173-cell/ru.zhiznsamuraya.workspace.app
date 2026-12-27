@@ -196,6 +196,9 @@ model WorkspaceProject {
   materials           WorkspaceProjectMaterial[]
   changeRequests      WorkspaceProjectChangeRequest[]
   renewals            WorkspaceProjectRenewal[]
+  paymentStages       WorkspaceProjectPaymentStage[]
+  estimateItems       WorkspaceProjectEstimateItem[]
+  portalShare         WorkspaceProjectPortalShare?
 
   @@index([status, deadlineAt])
   @@index([clientId, createdAt])
@@ -203,14 +206,15 @@ model WorkspaceProject {
 }
 
 model WorkspacePayment {
-  id            String           @id @default(uuid()) @db.Uuid
-  projectId     String           @map("project_id") @db.Uuid
-  amountKopecks BigInt           @map("amount_kopecks")
+  id            String                        @id @default(uuid()) @db.Uuid
+  projectId     String                        @map("project_id") @db.Uuid
+  amountKopecks BigInt                        @map("amount_kopecks")
   kind          PaymentKind
-  paidAt        DateTime         @default(now()) @map("paid_at") @db.Timestamptz(3)
-  note          String           @default("") @db.VarChar(500)
-  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  project       WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  paidAt        DateTime                      @default(now()) @map("paid_at") @db.Timestamptz(3)
+  note          String                        @default("") @db.VarChar(500)
+  createdAt     DateTime                      @default(now()) @map("created_at") @db.Timestamptz(3)
+  project       WorkspaceProject              @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  paymentStage  WorkspaceProjectPaymentStage?
 
   @@index([projectId, paidAt])
   @@map("workspace_payments")
@@ -381,12 +385,57 @@ model WorkspaceProjectFile {
   contextType     ProjectFileContextType @default(PROJECT) @map("context_type")
   contextId       String?                @map("context_id") @db.Uuid
   contextTitle    String?                @map("context_title") @db.VarChar(200)
+  clientVisible   Boolean                @default(false) @map("client_visible")
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
   project         WorkspaceProject       @relation(fields: [projectId], references: [id], onDelete: Restrict)
 
   @@index([projectId, createdAt])
   @@index([projectId, contextType, contextId])
   @@map("workspace_project_files")
+}
+
+model WorkspaceProjectPaymentStage {
+  id            String            @id @default(uuid()) @db.Uuid
+  projectId     String            @map("project_id") @db.Uuid
+  title         String            @db.VarChar(160)
+  amountKopecks BigInt            @map("amount_kopecks")
+  dueAt         DateTime          @map("due_at") @db.Timestamptz(3)
+  paymentId     String?           @unique @map("payment_id") @db.Uuid
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project       WorkspaceProject  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  payment       WorkspacePayment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, dueAt])
+  @@map("workspace_project_payment_stages")
+}
+
+model WorkspaceProjectEstimateItem {
+  id            String           @id @default(uuid()) @db.Uuid
+  projectId     String           @map("project_id") @db.Uuid
+  title         String           @db.VarChar(200)
+  amountKopecks BigInt           @map("amount_kopecks")
+  position      Int              @default(0)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project       WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, position])
+  @@map("workspace_project_estimate_items")
+}
+
+model WorkspaceProjectPortalShare {
+  id        String           @id @default(uuid()) @db.Uuid
+  projectId String           @unique @map("project_id") @db.Uuid
+  tokenHash String?          @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime?        @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project   WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([tokenHash, expiresAt])
+  @@map("workspace_project_portal_shares")
 }
 
 model WorkspaceProjectTemplate {

@@ -13,7 +13,7 @@ const RootComponent = () => {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
-  if (pathname === "/approval") return <Outlet />
+  if (pathname === "/approval" || pathname === "/portal") return <Outlet />
   return (
     <AuthBoundary>
       <Outlet />

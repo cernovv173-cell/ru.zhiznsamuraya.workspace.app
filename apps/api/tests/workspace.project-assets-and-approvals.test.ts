@@ -53,6 +53,7 @@ type FileRecord = {
   contextType: string;
   contextId: string | null;
   contextTitle: string;
+  clientVisible: boolean;
   createdAt: Date;
 };
 
@@ -150,7 +151,12 @@ const createTestServer = () => {
       }: {
         data: Omit<FileRecord, "id" | "createdAt">;
       }) => {
-        const file = { ...data, id: randomUUID(), createdAt: new Date() };
+        const file = {
+          ...data,
+          clientVisible: false,
+          id: randomUUID(),
+          createdAt: new Date(),
+        };
         files.push(file);
         const { storageObjectId: _storageObjectId, ...selectedFile } = file;
         return selectedFile;
@@ -163,6 +169,20 @@ const createTestServer = () => {
         files.find(
           (file) => file.id === where.id && file.projectId === where.projectId,
         ) ?? null,
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { id: string; projectId: string };
+        data: { clientVisible: boolean };
+      }) => {
+        const file = files.find(
+          (item) => item.id === where.id && item.projectId === where.projectId,
+        );
+        if (!file) return { count: 0 };
+        Object.assign(file, data);
+        return { count: 1 };
+      },
       delete: async ({ where }: { where: { id: string } }) => {
         const index = files.findIndex((file) => file.id === where.id);
         if (index < 0) throw new Error("File not found");
@@ -329,6 +349,17 @@ test("project files stay private and round-trip through managed storage", async 
     assert.equal("storageObjectId" in (listedPayload.files[0] ?? {}), false);
 
     const fileId = String(uploadedPayload.file.id);
+    assert.equal(uploadedPayload.file.clientVisible, false);
+    const hiddenForClient = await fetch(`${filesUrl}/${fileId}/visibility`, {
+      method: "PATCH",
+      headers: {
+        Cookie: fixture.cookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ clientVisible: true }),
+    });
+    assert.equal(hiddenForClient.status, 200);
+    assert.equal(fixture.files[0]?.clientVisible, true);
     const downloadUrl = `${filesUrl}/${fileId}/download`;
     assert.equal((await fetch(downloadUrl)).status, 401);
     const downloaded = await fetch(downloadUrl, {

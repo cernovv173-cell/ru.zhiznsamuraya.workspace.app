@@ -4,6 +4,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Banknote,
+  CalendarClock,
   CirclePlus,
   Receipt,
   WalletCards,
@@ -11,6 +12,7 @@ import {
 import { type FormEvent, useState } from "react"
 import { toast } from "sonner"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -31,10 +33,12 @@ import {
   getProjectBalanceKopecks,
   getWorkspace,
   rublesToKopecks,
+  toDateInputValue,
   toDateTimeLocalValue,
   type NewExpense,
   type NewPayment,
 } from "@/features/workspace/workspace.api"
+import { pluralizeRu } from "@/lib/russianPlural"
 
 const dateTimeNow = () => toDateTimeLocalValue(new Date().toISOString())
 
@@ -278,7 +282,8 @@ const MoneyPage = () => {
     )
 
   const { projects } = query.data
-  const monthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`
+  const currentMonthDate = new Date()
+  const monthKey = `${currentMonthDate.getFullYear()}-${String(currentMonthDate.getMonth() + 1).padStart(2, "0")}`
   const isCurrentMonth = (value: string) => {
     const date = new Date(value)
     return (
@@ -328,13 +333,68 @@ const MoneyPage = () => {
       const balance = getProjectBalanceKopecks(project)
       return sum + (balance > 0n ? balance : 0n)
     }, 0n)
+  const todayStart = new Date(currentMonthDate)
+  todayStart.setHours(0, 0, 0, 0)
+  const plannedStages = projects.flatMap((project) =>
+    project.paymentStages
+      .filter((stage) => !stage.paymentId)
+      .map((stage) => ({
+        ...stage,
+        projectTitle: project.title,
+        projectId: project.id,
+      }))
+  )
+  const overdueStages = plannedStages.filter((stage) => {
+    const due = new Date(stage.dueAt)
+    due.setHours(0, 0, 0, 0)
+    return due < todayStart
+  })
+  const monthKeyFor = (value: string) => toDateInputValue(value).slice(0, 7)
+  const forecastMonths = Array.from({ length: 6 }, (_, offset) => {
+    const date = new Date(
+      currentMonthDate.getFullYear(),
+      currentMonthDate.getMonth() + offset,
+      1
+    )
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`
+    const stages = plannedStages.filter(
+      (stage) => monthKeyFor(stage.dueAt) === key
+    )
+    return {
+      key,
+      label: new Intl.DateTimeFormat("ru-RU", {
+        month: "short",
+        year: "numeric",
+      }).format(date),
+      stages,
+      total: stages.reduce(
+        (sum, stage) => sum + BigInt(stage.amountKopecks),
+        0n
+      ),
+    }
+  })
+  const forecastMonthKeys = new Set(forecastMonths.map((month) => month.key))
+  const forecastTotal = forecastMonths.reduce(
+    (sum, month) => sum + month.total,
+    0n
+  )
+  const plannedRows = [
+    ...new Map(
+      [
+        ...overdueStages,
+        ...plannedStages.filter((stage) =>
+          forecastMonthKeys.has(monthKeyFor(stage.dueAt))
+        ),
+      ].map((stage) => [stage.id, stage] as const)
+    ).values(),
+  ].sort((left, right) => Date.parse(left.dueAt) - Date.parse(right.dueAt))
   const visibleEvents = events
     .filter((event) => eventType === "ALL" || event.type === eventType)
     .slice(0, 30)
   const monthLabel = new Intl.DateTimeFormat("ru-RU", {
     month: "long",
     year: "numeric",
-  }).format(new Date())
+  }).format(currentMonthDate)
 
   return (
     <WorkspaceLayout
@@ -382,7 +442,99 @@ const MoneyPage = () => {
       <Card className="workspace-panel">
         <div className="workspace-panel-heading">
           <div>
-            <p className="eyebrow">ИСТОРИЯ</p>
+            <p className="eyebrow">ПЛАН · ОТДЕЛЬНО ОТ ФАКТИЧЕСКИХ ОПЕРАЦИЙ</p>
+            <h2 className="mt-1 text-lg font-semibold">Ожидаемые платежи</h2>
+          </div>
+          <div className="flex flex-wrap gap-4 text-sm">
+            <p>
+              <span className="block text-xs text-muted-foreground">
+                План на 6 месяцев
+              </span>
+              <strong>
+                <AnimatedMoney amount={forecastTotal} />
+              </strong>
+            </p>
+            <p>
+              <span className="block text-xs text-muted-foreground">
+                Просрочено этапов
+              </span>
+              <strong>{overdueStages.length}</strong>
+            </p>
+          </div>
+        </div>
+        <div className="px-4 pb-4 sm:px-5">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
+            Ожидаемые поступления по месяцам
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+            {forecastMonths.map((month) => (
+              <div
+                key={month.key}
+                className="min-w-0 rounded-xl border border-border/70 bg-muted/20 p-3"
+              >
+                <p className="truncate text-xs font-medium text-muted-foreground capitalize">
+                  {month.label}
+                </p>
+                <p className="mt-2 text-sm font-semibold">
+                  <AnimatedMoney amount={month.total} />
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {pluralizeRu(month.stages.length, [
+                    "этап",
+                    "этапа",
+                    "этапов",
+                  ])}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <CardContent className="p-0">
+          {plannedRows.length === 0 ? (
+            <p className="px-5 py-6 text-center text-sm text-muted-foreground">
+              Нет просроченных или запланированных на ближайшие 6 месяцев этапов
+              оплаты.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border/70">
+              {plannedRows.map((stage) => {
+                const due = new Date(stage.dueAt)
+                due.setHours(0, 0, 0, 0)
+                const overdue = due < todayStart
+                const thisMonth = monthKeyFor(stage.dueAt) === monthKey
+                return (
+                  <li key={stage.id} className="workspace-list-row">
+                    <span className="list-marker">
+                      <CalendarClock size={16} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{stage.title}</p>
+                      <p className="mt-1 truncate text-sm text-muted-foreground">
+                        {formatDate(stage.dueAt)} · {stage.projectTitle}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Badge variant={overdue ? "destructive" : "secondary"}>
+                        {overdue
+                          ? "Просрочено"
+                          : thisMonth
+                            ? "В этом месяце"
+                            : "Запланировано"}
+                      </Badge>
+                      <AnimatedMoney amount={stage.amountKopecks} />
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="workspace-panel">
+        <div className="workspace-panel-heading">
+          <div>
+            <p className="eyebrow">ИСТОРИЯ · ФАКТИЧЕСКИЕ ОПЕРАЦИИ</p>
             <h2 className="mt-1 text-lg font-semibold">Движение денег</h2>
           </div>
           <div

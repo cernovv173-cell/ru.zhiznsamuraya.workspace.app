@@ -20,6 +20,9 @@ import { ProjectChangeRequests } from "@/features/workspace/ProjectChangeRequest
 import { ProjectContacts } from "@/features/workspace/ProjectContacts"
 import { ProjectFilesSection } from "@/features/workspace/ProjectFiles"
 import { ProjectMaterials } from "@/features/workspace/ProjectMaterials"
+import { ProjectEstimate } from "@/features/workspace/ProjectEstimate"
+import { ProjectPaymentPlan } from "@/features/workspace/ProjectPaymentPlan"
+import { ProjectPortalControl } from "@/features/workspace/ProjectPortalControl"
 import { ProjectProfitability } from "@/features/workspace/ProjectProfitability"
 import { ProjectRegistrarCredentials } from "@/features/workspace/ProjectRegistrarCredentials"
 import { ProjectRenewals } from "@/features/workspace/ProjectRenewals"
@@ -74,6 +77,7 @@ const ProjectDetailsPage = () => {
       </WorkspaceLayout>
     )
 
+  const client = query.data.clients.find((item) => item.id === project.clientId)
   const paid = getProjectPaidKopecks(project)
   const balance = getProjectBalanceKopecks(project)
 
@@ -140,6 +144,16 @@ const ProjectDetailsPage = () => {
       <ProjectEditor
         key={`${project.id}-${project.updatedAt}`}
         project={project}
+      />
+      <ProjectPaymentPlan
+        projectId={project.id}
+        stages={project.paymentStages}
+      />
+      <ProjectEstimate project={project} client={client} />
+      <ProjectPortalControl
+        projectId={project.id}
+        hasActiveShare={project.portalHasActiveShare}
+        expiresAt={project.portalShareExpiresAt}
       />
       <ProjectProfitability project={project} />
       <ProjectFilesSection projectId={project.id} files={project.files} />

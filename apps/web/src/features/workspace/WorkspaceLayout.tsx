@@ -5,6 +5,7 @@ import {
   BriefcaseBusiness,
   CircleDollarSign,
   LayoutDashboard,
+  CalendarDays,
   ListTodo,
   LogOut,
   ShieldCheck,
@@ -23,6 +24,7 @@ const navigation = [
   { to: "/projects", label: "Проекты", icon: BriefcaseBusiness },
   { to: "/clients", label: "Клиенты", icon: UsersRound },
   { to: "/money", label: "Деньги", icon: CircleDollarSign },
+  { to: "/week", label: "Неделя", icon: CalendarDays },
   { to: "/knowledge", label: "Знания", icon: BookOpenText },
   { to: "/templates", label: "Шаблоны", icon: ListTodo },
 ] as const
@@ -93,7 +95,7 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
   return (
     <nav
       aria-label="Разделы рабочего пространства"
-      className={mobile ? "grid grid-cols-6 gap-1" : "grid gap-1.5"}
+      className={mobile ? "grid grid-cols-4 gap-1" : "grid gap-1.5"}
     >
       {navigation.map((item) => {
         const Icon = item.icon

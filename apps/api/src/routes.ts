@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { createAuthRouter } from "./features/auth/auth.routes.js";
 import { createSystemRouter } from "./features/system/system.routes.js";
+import { createPublicProjectPortalRouter } from "./features/workspace/project-portal.routes.js";
 import { createPublicApprovalRouter } from "./features/workspace/public-approval.routes.js";
 import { createWorkspaceRouter } from "./features/workspace/workspace.routes.js";
 import type { AppConfig } from "./lib/config.js";
@@ -26,6 +27,13 @@ export const createApiRouter = ({
   router.use(
     "/public/approvals",
     createPublicApprovalRouter({ database: database?.client }),
+  );
+  router.use(
+    "/public/portals",
+    createPublicProjectPortalRouter({
+      database: database?.client,
+      storage: config.storage,
+    }),
   );
   router.use(
     "/workspace",

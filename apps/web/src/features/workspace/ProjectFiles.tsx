@@ -15,12 +15,14 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import {
   AnimatedFileSize,
   AnimatedNumber,
 } from "@/features/workspace/AnimatedNumber"
 import {
   deleteProjectFile,
+  setProjectFileClientVisible,
   type WorkspaceProjectFile,
   type WorkspaceProjectFileContextType,
   uploadProjectFile,
@@ -93,6 +95,24 @@ export const ProjectFileAttachments = ({
     onError: (error) =>
       toast.error(
         error instanceof Error ? error.message : "Не удалось удалить файл."
+      ),
+  })
+  const visibilityMutation = useMutation({
+    mutationFn: (input: { fileId: string; clientVisible: boolean }) =>
+      setProjectFileClientVisible(projectId, input.fileId, input.clientVisible),
+    onSuccess: async (_response, input) => {
+      await queryClient.invalidateQueries({ queryKey: ["workspace"] })
+      toast.success(
+        input.clientVisible
+          ? "Файл теперь доступен клиенту по ссылке проекта."
+          : "Файл скрыт от клиента."
+      )
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Не удалось изменить видимость файла."
       ),
   })
 
@@ -238,6 +258,33 @@ export const ProjectFileAttachments = ({
                   )}
                 </p>
               </div>
+              {showAllFiles && (
+                <div
+                  className="flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-muted-foreground"
+                  title={
+                    file.clientVisible
+                      ? "Клиент сможет скачать этот файл по ссылке проекта"
+                      : "Файл останется виден только в рабочей зоне"
+                  }
+                >
+                  <Switch
+                    id={`project-file-client-visible-${file.id}`}
+                    size="sm"
+                    checked={file.clientVisible}
+                    onCheckedChange={(checked) =>
+                      visibilityMutation.mutate({
+                        fileId: file.id,
+                        clientVisible: checked,
+                      })
+                    }
+                    disabled={visibilityMutation.isPending}
+                    aria-label={`${file.clientVisible ? "Скрыть" : "Показать"} файл «${file.fileName}» клиенту`}
+                  />
+                  <span className="hidden sm:inline">
+                    {file.clientVisible ? "Клиенту" : "Внутренний"}
+                  </span>
+                </div>
+              )}
               <Button
                 type="button"
                 size="icon-sm"
