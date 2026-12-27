@@ -296,7 +296,7 @@ const DashboardPage = () => {
 
       <ProjectReminders projects={projects} />
 
-      <Card className="workspace-panel mt-4">
+      <Card className="workspace-panel">
         <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
           <div>
             <p className="eyebrow">КЛИЕНТСКИЕ КОНТАКТЫ</p>

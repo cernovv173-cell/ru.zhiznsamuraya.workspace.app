@@ -4,6 +4,7 @@ import {
   BookOpenText,
   BriefcaseBusiness,
   CircleDollarSign,
+  Ellipsis,
   Image as ImageIcon,
   LayoutDashboard,
   CalendarDays,
@@ -19,6 +20,12 @@ import { toast } from "sonner"
 import { BrandMark } from "@/components/BrandMark"
 import { SakuraBackground } from "@/components/SakuraBackground"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { logoutAdmin } from "@/features/auth/auth.api"
 
 const navigation = [
@@ -96,26 +103,78 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
     select: (state) => state.location.pathname,
   })
 
-  return (
-    <nav
-      aria-label="Разделы рабочего пространства"
-      className={mobile ? "grid grid-cols-5 gap-1" : "grid gap-1.5"}
-    >
-      {navigation.map((item) => {
-        const Icon = item.icon
-        const active = activeFor(pathname, item)
-        return (
-          <Link
-            key={item.to}
-            to={item.to}
-            aria-current={active ? "page" : undefined}
-            className={`workspace-nav-link ${mobile ? "workspace-nav-link-mobile" : ""} ${active ? "workspace-nav-link-active" : ""}`}
+  const renderLink = (item: (typeof navigation)[number]) => {
+    const Icon = item.icon
+    const active = activeFor(pathname, item)
+    return (
+      <Link
+        key={item.to}
+        to={item.to}
+        aria-current={active ? "page" : undefined}
+        className={`workspace-nav-link ${mobile ? "workspace-nav-link-mobile" : ""} ${active ? "workspace-nav-link-active" : ""}`}
+      >
+        <Icon size={mobile ? 19 : 17} aria-hidden="true" />
+        <span>{item.label}</span>
+      </Link>
+    )
+  }
+
+  if (mobile) {
+    const primaryLinks = navigation.slice(0, 4)
+    const additionalLinks = navigation.slice(4)
+    const additionalActive = additionalLinks.some((item) =>
+      activeFor(pathname, item)
+    )
+
+    return (
+      <nav
+        aria-label="Разделы рабочего пространства"
+        className="grid grid-cols-5 gap-1"
+      >
+        {primaryLinks.map(renderLink)}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="Ещё разделы"
+              className={`workspace-nav-link workspace-nav-link-mobile ${additionalActive ? "workspace-nav-link-active" : ""}`}
+            >
+              <Ellipsis size={20} aria-hidden="true" />
+              <span>Ещё</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="top"
+            align="end"
+            sideOffset={9}
+            className="workspace-mobile-menu"
           >
-            <Icon size={mobile ? 19 : 17} aria-hidden="true" />
-            <span>{item.label}</span>
-          </Link>
-        )
-      })}
+            <p className="workspace-mobile-menu-heading">Другие разделы</p>
+            {additionalLinks.map((item) => {
+              const Icon = item.icon
+              const active = activeFor(pathname, item)
+              return (
+                <DropdownMenuItem
+                  key={item.to}
+                  asChild
+                  className={`workspace-mobile-menu-item ${active ? "workspace-mobile-menu-item-active" : ""}`}
+                >
+                  <Link to={item.to} aria-current={active ? "page" : undefined}>
+                    <Icon size={17} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                </DropdownMenuItem>
+              )
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </nav>
+    )
+  }
+
+  return (
+    <nav aria-label="Разделы рабочего пространства" className="grid gap-1.5">
+      {navigation.map(renderLink)}
     </nav>
   )
 }
@@ -190,9 +249,9 @@ export const WorkspaceLayout = ({
         </main>
       </div>
 
-      <nav className="workspace-mobile-nav" aria-label="Основная навигация">
+      <div className="workspace-mobile-nav">
         <NavigationLinks mobile />
-      </nav>
+      </div>
     </div>
   )
 }
