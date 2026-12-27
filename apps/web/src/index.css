@@ -1253,7 +1253,8 @@
     gap: 3px;
     border-radius: 10px;
     padding: 5px 2px;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
+    font-weight: 600;
   }
 
   .workspace-nav-link-mobile.workspace-nav-link-active {
