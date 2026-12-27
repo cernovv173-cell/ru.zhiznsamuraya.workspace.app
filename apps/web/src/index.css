@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/manrope";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans: "Manrope Variable", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -100,9 +100,7 @@
     min-width: 320px;
     min-height: 100vh;
     margin: 0;
-    font-feature-settings:
-      "ss01" on,
-      "cv11" on;
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -1607,6 +1605,10 @@
   text-decoration: none;
 }
 
+.public-site [data-slot="button"] {
+  font-weight: 600;
+}
+
 .public-hero {
   position: relative;
   display: grid;
@@ -2049,7 +2051,7 @@
   margin: 0;
   color: #342538;
   font-size: clamp(1.75rem, 3vw, 2.25rem);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1.2;
 }
@@ -2397,7 +2399,7 @@
 .public-format-price {
   color: #342538 !important;
   font-size: clamp(1.7rem, 3vw, 2.15rem) !important;
-  font-weight: 720;
+  font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1.2 !important;
 }
