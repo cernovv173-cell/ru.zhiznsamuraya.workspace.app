@@ -1,0 +1,322 @@
+import { Check, CheckCircle2, LoaderCircle, Phone, Send } from "lucide-react"
+import { useState, type FormEvent } from "react"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  publicPhoneDisplay,
+  publicPhoneNumber,
+} from "@/features/public-site/public-site.constants"
+import { submitPublicLead } from "@/features/public-lead.api"
+
+export const PublicLeadForm = ({
+  selectedService,
+  serviceOptions,
+  onSelectService,
+}: {
+  selectedService: string
+  serviceOptions: string[]
+  onSelectService: (service: string) => void
+}) => {
+  const [name, setName] = useState("")
+  const [phone, setPhone] = useState("")
+  const [task, setTask] = useState("")
+  const [website, setWebsite] = useState("")
+  const [consent, setConsent] = useState(false)
+  const [consentError, setConsentError] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setError(null)
+    setConsentError(false)
+
+    if (!consent) {
+      setConsentError(true)
+      return
+    }
+
+    setPending(true)
+    try {
+      const fullTask = selectedService
+        ? `Интересует услуга: ${selectedService}.\n\n${task.trim()}`
+        : task.trim()
+      const result = await submitPublicLead({
+        name,
+        phone,
+        task: fullTask,
+        consent: true,
+        website,
+      })
+      if (!result?.submitted) throw new Error("Заявка не подтверждена.")
+      setSubmitted(true)
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Не удалось отправить заявку. Попробуйте ещё раз."
+      )
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const resetForm = () => {
+    setName("")
+    setPhone("")
+    setTask("")
+    setWebsite("")
+    setConsent(false)
+    setConsentError(false)
+    setError(null)
+    setSubmitted(false)
+    onSelectService("")
+  }
+
+  return (
+    <section
+      className="public-contact-section"
+      id="contact"
+      aria-labelledby="contact-title"
+    >
+      <div className="public-section-inner public-contact-layout">
+        <div className="public-contact-copy">
+          <p className="public-eyebrow">СЛЕДУЮЩИЙ ШАГ — ЗА ВАМИ</p>
+          <h2 id="contact-title">Расскажите, какой сайт вам нужен</h2>
+          <p>
+            Опишите задачу своими словами. Обсудим формат, объём страниц и
+            подходящий вариант из прайса.
+          </p>
+          <a className="public-contact-phone" href={`tel:${publicPhoneNumber}`}>
+            <Phone aria-hidden="true" />
+            <span>
+              <small>Можно позвонить напрямую</small>
+              <strong>{publicPhoneDisplay}</strong>
+            </span>
+          </a>
+          <p className="public-contact-note">
+            Контакты останутся приватными и будут использованы только для ответа
+            на вашу заявку.
+          </p>
+        </div>
+
+        <Card className="public-form-card">
+          <CardHeader className="public-form-card-header">
+            <p className="public-eyebrow">БЕЗ ОБЯЗАТЕЛЬСТВ</p>
+            <CardTitle>Обсудить проект</CardTitle>
+          </CardHeader>
+          <CardContent className="public-form-card-content">
+            {submitted ? (
+              <div
+                className="grid justify-items-center gap-4 py-5 text-center"
+                role="status"
+                aria-live="polite"
+              >
+                <span className="grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-700">
+                  <CheckCircle2 aria-hidden="true" size={28} />
+                </span>
+                <div className="grid gap-1">
+                  <h3 className="text-xl font-semibold">Заявка отправлена</h3>
+                  <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                    Спасибо! Свяжусь с вами по указанному номеру и уточню
+                    детали.
+                  </p>
+                </div>
+                <div className="grid w-full gap-2 sm:max-w-sm">
+                  <Button asChild className="h-12 rounded-xl">
+                    <a href={`tel:${publicPhoneNumber}`}>
+                      <Phone data-icon="inline-start" />
+                      Позвонить напрямую
+                    </a>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 rounded-xl"
+                    onClick={resetForm}
+                  >
+                    Отправить ещё одну заявку
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit}>
+                <FieldGroup className="gap-4">
+                  <Field>
+                    <FieldLabel htmlFor="request-name">
+                      Как к вам обращаться
+                    </FieldLabel>
+                    <Input
+                      id="request-name"
+                      name="name"
+                      autoComplete="name"
+                      maxLength={120}
+                      placeholder="Ваше имя"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      required
+                    />
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="request-phone">
+                      Номер телефона
+                    </FieldLabel>
+                    <Input
+                      id="request-phone"
+                      name="phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      maxLength={32}
+                      pattern="\+?[0-9()\s.-]+"
+                      title="Введите номер с цифрами, пробелами и знаками + ( ) - ."
+                      placeholder="+7 900 000-00-00"
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      required
+                    />
+                    <FieldDescription>
+                      Укажите номер с кодом страны, чтобы я мог ответить.
+                    </FieldDescription>
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="request-service">
+                      Какой формат интересует? (необязательно)
+                    </FieldLabel>
+                    <NativeSelect
+                      id="request-service"
+                      name="service"
+                      value={selectedService}
+                      onChange={(event) => onSelectService(event.target.value)}
+                    >
+                      <NativeSelectOption value="">
+                        Пока не выбрал(-а)
+                      </NativeSelectOption>
+                      {serviceOptions.map((service) => (
+                        <NativeSelectOption key={service} value={service}>
+                          {service}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="request-task">
+                      Что нужно сделать?
+                    </FieldLabel>
+                    <Textarea
+                      id="request-task"
+                      name="task"
+                      rows={4}
+                      maxLength={selectedService ? 1600 : 1800}
+                      placeholder="Например: сайт для студии, портфолио или страница услуги…"
+                      value={task}
+                      onChange={(event) => setTask(event.target.value)}
+                      required
+                    />
+                  </Field>
+
+                  <Field
+                    orientation="horizontal"
+                    data-invalid={consentError || undefined}
+                  >
+                    <Checkbox
+                      id="request-consent"
+                      name="consent"
+                      checked={consent}
+                      onCheckedChange={(checked) => {
+                        setConsent(checked === true)
+                        if (checked) setConsentError(false)
+                      }}
+                      aria-invalid={consentError}
+                    />
+                    <FieldContent>
+                      <FieldLabel
+                        htmlFor="request-consent"
+                        className="font-normal"
+                      >
+                        Согласен(на), чтобы со мной связались по этой заявке.
+                      </FieldLabel>
+                      {consentError ? (
+                        <FieldDescription className="text-destructive">
+                          Отметьте согласие, чтобы отправить заявку.
+                        </FieldDescription>
+                      ) : (
+                        <FieldDescription>
+                          Имя, телефон и описание сохраняются в рабочей зоне и
+                          используются для ответа на запрос.
+                        </FieldDescription>
+                      )}
+                    </FieldContent>
+                  </Field>
+
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden"
+                  >
+                    <label htmlFor="request-website">
+                      Оставьте поле пустым
+                    </label>
+                    <Input
+                      id="request-website"
+                      name="website"
+                      autoComplete="off"
+                      tabIndex={-1}
+                      value={website}
+                      onChange={(event) => setWebsite(event.target.value)}
+                    />
+                  </div>
+
+                  {error && (
+                    <p
+                      className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
+                      role="alert"
+                    >
+                      {error}
+                    </p>
+                  )}
+
+                  <Button
+                    type="submit"
+                    disabled={pending}
+                    className="h-12 w-full rounded-xl text-base font-semibold shadow-md shadow-primary/20"
+                  >
+                    {pending ? (
+                      <LoaderCircle
+                        data-icon="inline-start"
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Send data-icon="inline-start" />
+                    )}
+                    {pending ? "Отправляем…" : "Отправить заявку"}
+                  </Button>
+                </FieldGroup>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+      <p className="public-contact-privacy">
+        <Check aria-hidden="true" />
+        Без публикации ваших контактов
+      </p>
+    </section>
+  )
+}

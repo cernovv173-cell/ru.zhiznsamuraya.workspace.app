@@ -168,7 +168,7 @@ const makeBody = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-test("public inquiry creates a lead without admin auth and returns no client data", async () => {
+test("public inquiry creates a website-sourced lead without admin auth and returns no client data", async () => {
   const { database, clients } = createMemoryDatabase();
 
   await withServer(database, async (baseUrl) => {
@@ -184,7 +184,7 @@ test("public inquiry creates a lead without admin auth and returns no client dat
     assert.equal(clients.length, 1);
     assert.equal(clients[0]?.name, "Ирина Петрова");
     assert.equal(clients[0]?.phoneKey, "+79776160622");
-    assert.equal(clients[0]?.source, "Рекламное видео");
+    assert.equal(clients[0]?.source, "Сайт «Жизнь самурая»");
     assert.equal(clients[0]?.status, "LEAD");
     assert.equal(clients[0]?.contactPreference, "PHONE");
     assert.match(clients[0]?.notes ?? "", /сайт-визитка/u);

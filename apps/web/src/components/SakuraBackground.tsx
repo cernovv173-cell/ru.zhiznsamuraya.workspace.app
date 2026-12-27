@@ -2,11 +2,15 @@ import { useEffect, useRef } from "react"
 
 type SakuraBackgroundProps = {
   tone?: "paper" | "ink"
+  className?: string
 }
 
 const poster = "/media/samurai-sakura-background-poster.jpg"
 
-export const SakuraBackground = ({ tone = "paper" }: SakuraBackgroundProps) => {
+export const SakuraBackground = ({
+  tone = "paper",
+  className = "",
+}: SakuraBackgroundProps) => {
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -35,7 +39,7 @@ export const SakuraBackground = ({ tone = "paper" }: SakuraBackgroundProps) => {
 
   return (
     <div
-      className={`sakura-background sakura-background--${tone}`}
+      className={`sakura-background sakura-background--${tone} ${className}`}
       aria-hidden="true"
     >
       <video

@@ -174,7 +174,7 @@ export const createPublicLeadRouter = ({
             email: "",
             website: "",
             address: "",
-            source: "Рекламное видео",
+            source: "Сайт «Жизнь самурая»",
             contactPreference: "PHONE",
             status: "LEAD",
             notes: `Запрос с сайта (согласие на связь отмечено):\n${input.task}`,

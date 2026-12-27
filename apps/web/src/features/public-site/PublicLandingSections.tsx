@@ -1,0 +1,424 @@
+import {
+  ArrowDown,
+  ArrowRight,
+  Check,
+  Clock3,
+  FileText,
+  Layers3,
+  LockKeyhole,
+  MonitorSmartphone,
+  PanelsTopLeft,
+  Phone,
+  Sparkles,
+} from "lucide-react"
+
+import { BrandMark } from "@/components/BrandMark"
+import { SakuraBackground } from "@/components/SakuraBackground"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  publicPhoneDisplay,
+  publicPhoneNumber,
+} from "@/features/public-site/public-site.constants"
+import type { PublicServicePrice } from "@/features/public-site/public-service-prices.api"
+
+const formatRubleAmount = (kopecks: string) => {
+  const amount = BigInt(kopecks)
+  const rubles = new Intl.NumberFormat("ru-RU").format(amount / 100n)
+  const remainder = amount % 100n
+  return remainder === 0n
+    ? `${rubles} ₽`
+    : `${rubles},${remainder.toString().padStart(2, "0")} ₽`
+}
+
+const SectionIntro = ({
+  id,
+  eyebrow,
+  title,
+  description,
+}: {
+  id: string
+  eyebrow: string
+  title: string
+  description: string
+}) => (
+  <div className="public-section-intro">
+    <p className="public-eyebrow">{eyebrow}</p>
+    <h2 id={id}>{title}</h2>
+    <p>{description}</p>
+  </div>
+)
+
+export const PublicHeader = () => (
+  <header className="public-header">
+    <a className="public-brand" href="#top" aria-label="Жизнь самурая — наверх">
+      <BrandMark className="brand-symbol-small" />
+      <span>
+        <strong>Жизнь самурая</strong>
+        <small>Создание сайтов</small>
+      </span>
+    </a>
+    <nav className="public-nav" aria-label="Основная навигация">
+      <a href="#services">Услуги и цены</a>
+      <a href="#formats">Форматы</a>
+      <a href="#process">Как работаем</a>
+      <a href="#faq">Вопросы</a>
+    </nav>
+    <a className="public-header-phone" href={`tel:${publicPhoneNumber}`}>
+      <Phone aria-hidden="true" />
+      <span>{publicPhoneDisplay}</span>
+    </a>
+  </header>
+)
+
+export const PublicHero = () => (
+  <section className="public-hero" id="top" aria-labelledby="public-hero-title">
+    <SakuraBackground tone="ink" className="public-hero-background" />
+    <PublicHeader />
+    <div className="public-hero-content">
+      <p className="public-eyebrow">СОЗДАНИЕ САЙТОВ ДЛЯ БИЗНЕСА</p>
+      <h1 id="public-hero-title">
+        Сайт, который <span>понятно расскажет</span> о вашем деле
+      </h1>
+      <p className="public-hero-description">
+        Подберу формат — от лендинга до сайта компании — и адаптирую готовый
+        шаблон под ваши задачи и материалы.
+      </p>
+      <div className="public-hero-actions">
+        <Button asChild className="h-12 rounded-full px-6 text-base">
+          <a href="#contact">
+            Обсудить проект
+            <ArrowRight data-icon="inline-end" />
+          </a>
+        </Button>
+        <Button
+          asChild
+          variant="outline"
+          className="public-hero-secondary h-12 rounded-full px-6 text-base"
+        >
+          <a href="#services">
+            Смотреть цены
+            <ArrowDown data-icon="inline-end" />
+          </a>
+        </Button>
+      </div>
+      <p className="public-hero-note">
+        Актуальные ориентиры по стоимости и срокам — ниже. Итоговый объём
+        согласуем до начала работы.
+      </p>
+    </div>
+    <a className="public-scroll-cue" href="#services">
+      <span>Посмотреть услуги</span>
+      <ArrowDown aria-hidden="true" />
+    </a>
+  </section>
+)
+
+export const PublicServicePrices = ({
+  items,
+  isLoading,
+  isError,
+  onChoose,
+}: {
+  items: PublicServicePrice[]
+  isLoading: boolean
+  isError: boolean
+  onChoose: (service: string) => void
+}) => (
+  <section
+    className="public-section public-prices-section"
+    id="services"
+    aria-labelledby="services-title"
+  >
+    <div className="public-section-inner">
+      <SectionIntro
+        id="services-title"
+        eyebrow="УСЛУГИ И СТАРТОВЫЕ ЦЕНЫ"
+        title="Выберите подходящий формат"
+        description="Здесь собраны действующие ориентиры из прайса. Состав страниц, материалы и финальную стоимость обсудим под вашу задачу."
+      />
+
+      {isLoading ? (
+        <p className="public-catalog-state" role="status">
+          Загружаю актуальные услуги и цены…
+        </p>
+      ) : isError ? (
+        <div className="public-catalog-state" role="status">
+          <p>
+            Не получилось загрузить прайс. Цены не буду подменять догадками.
+          </p>
+          <a href={`tel:${publicPhoneNumber}`}>
+            Уточнить по телефону {publicPhoneDisplay}
+          </a>
+        </div>
+      ) : items.length > 0 ? (
+        <div className="public-price-grid">
+          {items.map((item) => (
+            <Card className="public-price-card" key={item.title}>
+              <CardHeader className="public-price-card-header">
+                <span className="public-price-category">{item.category}</span>
+                <CardTitle>{item.title}</CardTitle>
+                <p className="public-price-description">{item.description}</p>
+              </CardHeader>
+              <CardContent className="public-price-card-details">
+                <p className="public-price-amount">
+                  <small>от</small> {formatRubleAmount(item.priceKopecks)}
+                </p>
+                {item.estimatedTime && (
+                  <p className="public-price-time">
+                    <Clock3 aria-hidden="true" />
+                    <span>{item.estimatedTime}</span>
+                  </p>
+                )}
+              </CardContent>
+              <CardFooter className="public-price-card-footer">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-11 w-full rounded-xl"
+                >
+                  <a href="#contact" onClick={() => onChoose(item.title)}>
+                    Обсудить формат
+                    <ArrowRight data-icon="inline-end" />
+                  </a>
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <p className="public-catalog-state">
+          Сейчас услуги не опубликованы. Позвоните — обсудим задачу напрямую.
+        </p>
+      )}
+      <p className="public-price-disclaimer">
+        Указаны стартовые цены и примерные сроки в рабочих днях. Точная оценка
+        зависит от согласованного объёма и исходных материалов.
+      </p>
+    </div>
+  </section>
+)
+
+const formatCards = [
+  {
+    icon: PanelsTopLeft,
+    title: "Лендинг услуги",
+    description:
+      "Одна страница, чтобы представить предложение, показать важное и дать посетителю понятный следующий шаг.",
+  },
+  {
+    icon: MonitorSmartphone,
+    title: "Сайт компании",
+    description:
+      "Несколько страниц, чтобы отдельно рассказать о компании, направлениях работы и способах связи.",
+  },
+  {
+    icon: Layers3,
+    title: "Сайт на готовом шаблоне",
+    description:
+      "Основа уже есть — её можно адаптировать по цветам, наполнить вашими материалами и проверить перед запуском.",
+  },
+]
+
+export const PublicFormatsSection = () => (
+  <section
+    className="public-section public-formats-section"
+    id="formats"
+    aria-labelledby="formats-title"
+  >
+    <div className="public-section-inner">
+      <SectionIntro
+        id="formats-title"
+        eyebrow="ФОРМАТЫ САЙТА"
+        title="Начинаем с задачи, а не с лишних страниц"
+        description="Не уверены, что выбрать? Опишите, чем занимаетесь и что важно рассказать клиентам — вместе определим подходящий объём."
+      />
+      <div className="public-formats-grid">
+        {formatCards.map(({ icon: Icon, title, description }, index) => (
+          <article className="public-format-card" key={title}>
+            <div className="public-format-icon" aria-hidden="true">
+              <Icon />
+            </div>
+            <span className="public-format-index">0{index + 1}</span>
+            <h3>{title}</h3>
+            <p>{description}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)
+
+const processSteps = [
+  {
+    icon: FileText,
+    title: "Уточняем задачу",
+    description:
+      "Обсуждаем, для кого сайт, что нужно рассказать и какое действие ждём от посетителя.",
+  },
+  {
+    icon: Layers3,
+    title: "Согласуем формат",
+    description:
+      "Определяем страницы и состав работ, сверяем стартовую цену и ориентир по сроку.",
+  },
+  {
+    icon: Sparkles,
+    title: "Адаптирую шаблон",
+    description:
+      "Настраиваю оформление и размещаю материалы, которые вы передали для сайта.",
+  },
+  {
+    icon: MonitorSmartphone,
+    title: "Проверяем результат",
+    description:
+      "Сверяем страницы и отображение на телефоне; дальнейший запуск обсуждаем по задаче.",
+  },
+]
+
+export const PublicProcessSection = () => (
+  <section
+    className="public-section public-process-section"
+    id="process"
+    aria-labelledby="process-title"
+  >
+    <div className="public-section-inner">
+      <SectionIntro
+        id="process-title"
+        eyebrow="ПОНЯТНЫЙ ПРОЦЕСС"
+        title="От идеи — к готовым страницам"
+        description="Сначала разбираемся, что действительно нужно. Затем фиксируем формат, цену и примерный срок, чтобы не начинать вслепую."
+      />
+      <ol className="public-process-grid">
+        {processSteps.map(({ icon: Icon, title, description }, index) => (
+          <li className="public-process-step" key={title}>
+            <div className="public-process-step-top">
+              <span className="public-process-number">0{index + 1}</span>
+              <Icon aria-hidden="true" />
+            </div>
+            <h3>{title}</h3>
+            <p>{description}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="public-process-note">
+        <Check aria-hidden="true" />
+        <p>
+          В прайсе указаны ориентиры. Конкретный список работ и срок
+          подтверждаются после обсуждения проекта.
+        </p>
+      </div>
+    </div>
+  </section>
+)
+
+const faqItems = [
+  {
+    question: "Почему цена указана «от»?",
+    answer:
+      "Это стартовый ориентир из прайса. Итог зависит от числа страниц, объёма материалов и согласованного состава работ — всё это уточним до начала.",
+  },
+  {
+    question: "Что нужно подготовить?",
+    answer:
+      "Если уже есть тексты, фотографии, логотип и контакты — подготовьте их. Если чего-то пока нет, просто расскажите об идее: сначала определим, какие материалы понадобятся.",
+  },
+  {
+    question: "Сколько занимает работа?",
+    answer:
+      "В карточках услуг указан примерный срок в рабочих днях. Точный срок подтвержу после того, как согласуем объём страниц и исходные материалы.",
+  },
+  {
+    question: "Можно обратиться, если я ещё не выбрал формат?",
+    answer:
+      "Да. Оставьте заявку или позвоните — обсудим, что именно нужно рассказать о вашем деле и какой вариант подойдёт.",
+  },
+]
+
+export const PublicFaqSection = () => (
+  <section
+    className="public-section public-faq-section"
+    id="faq"
+    aria-labelledby="faq-title"
+  >
+    <div className="public-section-inner public-faq-layout">
+      <div className="public-faq-aside">
+        <div className="public-faq-icon" aria-hidden="true">
+          <FileText />
+        </div>
+        <p className="public-eyebrow">ПЕРЕД СТАРТОМ</p>
+        <h2 id="faq-title">Частые вопросы</h2>
+        <p>
+          Если ваш вопрос не попал в список — напишите его в заявке, и я отвечу.
+        </p>
+        <a href="#contact">
+          Задать свой вопрос <ArrowRight aria-hidden="true" />
+        </a>
+      </div>
+      <Accordion
+        type="single"
+        collapsible
+        className="public-faq-list"
+        defaultValue="question-1"
+      >
+        {faqItems.map(({ question, answer }, index) => (
+          <AccordionItem
+            className="public-faq-item"
+            key={question}
+            value={`question-${index + 1}`}
+          >
+            <AccordionTrigger>{question}</AccordionTrigger>
+            <AccordionContent>{answer}</AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </div>
+  </section>
+)
+
+export const PublicSiteFooter = () => (
+  <footer className="public-site-footer">
+    <div className="public-section-inner public-footer-inner">
+      <a className="public-brand public-footer-brand" href="#top">
+        <BrandMark className="brand-symbol-small" />
+        <span>
+          <strong>Жизнь самурая</strong>
+          <small>Создание сайтов</small>
+        </span>
+      </a>
+      <a className="public-footer-phone" href={`tel:${publicPhoneNumber}`}>
+        <Phone aria-hidden="true" /> {publicPhoneDisplay}
+      </a>
+      <p className="public-footer-privacy">
+        <LockKeyhole aria-hidden="true" />
+        Контакты из заявки не публикуются
+      </p>
+      <Button
+        asChild
+        variant="outline"
+        className="public-admin-link h-10 rounded-xl"
+      >
+        <a href="/workspace">
+          <LockKeyhole data-icon="inline-start" />
+          Вход для администратора
+        </a>
+      </Button>
+      <small className="public-footer-note">
+        Стоимость и сроки в прайсе — стартовые ориентиры; детали согласуются до
+        начала работ.
+      </small>
+    </div>
+  </footer>
+)
