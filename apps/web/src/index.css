@@ -1596,17 +1596,17 @@
 /* Public service landing page */
 .public-site {
   --background: #fffaf3;
-  --foreground: #332d36;
+  --foreground: #000;
   --card: #fffdf8;
-  --card-foreground: #332d36;
+  --card-foreground: #000;
   --popover: #fffdf8;
-  --popover-foreground: #332d36;
+  --popover-foreground: #000;
   --primary: #934b60;
   --primary-foreground: #fffaf7;
   --secondary: #eee5dc;
-  --secondary-foreground: #463941;
+  --secondary-foreground: #000;
   --muted: #f1eae4;
-  --muted-foreground: #6d626b;
+  --muted-foreground: #000;
   --accent: #f2e5e7;
   --accent-foreground: #75394f;
   --border: #e3d7d4;
@@ -1867,16 +1867,9 @@
 }
 
 .public-prices-section {
-  --foreground: #201b1f;
-  --card-foreground: #201b1f;
-  --muted-foreground: #51434a;
   --public-accent: #74354f;
   background: var(--public-washi);
   color: var(--foreground);
-}
-
-.public-prices-section .public-section-intro > p:last-child {
-  color: #000;
 }
 
 .public-section-intro {
@@ -2151,7 +2144,7 @@
 }
 
 .public-price-amount--promotion del {
-  color: #766d74;
+  color: #000;
   font-size: 0.7em;
   font-weight: 550;
   letter-spacing: -0.02em;
@@ -2494,7 +2487,7 @@
 }
 
 .public-format-price--promotion del {
-  color: #766d74;
+  color: #000;
   font-size: 0.7em;
   font-weight: 550;
   text-decoration-color: #a64d6c;
@@ -3060,7 +3053,7 @@
 }
 
 .public-privacy-header .public-brand small {
-  color: #6f6370;
+  color: #000;
 }
 
 .public-privacy-content {
@@ -3117,7 +3110,7 @@
 
 .public-privacy-card p,
 .public-privacy-card li {
-  color: #5f5661;
+  color: #000;
   font-size: 0.9rem;
   line-height: 1.75;
 }
