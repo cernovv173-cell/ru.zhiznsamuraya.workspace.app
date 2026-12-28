@@ -22,7 +22,6 @@ import { Route as PrivacyRouteImport } from "./routes/privacy"
 import { Route as ProjectsRouteImport } from "./routes/projects"
 import { Route as RequestRouteImport } from "./routes/request"
 import { Route as TemplatesRouteImport } from "./routes/templates"
-import { Route as VkPublicationsRouteImport } from "./routes/vk-publications"
 import { Route as WeekRouteImport } from "./routes/week"
 import { Route as WorkspaceRouteImport } from "./routes/workspace"
 import { Route as ProjectsProjectIdRouteImport } from "./routes/projects.$projectId"
@@ -92,11 +91,6 @@ const TemplatesRoute = TemplatesRouteImport.update({
   path: "/templates",
   getParentRoute: () => rootRouteImport,
 } as any)
-const VkPublicationsRoute = VkPublicationsRouteImport.update({
-  id: "/vk-publications",
-  path: "/vk-publications",
-  getParentRoute: () => rootRouteImport,
-} as any)
 const WeekRoute = WeekRouteImport.update({
   id: "/week",
   path: "/week",
@@ -127,7 +121,6 @@ export interface FileRoutesByFullPath {
   "/projects": typeof ProjectsRouteWithChildren
   "/request": typeof RequestRoute
   "/templates": typeof TemplatesRoute
-  "/vk-publications": typeof VkPublicationsRoute
   "/week": typeof WeekRoute
   "/workspace": typeof WorkspaceRoute
   "/projects/$projectId": typeof ProjectsProjectIdRoute
@@ -146,7 +139,6 @@ export interface FileRoutesByTo {
   "/projects": typeof ProjectsRouteWithChildren
   "/request": typeof RequestRoute
   "/templates": typeof TemplatesRoute
-  "/vk-publications": typeof VkPublicationsRoute
   "/week": typeof WeekRoute
   "/workspace": typeof WorkspaceRoute
   "/projects/$projectId": typeof ProjectsProjectIdRoute
@@ -166,7 +158,6 @@ export interface FileRoutesById {
   "/projects": typeof ProjectsRouteWithChildren
   "/request": typeof RequestRoute
   "/templates": typeof TemplatesRoute
-  "/vk-publications": typeof VkPublicationsRoute
   "/week": typeof WeekRoute
   "/workspace": typeof WorkspaceRoute
   "/projects/$projectId": typeof ProjectsProjectIdRoute
@@ -187,7 +178,6 @@ export interface FileRouteTypes {
     | "/projects"
     | "/request"
     | "/templates"
-    | "/vk-publications"
     | "/week"
     | "/workspace"
     | "/projects/$projectId"
@@ -206,7 +196,6 @@ export interface FileRouteTypes {
     | "/projects"
     | "/request"
     | "/templates"
-    | "/vk-publications"
     | "/week"
     | "/workspace"
     | "/projects/$projectId"
@@ -225,7 +214,6 @@ export interface FileRouteTypes {
     | "/projects"
     | "/request"
     | "/templates"
-    | "/vk-publications"
     | "/week"
     | "/workspace"
     | "/projects/$projectId"
@@ -245,7 +233,6 @@ export interface RootRouteChildren {
   ProjectsRoute: typeof ProjectsRouteWithChildren
   RequestRoute: typeof RequestRoute
   TemplatesRoute: typeof TemplatesRoute
-  VkPublicationsRoute: typeof VkPublicationsRoute
   WeekRoute: typeof WeekRoute
   WorkspaceRoute: typeof WorkspaceRoute
 }
@@ -343,13 +330,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof TemplatesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    "/vk-publications": {
-      id: "/vk-publications"
-      path: "/vk-publications"
-      fullPath: "/vk-publications"
-      preLoaderRoute: typeof VkPublicationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     "/week": {
       id: "/week"
       path: "/week"
@@ -400,7 +380,6 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsRoute: ProjectsRouteWithChildren,
   RequestRoute: RequestRoute,
   TemplatesRoute: TemplatesRoute,
-  VkPublicationsRoute: VkPublicationsRoute,
   WeekRoute: WeekRoute,
   WorkspaceRoute: WorkspaceRoute,
 }

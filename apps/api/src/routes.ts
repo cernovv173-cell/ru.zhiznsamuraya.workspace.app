@@ -16,7 +16,7 @@ type CreateApiRouterOptions = {
   readonly database?: Database;
   readonly config: Pick<
     AppConfig,
-    "auth" | "credentialsEncryptionKey" | "storage" | "vk"
+    "auth" | "credentialsEncryptionKey" | "storage"
   >;
 };
 
@@ -65,7 +65,6 @@ export const createApiRouter = ({
       auth: config.auth,
       credentialsEncryptionKey: config.credentialsEncryptionKey,
       storage: config.storage,
-      vk: config.vk,
     }),
   );
 

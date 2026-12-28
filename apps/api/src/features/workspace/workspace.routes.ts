@@ -22,7 +22,6 @@ import {
 import { createProjectTemplatesRouter } from "./project-templates.routes.js";
 import { createProjectWorkflowRouter } from "./project-workflow.routes.js";
 import { createServicePricesRouter } from "./service-prices.routes.js";
-import { createVkPostsRouter } from "./vk-posts.routes.js";
 
 const isoDateSchema = z
   .string()
@@ -297,13 +296,11 @@ export const createWorkspaceRouter = ({
   auth,
   credentialsEncryptionKey,
   storage,
-  vk,
 }: {
   readonly database?: DatabaseClient;
   readonly auth: AdminAuthConfig;
   readonly credentialsEncryptionKey?: string;
   readonly storage?: AppConfig["storage"];
-  readonly vk: AppConfig["vk"];
 }): Router => {
   const router = Router();
   router.use((_request, response, next) => {
@@ -311,7 +308,6 @@ export const createWorkspaceRouter = ({
     next();
   });
   router.use(requireAdmin(auth));
-  router.use("/vk/posts", createVkPostsRouter({ database, storage, vk }));
 
   router.get("/", async (_request, response) => {
     const client = getDatabase(database);
