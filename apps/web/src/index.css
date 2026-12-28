@@ -1875,6 +1875,10 @@
   color: var(--foreground);
 }
 
+.public-prices-section .public-section-intro > p:last-child {
+  color: #000;
+}
+
 .public-section-intro {
   display: grid;
   max-width: 760px;
