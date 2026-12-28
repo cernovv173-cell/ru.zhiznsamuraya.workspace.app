@@ -4,6 +4,6 @@ type BrandMarkProps = {
 
 export const BrandMark = ({ className = "" }: BrandMarkProps) => (
   <span className={`brand-symbol ${className}`} aria-hidden="true">
-    <img src="/brand-mark.png" alt="" />
+    <img src="/brand-mark.webp" alt="" />
   </span>
 )
