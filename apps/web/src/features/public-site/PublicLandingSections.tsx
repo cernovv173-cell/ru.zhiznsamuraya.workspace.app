@@ -119,7 +119,6 @@ export const PublicHero = () => (
     <PublicHeader />
     <ScrollReveal className="public-hero-reveal" preset="rise" duration={0.9}>
       <div className="public-hero-content">
-        <p className="public-eyebrow">СОЗДАНИЕ САЙТОВ ДЛЯ БИЗНЕСА</p>
         <ScrollReveal
           className="public-hero-title-reveal"
           preset="bloom"
@@ -131,31 +130,20 @@ export const PublicHero = () => (
           </h1>
         </ScrollReveal>
         <p className="public-hero-description">
-          Создаю сайты с помощью ИИ и готовых шаблонов: адаптирую результат под
-          ваши задачи и материалы, затем проверяю перед запуском.
+          С помощью ИИ и шаблонов создаю сайт под вашу задачу и проверяю перед
+          запуском.
         </p>
         <div className="public-hero-actions">
-          <Button asChild className="h-12 rounded-full px-6 text-base">
+          <Button
+            asChild
+            className="public-hero-primary-cta h-14 rounded-full px-8 text-base"
+          >
             <a href="#contact">
               Обсудить проект
               <ArrowRight data-icon="inline-end" />
             </a>
           </Button>
-          <Button
-            asChild
-            variant="outline"
-            className="public-hero-secondary h-12 rounded-full px-6 text-base"
-          >
-            <a href="#services">
-              Смотреть цены
-              <ArrowDown data-icon="inline-end" />
-            </a>
-          </Button>
         </div>
-        <p className="public-hero-note">
-          Актуальные ориентиры по стоимости и срокам — ниже. Итоговый объём
-          согласуем до начала работы.
-        </p>
       </div>
     </ScrollReveal>
     <a className="public-scroll-cue" href="#services">
@@ -189,7 +177,7 @@ export const PublicServicePrices = ({
         id="services-title"
         eyebrow="УСЛУГИ И СТАРТОВЫЕ ЦЕНЫ"
         title="Выберите подходящий формат"
-        description="Здесь собраны действующие ориентиры из прайса. Состав страниц, материалы и финальную стоимость обсудим под вашу задачу."
+        description="Ниже — актуальные ориентиры по стоимости и срокам. Состав страниц, материалы и итоговую цену согласуем до начала работы."
         preset="rise"
       />
 

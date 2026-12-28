@@ -126,7 +126,9 @@
   height: 56px;
   place-items: center;
   overflow: hidden;
+  border: 1px solid rgb(255 248 252 / 86%);
   border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(255 248 252 / 20%);
 }
 
 .brand-symbol::before {
@@ -1801,23 +1803,32 @@
   margin-top: 8px;
 }
 
-.public-hero-secondary {
-  border-color: rgb(255 248 252 / 36%);
-  background: rgb(255 255 255 / 8%);
-  color: #fff8fc;
+.public-hero-primary-cta {
+  border: 1px solid rgb(255 255 255 / 88%);
+  background: #f0bdd1;
+  color: #2d1721;
+  font-weight: 750;
+  box-shadow:
+    0 12px 28px rgb(239 184 206 / 30%),
+    0 0 0 3px rgb(255 255 255 / 14%);
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
 }
 
-.public-hero-secondary:hover {
-  background: rgb(255 255 255 / 15%);
-  color: #fff;
+.public-hero-primary-cta:hover {
+  transform: translateY(-2px);
+  background: #ffd5e3;
+  color: #26131c;
+  box-shadow:
+    0 16px 34px rgb(239 184 206 / 40%),
+    0 0 0 4px rgb(255 255 255 / 20%);
 }
 
-.public-hero-note {
-  max-width: 570px;
-  margin: 0;
-  color: rgb(255 248 252 / 70%);
-  font-size: 0.82rem;
-  line-height: 1.6;
+.public-hero-primary-cta:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
 }
 
 .public-scroll-cue {
@@ -3323,10 +3334,6 @@
 
   .public-hero-actions > a {
     width: 100%;
-  }
-
-  .public-hero-note {
-    font-size: 0.76rem;
   }
 
   .public-scroll-cue {
