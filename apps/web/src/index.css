@@ -1595,6 +1595,30 @@
 
 /* Public service landing page */
 .public-site {
+  --background: #fffaf3;
+  --foreground: #332d36;
+  --card: #fffdf8;
+  --card-foreground: #332d36;
+  --popover: #fffdf8;
+  --popover-foreground: #332d36;
+  --primary: #934b60;
+  --primary-foreground: #fffaf7;
+  --secondary: #eee5dc;
+  --secondary-foreground: #463941;
+  --muted: #f1eae4;
+  --muted-foreground: #6d626b;
+  --accent: #f2e5e7;
+  --accent-foreground: #75394f;
+  --border: #e3d7d4;
+  --input: #d8c9cc;
+  --ring: #a65c72;
+  --public-ink: #29263d;
+  --public-paper: #fffaf3;
+  --public-washi: #f3ecdf;
+  --public-blush: #f3e8e8;
+  --public-accent: #934b60;
+  --public-sakura: #e6abc0;
+  --public-border: rgb(66 48 54 / 13%);
   min-height: 100svh;
   overflow-x: clip;
   background: var(--background);
@@ -1843,7 +1867,7 @@
 }
 
 .public-prices-section {
-  background: #f5eff2;
+  background: var(--public-washi);
 }
 
 .public-section-intro {
@@ -1853,6 +1877,37 @@
   gap: 14px;
   margin: 0 auto 44px;
   text-align: center;
+}
+
+.public-section-intro .public-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--public-accent);
+}
+
+.public-section-intro .public-eyebrow::before {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--public-sakura);
+  box-shadow: 0 0 0 4px rgb(230 171 192 / 16%);
+  content: "";
+}
+
+.public-section-intro::after {
+  width: 48px;
+  height: 2px;
+  margin-top: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--public-accent) 22%,
+    var(--public-sakura) 78%,
+    transparent
+  );
+  content: "";
 }
 
 .public-section-intro h2,
@@ -2007,9 +2062,9 @@
 
 .public-price-card {
   height: 100%;
-  border: 1px solid rgb(56 41 53 / 10%);
+  border: 1px solid var(--public-border);
   border-radius: 20px;
-  background: #fffdfd;
+  background: var(--public-paper);
   box-shadow: 0 14px 42px rgb(57 36 47 / 6%);
 }
 
@@ -2173,11 +2228,11 @@
 }
 
 .public-formats-section {
-  background: #fffdfd;
+  background: var(--public-paper);
 }
 
 .public-portfolio-section {
-  background: #f5eff2;
+  background: var(--public-blush);
 }
 
 .public-portfolio-list {
@@ -2190,9 +2245,9 @@
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: center;
   overflow: hidden;
-  border: 1px solid rgb(56 41 53 / 10%);
+  border: 1px solid var(--public-border);
   border-radius: 24px;
-  background: #fffdfd;
+  background: var(--public-paper);
   box-shadow: 0 18px 52px rgb(57 36 47 / 7%);
 }
 
@@ -2325,9 +2380,9 @@
   gap: 12px;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid rgb(56 41 53 / 10%);
+  border: 1px solid var(--public-border);
   border-radius: 20px;
-  background: linear-gradient(145deg, #fffdfd, #f8f0f4);
+  background: linear-gradient(145deg, var(--public-paper), #f4ebe6);
   padding: 25px;
 }
 
@@ -2472,12 +2527,27 @@
 }
 
 .public-process-section {
-  background: #29273f;
+  background: var(--public-ink);
   color: #fff8fc;
 }
 
 .public-process-section .public-eyebrow {
-  color: #e8afc7;
+  color: var(--public-sakura);
+}
+
+.public-process-section .public-section-intro .public-eyebrow::before {
+  background: var(--public-sakura);
+  box-shadow: 0 0 0 4px rgb(230 171 192 / 13%);
+}
+
+.public-process-section .public-section-intro::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--public-sakura) 25%,
+    #f4dfbd 75%,
+    transparent
+  );
 }
 
 .public-process-section .public-section-intro > p:last-child {
@@ -2560,7 +2630,7 @@
 }
 
 .public-faq-section {
-  background: #fbf7f8;
+  background: var(--public-paper);
 }
 
 .public-prices-section,
@@ -2666,7 +2736,7 @@
 }
 
 .public-contact-section {
-  background: #f1e8ee;
+  background: #f1e4e6;
 }
 
 .public-contact-layout {
@@ -2720,9 +2790,9 @@
 }
 
 .public-form-card {
-  border: 1px solid rgb(56 41 53 / 11%);
+  border: 1px solid var(--public-border);
   border-radius: 22px;
-  background: #fffdfd;
+  background: var(--public-paper);
   box-shadow: 0 24px 70px rgb(57 36 47 / 9%);
 }
 
