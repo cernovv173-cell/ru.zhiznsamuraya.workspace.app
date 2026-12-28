@@ -10,7 +10,7 @@ import {
   CalendarDays,
   ListTodo,
   LogOut,
-  MessagesSquare,
+  Megaphone,
   ShieldCheck,
   Tags,
   Timer,
@@ -40,7 +40,7 @@ const navigation = [
   { to: "/week", label: "Неделя", icon: CalendarDays },
   { to: "/knowledge", label: "Знания", icon: BookOpenText },
   { to: "/templates", label: "Шаблоны", icon: ListTodo },
-  { to: "/messages", label: "Сообщения VK", icon: MessagesSquare },
+  { to: "/vk-publications", label: "Публикации VK", icon: Megaphone },
   { to: "/announcement", label: "Вывеска", icon: Timer },
 ] as const
 

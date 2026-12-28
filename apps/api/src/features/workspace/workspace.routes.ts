@@ -22,7 +22,6 @@ import {
 import { createProjectTemplatesRouter } from "./project-templates.routes.js";
 import { createProjectWorkflowRouter } from "./project-workflow.routes.js";
 import { createServicePricesRouter } from "./service-prices.routes.js";
-import { createVkInboxRouter } from "./vk-inbox.routes.js";
 import { createVkPostsRouter } from "./vk-posts.routes.js";
 
 const isoDateSchema = z
@@ -312,7 +311,6 @@ export const createWorkspaceRouter = ({
     next();
   });
   router.use(requireAdmin(auth));
-  router.use("/vk", createVkInboxRouter({ vk, storage }));
   router.use("/vk/posts", createVkPostsRouter({ database, storage, vk }));
 
   router.get("/", async (_request, response) => {

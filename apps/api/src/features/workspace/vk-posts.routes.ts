@@ -434,6 +434,18 @@ export const createVkPostsRouter = ({
 }: VkPostsRouterOptions): Router => {
   const router = Router();
 
+  router.get("/status", (_request, response) => {
+    response.json({
+      publishingConfigured: Boolean(vk.userAccessToken && vk.communityId),
+      photoPublishingConfigured: Boolean(
+        vk.userAccessToken &&
+        vk.communityId &&
+        storage?.apiUrl &&
+        storage.projectToken,
+      ),
+    });
+  });
+
   router.post(
     "/",
     validateRequest({ body: postBodySchema }),

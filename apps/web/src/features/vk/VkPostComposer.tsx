@@ -37,8 +37,11 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { getVkInboxStatus, publishVkPost } from "@/features/vk/vk-inbox.api"
-import type { VkPostPayload } from "@/features/vk/vk-inbox.api"
+import {
+  getVkPublishingStatus,
+  publishVkPost,
+  type VkPostPayload,
+} from "@/features/vk/vk-posts.api"
 import {
   getPortfolioItems,
   type WorkspacePortfolioItem,
@@ -157,8 +160,8 @@ const WorkOption = ({
 
 export const VkPostComposer = () => {
   const statusQuery = useQuery({
-    queryKey: ["vk", "status"],
-    queryFn: getVkInboxStatus,
+    queryKey: ["vk", "publishing-status"],
+    queryFn: getVkPublishingStatus,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
   })
@@ -292,10 +295,9 @@ export const VkPostComposer = () => {
                 Предпросмотр готов, публикация пока отключена
               </AlertTitle>
               <AlertDescription>
-                Для записи на стене нужен отдельный пользовательский ключ VK с
-                правами на стену. Ключ сообщества, который читает входящие
-                сообщения, остаётся отдельным. Ключи сохраняются только в
-                серверных настройках; не вставляйте их в текст или чат.
+                Для публикации нужен пользовательский ключ VK с правами на
+                стену. Он хранится только в серверных настройках; не вставляйте
+                ключ в текст публикации или обычное сообщение.
               </AlertDescription>
             </Alert>
           )}

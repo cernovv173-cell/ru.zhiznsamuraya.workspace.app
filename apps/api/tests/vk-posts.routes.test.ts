@@ -63,7 +63,6 @@ const createTestServer = (options?: {
         projectToken: undefined,
       },
       vk: {
-        communityAccessToken: "vk-community-secret",
         userAccessToken: options?.configured === false ? undefined : userToken,
         communityId,
       },
@@ -106,14 +105,13 @@ const postBody = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-test("VK post creation stays admin-only and does not use the inbox community token", async () => {
+test("VK post creation stays admin-only and uses the configured user token", async () => {
   let calls = 0;
   const fetcher: typeof fetch = async (input, init) => {
     calls += 1;
     const url = String(input);
     assert.equal(url, "https://api.vk.com/method/wall.post");
     assert.equal(url.includes(userToken), false);
-    assert.equal(url.includes("vk-community-secret"), false);
     assert.equal(init?.method, "POST");
     const body = new URLSearchParams(String(init?.body));
     assert.equal(body.get("access_token"), userToken);
@@ -159,7 +157,7 @@ test("VK post creation stays admin-only and does not use the inbox community tok
   }
 });
 
-test("publishing stays disabled without a user token even when the inbox token exists", async () => {
+test("publishing stays disabled without a user token", async () => {
   let calls = 0;
   const fixture = createTestServer({
     configured: false,
@@ -183,8 +181,36 @@ test("publishing stays disabled without a user token even when the inbox token e
     assert.equal(response.status, 503);
     const body = await response.text();
     assert.equal(body.includes(userToken), false);
-    assert.equal(body.includes("vk-community-secret"), false);
     assert.equal(calls, 0);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("publishing status is admin-only and does not expose credentials", async () => {
+  const fixture = createTestServer({
+    storage: {
+      apiUrl: "https://storage.example.test",
+      projectToken: storageToken,
+    },
+  });
+  try {
+    const url = `${await fixture.baseUrl()}/api/workspace/vk/posts/status`;
+    const unauthorized = await fetch(url);
+    assert.equal(unauthorized.status, 401);
+
+    const response = await fetch(url, {
+      headers: { Cookie: fixture.cookie },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const body = await response.text();
+    assert.deepEqual(JSON.parse(body), {
+      publishingConfigured: true,
+      photoPublishingConfigured: true,
+    });
+    assert.equal(body.includes(userToken), false);
+    assert.equal(body.includes(storageToken), false);
   } finally {
     await fixture.close();
   }
