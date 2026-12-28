@@ -35,6 +35,7 @@ const createTestServer = (fetcher: typeof fetch, configured = true) => {
     createVkInboxRouter({
       vk: {
         communityAccessToken: configured ? "vk-test-secret" : undefined,
+        userAccessToken: undefined,
         communityId: configured ? 244603599 : undefined,
       },
       fetcher,
@@ -86,7 +87,12 @@ test("VK inbox is private, no-store and never returns its access token", async (
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "no-store");
     const body = await response.json();
-    assert.deepEqual(body, { configured: true, communityId: 244603599 });
+    assert.deepEqual(body, {
+      configured: true,
+      communityId: 244603599,
+      publishingConfigured: false,
+      photoPublishingConfigured: false,
+    });
     assert.equal(JSON.stringify(body).includes("vk-test-secret"), false);
   } finally {
     await fixture.close();

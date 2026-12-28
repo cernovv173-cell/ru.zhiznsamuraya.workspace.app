@@ -182,6 +182,8 @@ const serializeItem = <
     description: string;
     highlights: string[];
     imageStorageObjectId: string | null;
+    imageContentType: string | null;
+    imageSizeBytes: bigint | null;
     imagePath: string | null;
     active: boolean;
     position: number;
@@ -197,6 +199,14 @@ const serializeItem = <
   description: item.description,
   highlights: item.highlights,
   imageUrl: imageUrlFor(item),
+  canAttachToVk: Boolean(
+    item.imageStorageObjectId &&
+    z.uuid().safeParse(item.imageStorageObjectId).success &&
+    imageMimeTypes.includes(item.imageContentType as ImageMimeType) &&
+    item.imageSizeBytes !== null &&
+    item.imageSizeBytes > 0n &&
+    item.imageSizeBytes <= BigInt(MAX_IMAGE_BYTES),
+  ),
   active: item.active,
   position: item.position,
   createdAt: item.createdAt,

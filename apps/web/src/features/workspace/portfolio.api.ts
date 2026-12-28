@@ -7,6 +7,7 @@ export type WorkspacePortfolioItem = {
   description: string
   highlights: string[]
   imageUrl: string | null
+  canAttachToVk: boolean
   active: boolean
   position: number
   createdAt: string

@@ -73,6 +73,7 @@ const environmentSchema = z.object({
   ),
   AMAZI_STORAGE_PROJECT_TOKEN: optionalEnvironmentValue(z.string().min(1)),
   VK_COMMUNITY_ACCESS_TOKEN: optionalEnvironmentValue(z.string().min(1)),
+  VK_USER_ACCESS_TOKEN: optionalEnvironmentValue(z.string().min(1)),
   VK_COMMUNITY_ID: optionalEnvironmentValue(z.coerce.number().int().positive()),
   NODE_ENV: z
     .enum(["development", "production", "test"])
@@ -89,6 +90,7 @@ export type AppConfig = {
   };
   readonly vk: {
     readonly communityAccessToken: string | undefined;
+    readonly userAccessToken: string | undefined;
     readonly communityId: number | undefined;
   };
   readonly nodeEnv: z.infer<typeof environmentSchema>["NODE_ENV"];
@@ -120,6 +122,7 @@ export const readConfig = (
     },
     vk: {
       communityAccessToken: parsed.VK_COMMUNITY_ACCESS_TOKEN,
+      userAccessToken: parsed.VK_USER_ACCESS_TOKEN,
       communityId: parsed.VK_COMMUNITY_ID,
     },
     nodeEnv: parsed.NODE_ENV,

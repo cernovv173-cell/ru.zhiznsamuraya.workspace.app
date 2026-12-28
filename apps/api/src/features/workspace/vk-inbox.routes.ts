@@ -7,6 +7,7 @@ import { validateRequest } from "../../lib/http/validate-request.js";
 
 type VkApiOptions = {
   readonly vk: AppConfig["vk"];
+  readonly storage?: AppConfig["storage"];
   readonly fetcher?: typeof fetch;
 };
 
@@ -183,6 +184,7 @@ const mapMessages = (response: JsonObject, communityId: number) => {
 
 export const createVkInboxRouter = ({
   vk,
+  storage,
   fetcher = fetch,
 }: VkApiOptions): Router => {
   const router = Router();
@@ -192,6 +194,13 @@ export const createVkInboxRouter = ({
     response.json({
       configured: Boolean(vk.communityAccessToken && vk.communityId),
       communityId: vk.communityId ?? null,
+      publishingConfigured: Boolean(vk.userAccessToken && vk.communityId),
+      photoPublishingConfigured: Boolean(
+        vk.userAccessToken &&
+        vk.communityId &&
+        storage?.apiUrl &&
+        storage.projectToken,
+      ),
     });
   });
 

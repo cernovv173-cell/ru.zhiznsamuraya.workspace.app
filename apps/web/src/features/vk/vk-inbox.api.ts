@@ -3,6 +3,8 @@ import { fetchJson } from "@/lib/fetchJson"
 export type VkInboxStatus = {
   configured: boolean
   communityId: number | null
+  publishingConfigured: boolean
+  photoPublishingConfigured: boolean
 }
 
 export type VkConversation = {
@@ -26,6 +28,19 @@ export type VkConversationMessage = {
   hasAttachment: boolean
 }
 
+export type VkPostPayload = {
+  requestId: string
+  message: string
+  workIds: string[]
+  publishAt: string | null
+}
+
+export type VkPostResult = {
+  postId: number
+  scheduledAt: string | null
+  postUrl: string
+}
+
 const requireResponse = async <T>(request: Promise<T | null>): Promise<T> => {
   const result = await request
   if (!result) throw new Error("Сервер вернул пустой ответ.")
@@ -47,4 +62,12 @@ export const getVkConversationMessages = (peerId: number) =>
     fetchJson<{ messages: VkConversationMessage[] }>(
       `/api/workspace/vk/conversations/${encodeURIComponent(peerId)}/messages`
     )
+  )
+
+export const publishVkPost = (payload: VkPostPayload) =>
+  requireResponse(
+    fetchJson<VkPostResult>("/api/workspace/vk/posts", {
+      method: "POST",
+      body: payload,
+    })
   )
