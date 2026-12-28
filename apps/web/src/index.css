@@ -1867,7 +1867,12 @@
 }
 
 .public-prices-section {
+  --foreground: #201b1f;
+  --card-foreground: #201b1f;
+  --muted-foreground: #51434a;
+  --public-accent: #74354f;
   background: var(--public-washi);
+  color: var(--foreground);
 }
 
 .public-section-intro {
