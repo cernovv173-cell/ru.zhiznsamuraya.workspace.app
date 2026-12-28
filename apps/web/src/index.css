@@ -1787,7 +1787,7 @@
 .public-hero-description {
   max-width: 650px;
   margin: 0;
-  color: rgb(255 248 252 / 82%);
+  color: #fff;
   font-size: clamp(1rem, 1.5vw, 1.2rem);
   line-height: 1.7;
   text-wrap: pretty;
