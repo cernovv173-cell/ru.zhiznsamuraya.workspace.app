@@ -142,7 +142,11 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
               aria-label="Ещё разделы"
               className={`workspace-nav-link workspace-nav-link-mobile ${additionalActive ? "workspace-nav-link-active" : ""}`}
             >
-              <Ellipsis size={20} aria-hidden="true" />
+              <Ellipsis
+                size={20}
+                className="workspace-nav-more-icon"
+                aria-hidden="true"
+              />
               <span>Ещё</span>
             </button>
           </DropdownMenuTrigger>
@@ -185,7 +189,11 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
             aria-label="Ещё разделы"
             className={`workspace-nav-link ${additionalActive ? "workspace-nav-link-active" : ""}`}
           >
-            <Ellipsis size={17} aria-hidden="true" />
+            <Ellipsis
+              size={17}
+              className="workspace-nav-more-icon"
+              aria-hidden="true"
+            />
             <span>Ещё</span>
           </button>
         </DropdownMenuTrigger>

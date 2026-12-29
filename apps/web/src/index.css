@@ -489,6 +489,17 @@ body:has(.workspace-shell) {
   transition: 140ms ease;
 }
 
+.workspace-nav-more-icon {
+  transform-origin: center;
+  transition: transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.workspace-nav-link:hover .workspace-nav-more-icon,
+.workspace-nav-link:focus-visible .workspace-nav-more-icon,
+.workspace-nav-link[data-state="open"] .workspace-nav-more-icon {
+  transform: rotate(90deg) scale(1.06);
+}
+
 .workspace-nav-link:hover {
   background: rgb(255 248 233 / 7%);
   color: #fff9fc;
