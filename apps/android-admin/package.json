@@ -1,0 +1,8 @@
+{
+  "name": "zhizn-samuraya-admin-android-source",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "check": "node --test scripts/check-config.test.mjs"
+  }
+}
