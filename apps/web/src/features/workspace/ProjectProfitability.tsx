@@ -112,7 +112,7 @@ export const ProjectProfitability = ({
         {metrics.map(({ label, value, detail, icon: Icon, tone }) => (
           <div
             key={label}
-            className="rounded-xl border border-border/70 bg-background/70 p-3"
+            className="rounded-xl border border-border/70 bg-muted p-3"
           >
             <div className="flex items-center gap-2">
               <span

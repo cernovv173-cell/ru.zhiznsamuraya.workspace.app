@@ -236,7 +236,7 @@ export const WorkspaceLayout = ({
   }).format(new Date())
 
   return (
-    <div className="workspace-shell">
+    <div className="workspace-shell dark">
       <SakuraBackground />
       <aside className="workspace-sidebar">
         <Brand dark />

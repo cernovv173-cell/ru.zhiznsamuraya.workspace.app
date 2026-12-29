@@ -209,7 +209,7 @@ export const ProjectRegistrarCredentials = ({
         <Button
           type="button"
           variant="outline"
-          className="h-auto w-full justify-between rounded-xl px-4 py-3 text-left whitespace-normal"
+          className="workspace-disclosure-trigger h-auto w-full justify-between rounded-xl px-4 py-3 text-left whitespace-normal"
         >
           <span className="grid min-w-0 gap-0.5">
             <span className="flex items-center gap-2 font-semibold">

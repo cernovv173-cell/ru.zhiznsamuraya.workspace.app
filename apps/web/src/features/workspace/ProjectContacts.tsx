@@ -51,7 +51,7 @@ const ContactForm = ({
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-border/70 bg-background/70 p-3"
+      className="grid gap-3 rounded-xl border border-border/70 bg-muted p-3"
       onSubmit={onSubmit}
     >
       <FieldGroup className="grid gap-3 sm:grid-cols-2">
@@ -218,7 +218,7 @@ export const ProjectContacts = ({
 
   return (
     <section
-      className="mt-4 grid gap-3 border-t border-border/70 pt-4"
+      className="mt-4 grid gap-3 rounded-xl border border-border/70 bg-muted p-3"
       aria-labelledby={`project-contacts-title-${projectId}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

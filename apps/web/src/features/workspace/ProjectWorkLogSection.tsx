@@ -150,7 +150,7 @@ export const ProjectWorkLogSection = ({
     const prefix = `work-log-${projectId}-${workLogId ?? "new"}`
     return (
       <form
-        className="grid gap-3 rounded-xl border border-border/70 bg-background/70 p-3"
+        className="grid gap-3 rounded-xl border border-border/70 bg-muted p-3"
         onSubmit={(event) => submit(event, workLogId)}
       >
         <FieldGroup className="grid gap-3">

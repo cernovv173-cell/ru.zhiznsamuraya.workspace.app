@@ -36,7 +36,7 @@ export const LoginScreen = () => {
   }
 
   return (
-    <main className="login-shell">
+    <main className="login-shell dark">
       <SakuraBackground tone="ink" />
       <div className="login-grid" aria-hidden="true" />
       <div className="login-orbit login-orbit-one" aria-hidden="true" />
