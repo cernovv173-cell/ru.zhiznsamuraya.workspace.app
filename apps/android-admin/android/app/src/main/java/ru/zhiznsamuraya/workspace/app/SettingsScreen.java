@@ -50,6 +50,7 @@ final class SettingsScreen extends ScrollView {
         addView(page, new LayoutParams(-1, -2));
 
         TextView title = text("Настройки", 30, palette.text, true);
+        title.setTypeface(Typeface.SERIF, Typeface.BOLD);
         page.addView(title, matchWrap());
         TextView subtitle = text("Оформление, вход и безопасность", 17, palette.muted, false);
         LinearLayout.LayoutParams subtitleParams = matchWrap();
@@ -195,7 +196,7 @@ final class SettingsScreen extends ScrollView {
             row.setBackground(background(
                 selected ? palette.selected : palette.raised,
                 selected ? palette.accent : palette.border,
-                dp(24),
+                dp(12),
                 selected ? dp(2) : dp(1)
             ));
             row.setFocusable(true);
@@ -262,8 +263,9 @@ final class SettingsScreen extends ScrollView {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(20), dp(20), dp(20), dp(20));
-        card.setBackground(background(palette.card, palette.card, dp(28), 0));
+        card.setBackground(background(palette.card, palette.card, dp(16), 0));
         TextView heading = text(title, 22, palette.text, true);
+        heading.setTypeface(Typeface.SERIF, Typeface.BOLD);
         card.addView(heading, matchWrap());
         LinearLayout.LayoutParams params = matchWrap();
         params.bottomMargin = dp(16);

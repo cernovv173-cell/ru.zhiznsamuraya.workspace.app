@@ -49,15 +49,17 @@ final class PinGateView extends ScrollView {
         TextView mark = new TextView(activity);
         mark.setText("◆");
         mark.setTextColor(palette.accent);
-        mark.setTextSize(34);
+        mark.setTextSize(28);
+        mark.setTypeface(Typeface.SERIF, Typeface.BOLD);
         mark.setGravity(Gravity.CENTER);
-        page.addView(mark, new LinearLayout.LayoutParams(-1, dp(activity, 54)));
+        mark.setBackground(background(palette.selected, palette.border, dp(activity, 30), dp(activity, 1)));
+        page.addView(mark, new LinearLayout.LayoutParams(dp(activity, 58), dp(activity, 58)));
 
         TextView heading = new TextView(activity);
         heading.setText(setupMode ? "Создайте PIN-код" : "Защита входа");
         heading.setTextColor(palette.text);
         heading.setTextSize(26);
-        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        heading.setTypeface(Typeface.SERIF, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(-1, -2);
         headingParams.topMargin = dp(activity, 12);
