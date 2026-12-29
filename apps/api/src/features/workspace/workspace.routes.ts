@@ -287,7 +287,7 @@ const requireCredentialsEncryptionKey = (key: string | undefined) => {
     throw new HttpError(
       503,
       "CREDENTIALS_ENCRYPTION_NOT_CONFIGURED",
-      "Защищённое хранилище пароля REG.RU ещё не настроено.",
+      "Защищённое хранилище доступов регистратора ещё не настроено.",
     );
   }
   return key;
@@ -834,6 +834,91 @@ export const createWorkspaceRouter = ({
         projectId,
       );
       const saved = await client.workspaceProjectRegistrarCredential.upsert({
+        where: { projectId },
+        create: { projectId, ...encrypted },
+        update: encrypted,
+        select: { updatedAt: true },
+      });
+      response.json({ saved: true, updatedAt: saved.updatedAt });
+    },
+  );
+
+  router.get(
+    "/projects/:projectId/nicru-credentials",
+    validateRequest({ params: projectParamsSchema }),
+    async (_request, response) => {
+      const { projectId } = response.locals.input.params as z.infer<
+        typeof projectParamsSchema
+      >;
+      const encryptionKey = requireCredentialsEncryptionKey(
+        credentialsEncryptionKey,
+      );
+      const client = getDatabase(database);
+      const project = await client.workspaceProject.findUnique({
+        where: { id: projectId },
+        select: { id: true },
+      });
+      if (!project) {
+        throw new HttpError(404, "PROJECT_NOT_FOUND", "Проект не найден.");
+      }
+      const encrypted = await client.workspaceProjectNicRuCredential.findUnique(
+        {
+          where: { projectId },
+          select: { encryptedPayload: true, iv: true, authTag: true },
+        },
+      );
+      if (!encrypted) {
+        response.json({ credentials: null });
+        return;
+      }
+      try {
+        response.json({
+          credentials: decryptProjectRegistrarCredentials(
+            encrypted,
+            encryptionKey,
+            projectId,
+          ),
+        });
+      } catch {
+        throw new HttpError(
+          500,
+          "CREDENTIALS_DECRYPTION_FAILED",
+          "Не удалось открыть сохранённые данные NIC.RU.",
+        );
+      }
+    },
+  );
+
+  router.patch(
+    "/projects/:projectId/nicru-credentials",
+    validateRequest({
+      params: projectParamsSchema,
+      body: projectRegistrarCredentialsBodySchema,
+    }),
+    async (_request, response) => {
+      const { projectId } = response.locals.input.params as z.infer<
+        typeof projectParamsSchema
+      >;
+      const input = response.locals.input.body as z.infer<
+        typeof projectRegistrarCredentialsBodySchema
+      >;
+      const encryptionKey = requireCredentialsEncryptionKey(
+        credentialsEncryptionKey,
+      );
+      const client = getDatabase(database);
+      const project = await client.workspaceProject.findUnique({
+        where: { id: projectId },
+        select: { id: true },
+      });
+      if (!project) {
+        throw new HttpError(404, "PROJECT_NOT_FOUND", "Проект не найден.");
+      }
+      const encrypted = encryptProjectRegistrarCredentials(
+        input,
+        encryptionKey,
+        projectId,
+      );
+      const saved = await client.workspaceProjectNicRuCredential.upsert({
         where: { projectId },
         create: { projectId, ...encrypted },
         update: encrypted,

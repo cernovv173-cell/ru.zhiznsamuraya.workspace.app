@@ -78,6 +78,9 @@ const createDatabase = ({
     workspaceProjectRegistrarCredential: {
       deleteMany: async () => calls.push("registrarCredentials"),
     },
+    workspaceProjectNicRuCredential: {
+      deleteMany: async () => calls.push("nicRuCredentials"),
+    },
     workspaceProjectApproval: {
       deleteMany: async () => calls.push("approvals"),
     },
@@ -265,6 +268,7 @@ test("project deletion removes related records in a transaction", async () => {
       "portal",
       "paymentStages",
       "registrarCredentials",
+      "nicRuCredentials",
       "approvals",
       "files",
       "materials",

@@ -56,6 +56,14 @@ const createMemoryDatabase = () => {
       updatedAt: Date;
     }
   >();
+  const nicRuRecords = new Map<
+    string,
+    EncryptedProjectRegistrarCredentials & {
+      projectId: string;
+      createdAt: Date;
+      updatedAt: Date;
+    }
+  >();
   const database = {
     check: async () => undefined,
     close: async () => undefined,
@@ -104,10 +112,38 @@ const createMemoryDatabase = () => {
           return { updatedAt: record.updatedAt };
         },
       },
+      workspaceProjectNicRuCredential: {
+        findUnique: async ({ where }: { where: { projectId: string } }) =>
+          nicRuRecords.get(where.projectId) ?? null,
+        upsert: async ({
+          where,
+          create,
+          update,
+        }: {
+          where: { projectId: string };
+          create: EncryptedProjectRegistrarCredentials & {
+            projectId: string;
+          };
+          update: EncryptedProjectRegistrarCredentials;
+        }) => {
+          const existing = nicRuRecords.get(where.projectId);
+          const record = {
+            ...(existing ?? {
+              ...create,
+              createdAt: now,
+            }),
+            ...update,
+            projectId: where.projectId,
+            updatedAt: new Date(),
+          };
+          nicRuRecords.set(where.projectId, record);
+          return { updatedAt: record.updatedAt };
+        },
+      },
     },
   } as unknown as Database;
 
-  return { database, projectId, otherProjectId, records };
+  return { database, projectId, otherProjectId, records, nicRuRecords };
 };
 
 test("REG.RU credentials use authenticated encryption bound to their project", () => {
@@ -250,6 +286,92 @@ test("REG.RU credential routes are admin-only, encrypted at rest, and omitted fr
   }
 });
 
+test("NIC.RU credentials are admin-only, encrypted separately, and preserve REG.RU access", async () => {
+  const { database, projectId, records, nicRuRecords } = createMemoryDatabase();
+  const app = createApp({ config, database, logger: pino({ enabled: false }) });
+  const server = app.listen(0, "127.0.0.1");
+  const cookie = createAdminCookie(
+    createAdminSessionToken(config.auth.sessionSecret),
+    false,
+  ).split(";", 1)[0];
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once("listening", resolve);
+      server.once("error", reject);
+    });
+    const address = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+    const nicRuUrl = `${baseUrl}/api/workspace/projects/${projectId}/nicru-credentials`;
+    const regRuUrl = `${baseUrl}/api/workspace/projects/${projectId}/regru-credentials`;
+    const jsonHeaders = {
+      Cookie: cookie,
+      "Content-Type": "application/json",
+    };
+
+    const blockedRead = await fetch(nicRuUrl);
+    assert.equal(blockedRead.status, 401);
+
+    const regRuCredentials = {
+      login: "existing-regru-login",
+      password: "existing-regru-test-password",
+    };
+    const regRuSaved = await fetch(regRuUrl, {
+      method: "PATCH",
+      headers: jsonHeaders,
+      body: JSON.stringify(regRuCredentials),
+    });
+    assert.equal(regRuSaved.status, 200);
+
+    const nicRuCredentials = {
+      login: "nicru-test-login",
+      password: "nicru-test-password-not-real",
+    };
+    const nicRuSaved = await fetch(nicRuUrl, {
+      method: "PATCH",
+      headers: jsonHeaders,
+      body: JSON.stringify(nicRuCredentials),
+    });
+    assert.equal(nicRuSaved.status, 200);
+    assert.equal(records.size, 1);
+    assert.equal(nicRuRecords.size, 1);
+
+    const storedNicRu = nicRuRecords.get(projectId);
+    assert.ok(storedNicRu);
+    const storedNicRuText = JSON.stringify(storedNicRu);
+    assert.equal(storedNicRuText.includes(nicRuCredentials.login), false);
+    assert.equal(storedNicRuText.includes(nicRuCredentials.password), false);
+
+    const nicRuRestored = await fetch(nicRuUrl, {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(nicRuRestored.status, 200);
+    assert.deepEqual(await nicRuRestored.json(), {
+      credentials: nicRuCredentials,
+    });
+
+    const regRuPreserved = await fetch(regRuUrl, {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(regRuPreserved.status, 200);
+    assert.deepEqual(await regRuPreserved.json(), {
+      credentials: regRuCredentials,
+    });
+
+    const workspaceResponse = await fetch(`${baseUrl}/api/workspace`, {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(workspaceResponse.status, 200);
+    const workspaceText = await workspaceResponse.text();
+    assert.equal(workspaceText.includes(nicRuCredentials.login), false);
+    assert.equal(workspaceText.includes(nicRuCredentials.password), false);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});
+
 test("REG.RU credential routes fail closed when the encryption key is missing", async () => {
   const { database, projectId } = createMemoryDatabase();
   const configWithoutKey = readConfig({
@@ -287,6 +409,12 @@ test("REG.RU credential routes fail closed when the encryption key is missing", 
       { headers: { Cookie: cookie } },
     );
     assert.equal(response.status, 503);
+
+    const nicRuResponse = await fetch(
+      `http://127.0.0.1:${address.port}/api/workspace/projects/${projectId}/nicru-credentials`,
+      { headers: { Cookie: cookie } },
+    );
+    assert.equal(nicRuResponse.status, 503);
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()));

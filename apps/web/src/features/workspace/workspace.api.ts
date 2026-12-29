@@ -804,6 +804,25 @@ export const saveProjectRegistrarCredentials = (
     { method: "PATCH", body: input }
   )
 
+export const getProjectNicRuCredentials = async (
+  projectId: string,
+  signal?: AbortSignal
+) =>
+  requireData(
+    await fetchJson<{
+      credentials: ProjectRegistrarCredentials | null
+    }>(`/api/workspace/projects/${projectId}/nicru-credentials`, { signal })
+  )
+
+export const saveProjectNicRuCredentials = (
+  projectId: string,
+  input: ProjectRegistrarCredentials
+) =>
+  fetchJson<{ saved: true; updatedAt: string }>(
+    `/api/workspace/projects/${projectId}/nicru-credentials`,
+    { method: "PATCH", body: input }
+  )
+
 export const createProjectContact = (
   projectId: string,
   input: ProjectContactInput

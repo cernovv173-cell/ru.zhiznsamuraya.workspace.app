@@ -157,6 +157,9 @@ export const createWorkspaceRecordDeletionRouter = ({
           await transaction.workspaceProjectRegistrarCredential.deleteMany({
             where: { projectId },
           });
+          await transaction.workspaceProjectNicRuCredential.deleteMany({
+            where: { projectId },
+          });
           await transaction.workspaceProjectApproval.deleteMany({
             where: { projectId },
           });

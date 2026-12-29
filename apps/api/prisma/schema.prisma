@@ -214,6 +214,7 @@ model WorkspaceProject {
   paymentStages       WorkspaceProjectPaymentStage[]
   estimateItems       WorkspaceProjectEstimateItem[]
   portalShare         WorkspaceProjectPortalShare?
+  nicRuCredential     WorkspaceProjectNicRuCredential?
   contactInteractions WorkspaceProjectContactInteraction[]
 
   @@index([status, deadlineAt])
@@ -326,6 +327,18 @@ model WorkspaceProjectRegistrarCredential {
   project          WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@map("workspace_project_registrar_credentials")
+}
+
+model WorkspaceProjectNicRuCredential {
+  projectId        String           @id @map("project_id") @db.Uuid
+  encryptedPayload String           @map("encrypted_payload") @db.Text
+  iv               String           @db.VarChar(32)
+  authTag          String           @map("auth_tag") @db.VarChar(32)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project          WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("workspace_project_nicru_credentials")
 }
 
 model WorkspaceProjectTask {

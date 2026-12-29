@@ -26,23 +26,48 @@ import {
 } from "@/components/ui/input-group"
 import { Input } from "@/components/ui/input"
 import {
+  getProjectNicRuCredentials,
   getProjectRegistrarCredentials,
+  saveProjectNicRuCredentials,
   saveProjectRegistrarCredentials,
   type ProjectRegistrarCredentials as Credentials,
 } from "@/features/workspace/workspace.api"
 
 const emptyCredentials = (): Credentials => ({ login: "", password: "" })
 
-const RegistrarCredentialFields = ({ projectId }: { projectId: string }) => {
+const registrarProviders = [
+  {
+    id: "regru",
+    name: "REG.RU",
+    getCredentials: getProjectRegistrarCredentials,
+    saveCredentials: saveProjectRegistrarCredentials,
+  },
+  {
+    id: "nicru",
+    name: "NIC.RU",
+    getCredentials: getProjectNicRuCredentials,
+    saveCredentials: saveProjectNicRuCredentials,
+  },
+] as const
+
+type RegistrarProvider = (typeof registrarProviders)[number]
+
+const RegistrarCredentialFields = ({
+  projectId,
+  provider,
+}: {
+  projectId: string
+  provider: RegistrarProvider
+}) => {
   const queryClient = useQueryClient()
-  const queryKey = ["project-regru-credentials", projectId]
+  const queryKey = ["project-registrar-credentials", provider.id, projectId]
   const [draft, setDraft] = useState<Credentials | null>(null)
   const [hasSaved, setHasSaved] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const query = useQuery({
     queryKey,
-    queryFn: ({ signal }) => getProjectRegistrarCredentials(projectId, signal),
+    queryFn: ({ signal }) => provider.getCredentials(projectId, signal),
     gcTime: 0,
     retry: false,
   })
@@ -50,33 +75,33 @@ const RegistrarCredentialFields = ({ projectId }: { projectId: string }) => {
   useEffect(
     () => () => {
       queryClient.removeQueries({
-        queryKey: ["project-regru-credentials", projectId],
+        queryKey: ["project-registrar-credentials", provider.id, projectId],
         exact: true,
       })
     },
-    [projectId, queryClient]
+    [projectId, provider.id, queryClient]
   )
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const login = credentials.login.trim()
     if (!login || !credentials.password) {
-      toast.error("Укажите логин и пароль REG.RU.")
+      toast.error(`Укажите логин и пароль ${provider.name}.`)
       return
     }
 
     const input = { login, password: credentials.password }
     setIsSaving(true)
     try {
-      await saveProjectRegistrarCredentials(projectId, input)
+      await provider.saveCredentials(projectId, input)
       setDraft(input)
       setHasSaved(true)
-      toast.success("Доступы REG.RU сохранены.")
+      toast.success(`Доступы ${provider.name} сохранены.`)
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Не удалось сохранить доступы REG.RU."
+          : `Не удалось сохранить доступы ${provider.name}.`
       )
     } finally {
       setIsSaving(false)
@@ -88,7 +113,9 @@ const RegistrarCredentialFields = ({ projectId }: { projectId: string }) => {
       <div className="workspace-panel-heading">
         <div>
           <p className="eyebrow">ДОСТУПЫ ПРОЕКТА</p>
-          <h2 className="mt-1 text-lg font-semibold">Аккаунт REG.RU</h2>
+          <h2 className="mt-1 text-lg font-semibold">
+            Аккаунт {provider.name}
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Пароль сохраняется в зашифрованном виде и не попадает в общий список
             проектов.
@@ -105,7 +132,7 @@ const RegistrarCredentialFields = ({ projectId }: { projectId: string }) => {
             <p className="text-sm text-destructive" role="alert">
               {query.error instanceof Error
                 ? query.error.message
-                : "Не удалось загрузить данные REG.RU."}
+                : `Не удалось загрузить данные ${provider.name}.`}
             </p>
             <Button
               type="button"
@@ -120,11 +147,11 @@ const RegistrarCredentialFields = ({ projectId }: { projectId: string }) => {
           <form className="grid gap-4" onSubmit={submit}>
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor={`regru-login-${projectId}`}>
-                  Логин REG.RU
+                <FieldLabel htmlFor={`${provider.id}-login-${projectId}`}>
+                  Логин {provider.name}
                 </FieldLabel>
                 <Input
-                  id={`regru-login-${projectId}`}
+                  id={`${provider.id}-login-${projectId}`}
                   required
                   maxLength={255}
                   autoComplete="off"
@@ -139,12 +166,12 @@ const RegistrarCredentialFields = ({ projectId }: { projectId: string }) => {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor={`regru-password-${projectId}`}>
-                  Пароль REG.RU
+                <FieldLabel htmlFor={`${provider.id}-password-${projectId}`}>
+                  Пароль {provider.name}
                 </FieldLabel>
                 <InputGroup className="h-10">
                   <InputGroupInput
-                    id={`regru-password-${projectId}`}
+                    id={`${provider.id}-password-${projectId}`}
                     required
                     type={showPassword ? "text" : "password"}
                     maxLength={2048}
@@ -196,10 +223,12 @@ const RegistrarCredentialFields = ({ projectId }: { projectId: string }) => {
   )
 }
 
-export const ProjectRegistrarCredentials = ({
+const RegistrarCredentialSection = ({
   projectId,
+  provider,
 }: {
   projectId: string
+  provider: RegistrarProvider
 }) => {
   const [open, setOpen] = useState(false)
 
@@ -214,7 +243,7 @@ export const ProjectRegistrarCredentials = ({
           <span className="grid min-w-0 gap-0.5">
             <span className="flex items-center gap-2 font-semibold">
               <KeyRound data-icon="inline-start" />
-              Доступ к REG.RU
+              Доступ к {provider.name}
             </span>
             <span className="text-xs font-normal text-muted-foreground">
               Логин и пароль хранятся отдельно для каждого проекта
@@ -229,9 +258,29 @@ export const ProjectRegistrarCredentials = ({
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-1">
         {open && (
-          <RegistrarCredentialFields key={projectId} projectId={projectId} />
+          <RegistrarCredentialFields
+            key={`${projectId}-${provider.id}`}
+            projectId={projectId}
+            provider={provider}
+          />
         )}
       </CollapsibleContent>
     </Collapsible>
   )
 }
+
+export const ProjectRegistrarCredentials = ({
+  projectId,
+}: {
+  projectId: string
+}) => (
+  <div className="grid gap-3">
+    {registrarProviders.map((provider) => (
+      <RegistrarCredentialSection
+        key={provider.id}
+        projectId={projectId}
+        provider={provider}
+      />
+    ))}
+  </div>
+)
