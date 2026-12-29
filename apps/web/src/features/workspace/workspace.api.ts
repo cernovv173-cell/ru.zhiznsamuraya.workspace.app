@@ -67,6 +67,38 @@ export type ProjectContactInput = Pick<
   "name" | "phone" | "question"
 >
 
+export type ProjectContactInteractionAction = "CALL" | "MESSAGE"
+export type ProjectContactInteractionStatus =
+  "PLANNED" | "COMPLETED" | "CANCELLED"
+
+export type WorkspaceProjectContactInteraction = {
+  id: string
+  projectId: string
+  projectContactId: string | null
+  contactName: string
+  phone: string
+  action: ProjectContactInteractionAction
+  scheduledAt: string
+  topic: string
+  status: ProjectContactInteractionStatus
+  outcome: string
+  agreement: string
+  completedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type NewProjectContactInteraction = {
+  contactId: string | null
+  action: ProjectContactInteractionAction
+  scheduledAt: string
+  topic: string
+}
+
+export type ProjectContactInteractionUpdate =
+  | { status: "COMPLETED"; outcome: string; agreement: string }
+  | { status: "CANCELLED" }
+
 export type ProjectRegistrarCredentials = {
   login: string
   password: string
@@ -800,6 +832,34 @@ export const deleteProjectContact = async (
     { method: "DELETE" }
   )
 }
+
+export const getProjectContactInteractions = (
+  projectId: string,
+  signal?: AbortSignal
+) =>
+  fetchJson<{ interactions: WorkspaceProjectContactInteraction[] }>(
+    `/api/workspace/projects/${projectId}/contact-interactions`,
+    { signal }
+  )
+
+export const createProjectContactInteraction = (
+  projectId: string,
+  input: NewProjectContactInteraction
+) =>
+  fetchJson<{ interaction: WorkspaceProjectContactInteraction }>(
+    `/api/workspace/projects/${projectId}/contact-interactions`,
+    { method: "POST", body: input }
+  )
+
+export const updateProjectContactInteraction = (
+  projectId: string,
+  interactionId: string,
+  input: ProjectContactInteractionUpdate
+) =>
+  fetchJson<{ interaction: WorkspaceProjectContactInteraction }>(
+    `/api/workspace/projects/${projectId}/contact-interactions/${interactionId}`,
+    { method: "PATCH", body: input }
+  )
 
 export type ProjectPaymentStageInput = Pick<
   WorkspaceProjectPaymentStage,

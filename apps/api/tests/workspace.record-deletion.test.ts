@@ -94,6 +94,9 @@ const createDatabase = ({
     },
     workspaceProjectTask: { deleteMany: async () => calls.push("tasks") },
     workspaceProjectCheck: { deleteMany: async () => calls.push("checks") },
+    workspaceProjectContactInteraction: {
+      deleteMany: async () => calls.push("contactInteractions"),
+    },
     workspaceProjectContact: { deleteMany: async () => calls.push("contacts") },
     workspaceProjectWorkLog: { deleteMany: async () => calls.push("workLogs") },
     workspaceExpense: { deleteMany: async () => calls.push("expenses") },
@@ -270,6 +273,7 @@ test("project deletion removes related records in a transaction", async () => {
       "estimateItems",
       "tasks",
       "checks",
+      "contactInteractions",
       "contacts",
       "workLogs",
       "expenses",

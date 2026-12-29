@@ -33,6 +33,7 @@ import { ProjectEditor } from "@/features/workspace/ProjectEditor"
 import { ProjectApprovals } from "@/features/workspace/ProjectApprovals"
 import { ProjectChangeRequests } from "@/features/workspace/ProjectChangeRequests"
 import { ProjectContacts } from "@/features/workspace/ProjectContacts"
+import { ProjectContactInteractions } from "@/features/workspace/ProjectContactInteractions"
 import { ProjectFilesSection } from "@/features/workspace/ProjectFiles"
 import { ProjectMaterials } from "@/features/workspace/ProjectMaterials"
 import { ProjectEstimate } from "@/features/workspace/ProjectEstimate"
@@ -306,6 +307,14 @@ const ProjectDetailsPage = () => {
       />
 
       <ProjectContacts projectId={project.id} contacts={project.contacts} />
+      <ProjectContactInteractions
+        projectId={project.id}
+        clientContact={{
+          name: client?.name ?? project.clientName,
+          phone: client?.phone ?? "",
+        }}
+        contacts={project.contacts}
+      />
     </WorkspaceLayout>
   )
 }

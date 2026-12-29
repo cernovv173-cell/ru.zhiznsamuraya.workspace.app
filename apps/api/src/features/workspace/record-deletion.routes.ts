@@ -181,6 +181,9 @@ export const createWorkspaceRecordDeletionRouter = ({
           await transaction.workspaceProjectCheck.deleteMany({
             where: { projectId },
           });
+          await transaction.workspaceProjectContactInteraction.deleteMany({
+            where: { projectId },
+          });
           await transaction.workspaceProjectContact.deleteMany({
             where: { projectId },
           });

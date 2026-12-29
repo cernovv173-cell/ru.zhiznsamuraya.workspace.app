@@ -11,6 +11,7 @@ import { normalizePhoneKey } from "./client-identity.js";
 import { createHomepageAnnouncementAdminRouter } from "./homepage-announcement.routes.js";
 import { createPortfolioRouter } from "./portfolio.routes.js";
 import { createProjectApprovalsShareRouter } from "./project-approvals-share.routes.js";
+import { createProjectContactInteractionsRouter } from "./project-contact-interactions.routes.js";
 import { createProjectContractsRouter } from "./project-contracts.routes.js";
 import { createProjectFilesRouter } from "./project-files.routes.js";
 import { createProjectPlanningRouter } from "./project-planning.routes.js";
@@ -1214,6 +1215,7 @@ export const createWorkspaceRouter = ({
 
   router.use(createProjectWorkflowRouter({ database }));
   router.use(createProjectContractsRouter({ database }));
+  router.use(createProjectContactInteractionsRouter({ database }));
   router.use(createProjectPlanningRouter({ database }));
   router.use(createProjectPortalAdminRouter({ database }));
   router.use(createProjectApprovalsShareRouter({ database }));
