@@ -1002,6 +1002,27 @@ body:has(.workspace-shell) {
   transform: rotate(180deg);
 }
 
+.project-detail-group > summary {
+  list-style: none;
+}
+
+.project-detail-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.project-detail-group-chevron {
+  flex: 0 0 auto;
+  transition: transform 160ms ease;
+}
+
+.project-detail-group[open] > summary .project-detail-group-chevron {
+  transform: rotate(180deg);
+}
+
+.project-detail-group-content > * {
+  margin-top: 0 !important;
+}
+
 .progress-track.project-card-progress {
   flex: 1;
   min-width: 0;

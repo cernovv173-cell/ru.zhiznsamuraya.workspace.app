@@ -3,11 +3,17 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
   ArrowLeft,
   Banknote,
+  ChevronDown,
   CircleDollarSign,
   CircleUserRound,
+  Globe,
+  ListChecks,
   Trash2,
+  UsersRound,
 } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 import { useState } from "react"
+import type { ReactNode } from "react"
 import { toast } from "sonner"
 
 import {
@@ -156,6 +162,50 @@ const DeleteProjectAction = ({
   )
 }
 
+const ProjectSectionGroup = ({
+  title,
+  description,
+  sectionCount,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  description: string
+  sectionCount: number
+  icon: LucideIcon
+  children: ReactNode
+}) => (
+  <details className="project-detail-group overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm">
+    <summary className="project-detail-group-summary flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5">
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+          <Icon size={18} aria-hidden="true" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold">{title}</span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+            {description}
+          </span>
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
+        <span className="hidden text-xs sm:inline">
+          {sectionCount}{" "}
+          {pluralizeRu(sectionCount, ["раздел", "раздела", "разделов"])}
+        </span>
+        <ChevronDown
+          className="project-detail-group-chevron"
+          size={17}
+          aria-hidden="true"
+        />
+      </span>
+    </summary>
+    <div className="project-detail-group-content grid gap-3 border-t border-border/70 p-3 sm:p-4">
+      {children}
+    </div>
+  </details>
+)
+
 const ProjectDetailsPage = () => {
   const { projectId } = Route.useParams()
   const query = useQuery({ queryKey: ["workspace"], queryFn: getWorkspace })
@@ -199,7 +249,7 @@ const ProjectDetailsPage = () => {
   return (
     <WorkspaceLayout
       title={project.title}
-      description="Рабочая карточка: изменения, история сделанного и проверка сайта перед сдачей."
+      description="Оплаты, ход работ, клиент и обслуживание сайта — по разделам."
       action={
         <div className="flex flex-wrap items-center gap-2">
           <DeleteProjectAction projectId={project.id} title={project.title} />
@@ -259,62 +309,92 @@ const ProjectDetailsPage = () => {
         />
       </section>
 
-      <ProjectEditor
-        key={`${project.id}-${project.updatedAt}`}
-        project={project}
-      />
-      <ProjectPaymentPlan
-        projectId={project.id}
-        stages={project.paymentStages}
-      />
-      <ProjectEstimate project={project} client={client} />
-      <ProjectPortalControl
-        projectId={project.id}
-        hasActiveShare={project.portalHasActiveShare}
-        expiresAt={project.portalShareExpiresAt}
-      />
-      <ProjectProfitability project={project} />
-      <ProjectFilesSection projectId={project.id} files={project.files} />
-      <ProjectTasks
-        projectId={project.id}
-        tasks={project.tasks}
-        files={project.files}
-      />
-      <ProjectApprovals
-        projectId={project.id}
-        approvals={project.approvals}
-        files={project.files}
-      />
-      <ProjectMaterials
-        projectId={project.id}
-        materials={project.materials}
-        files={project.files}
-      />
-      <ProjectChangeRequests
-        projectId={project.id}
-        changeRequests={project.changeRequests}
-      />
-      <ProjectRenewals projectId={project.id} renewals={project.renewals} />
-      <ProjectRegistrarCredentials projectId={project.id} />
-      <ProjectWebsiteChecklist
-        projectId={project.id}
-        checks={project.checks}
-        files={project.files}
-      />
-      <ProjectWorkLogSection
-        projectId={project.id}
-        workLogs={project.workLogs}
-      />
+      <ProjectSectionGroup
+        title="Деньги и условия"
+        description="План оплат, смета для клиента и рентабельность"
+        sectionCount={3}
+        icon={CircleDollarSign}
+      >
+        <ProjectPaymentPlan
+          projectId={project.id}
+          stages={project.paymentStages}
+        />
+        <ProjectEstimate project={project} client={client} />
+        <ProjectProfitability project={project} />
+      </ProjectSectionGroup>
 
-      <ProjectContacts projectId={project.id} contacts={project.contacts} />
-      <ProjectContactInteractions
-        projectId={project.id}
-        clientContact={{
-          name: client?.name ?? project.clientName,
-          phone: client?.phone ?? "",
-        }}
-        contacts={project.contacts}
-      />
+      <ProjectSectionGroup
+        title="Работа и сдача"
+        description="Задачи, файлы, согласования, материалы и журнал работ"
+        sectionCount={7}
+        icon={ListChecks}
+      >
+        <ProjectTasks
+          projectId={project.id}
+          tasks={project.tasks}
+          files={project.files}
+        />
+        <ProjectFilesSection projectId={project.id} files={project.files} />
+        <ProjectApprovals
+          projectId={project.id}
+          approvals={project.approvals}
+          files={project.files}
+        />
+        <ProjectMaterials
+          projectId={project.id}
+          materials={project.materials}
+          files={project.files}
+        />
+        <ProjectChangeRequests
+          projectId={project.id}
+          changeRequests={project.changeRequests}
+        />
+        <ProjectWebsiteChecklist
+          projectId={project.id}
+          checks={project.checks}
+          files={project.files}
+        />
+        <ProjectWorkLogSection
+          projectId={project.id}
+          workLogs={project.workLogs}
+        />
+      </ProjectSectionGroup>
+
+      <ProjectSectionGroup
+        title="Клиент и связь"
+        description="Сведения о проекте, доступ клиента, контакты и история общения"
+        sectionCount={4}
+        icon={UsersRound}
+      >
+        <ProjectEditor
+          key={`${project.id}-${project.updatedAt}`}
+          project={project}
+        />
+        <ProjectPortalControl
+          projectId={project.id}
+          hasActiveShare={project.portalHasActiveShare}
+          expiresAt={project.portalShareExpiresAt}
+        />
+        <ProjectContacts projectId={project.id} contacts={project.contacts} />
+        <ProjectContactInteractions
+          projectId={project.id}
+          clientContact={{
+            name: client?.name ?? project.clientName,
+            phone: client?.phone ?? "",
+          }}
+          contacts={project.contacts}
+        />
+      </ProjectSectionGroup>
+
+      <ProjectSectionGroup
+        title="Сайт и обслуживание"
+        description="Продления домена, хостинга и учётные данные"
+        sectionCount={2}
+        icon={Globe}
+      >
+        <ProjectRenewals projectId={project.id} renewals={project.renewals} />
+        <ProjectRegistrarCredentials projectId={project.id} />
+      </ProjectSectionGroup>
     </WorkspaceLayout>
   )
 }
