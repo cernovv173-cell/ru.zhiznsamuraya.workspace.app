@@ -340,6 +340,13 @@ export const updateClient = (clientId: string, input: ClientInput) =>
     body: input,
   })
 
+export const deleteClient = async (clientId: string, confirmName: string) => {
+  await fetchJson<null>(`/api/workspace/clients/${clientId}`, {
+    method: "DELETE",
+    body: { confirmName },
+  })
+}
+
 export const getClientInteractions = async (clientId: string) =>
   requireData(
     await fetchJson<{ interactions: WorkspaceClientInteraction[] }>(
@@ -489,6 +496,14 @@ export const updateProject = (
       method: "PATCH",
       body: input,
     }
+  )
+
+export const deleteProject = async (projectId: string, confirmName: string) =>
+  requireData(
+    await fetchJson<{ deleted: true; storageCleanupFailed: number }>(
+      `/api/workspace/projects/${projectId}`,
+      { method: "DELETE", body: { confirmName } }
+    )
   )
 
 export type ProjectWorkLogInput = Pick<

@@ -21,6 +21,7 @@ import {
 } from "./project-registrar-credentials.crypto.js";
 import { createProjectTemplatesRouter } from "./project-templates.routes.js";
 import { createProjectWorkflowRouter } from "./project-workflow.routes.js";
+import { createWorkspaceRecordDeletionRouter } from "./record-deletion.routes.js";
 import { createServicePricesRouter } from "./service-prices.routes.js";
 
 const isoDateSchema = z
@@ -1231,6 +1232,12 @@ export const createWorkspaceRouter = ({
     }),
   );
   router.use(createHomepageAnnouncementAdminRouter({ database }));
+  router.use(
+    createWorkspaceRecordDeletionRouter({
+      database,
+      storage: storage ?? { apiUrl: undefined, projectToken: undefined },
+    }),
+  );
 
   return router;
 };

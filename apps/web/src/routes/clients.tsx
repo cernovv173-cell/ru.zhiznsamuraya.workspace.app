@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import {
   BriefcaseBusiness,
@@ -6,15 +6,27 @@ import {
   CirclePlus,
   Pencil,
   Search,
+  Trash2,
   UserRound,
 } from "lucide-react"
 import { useMemo, useState } from "react"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { toast } from "sonner"
 import {
   AnimatedMoney,
   AnimatedNumber,
@@ -28,6 +40,7 @@ import {
 } from "@/features/workspace/WorkspaceUI"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
+  deleteClient,
   formatDateTime,
   getClientFollowUpStatus,
   getWorkspace,
@@ -63,6 +76,109 @@ const contactPreferenceLabels: Record<
   TELEGRAM: "Telegram",
   WHATSAPP: "WhatsApp",
   OTHER: "Другое",
+}
+
+const ClientDeleteAction = ({
+  client,
+  projectCount,
+}: {
+  client: WorkspaceClient
+  projectCount: number
+}) => {
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [confirmation, setConfirmation] = useState("")
+  const mutation = useMutation({
+    mutationFn: () => deleteClient(client.id, confirmation.trim()),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["workspace"] })
+      setOpen(false)
+      setConfirmation("")
+      toast.success("Карточка клиента удалена.")
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "Не удалось удалить клиента."
+      ),
+  })
+
+  const closeDialog = (nextOpen: boolean) => {
+    if (mutation.isPending) return
+    setOpen(nextOpen)
+    if (!nextOpen) setConfirmation("")
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        className="size-8 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        aria-label={`Удалить клиента «${client.name}»`}
+        onClick={() => setOpen(true)}
+      >
+        <Trash2 size={15} aria-hidden="true" />
+      </Button>
+      <AlertDialog open={open} onOpenChange={closeDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {projectCount > 0
+                ? "Сначала удалите проекты"
+                : "Удалить клиента?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {projectCount > 0
+                ? `У клиента «${client.name}» есть ${projectCount} ${pluralizeRu(projectCount, ["проект", "проекта", "проектов"])}. Сначала удалите каждый проект из его карточки. Это защищает связанные оплаты и документы от случайного удаления.`
+                : `Карточка «${client.name}» и история контактов будут удалены без возможности восстановления. Это действие нельзя отменить.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {projectCount === 0 && (
+            <div className="grid gap-2">
+              <label
+                htmlFor={`delete-client-confirm-${client.id}`}
+                className="text-sm font-medium"
+              >
+                Для подтверждения введите имя клиента
+              </label>
+              <Input
+                id={`delete-client-confirm-${client.id}`}
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                autoComplete="off"
+                placeholder={client.name}
+                className="rounded-xl"
+              />
+            </div>
+          )}
+          <AlertDialogFooter>
+            {projectCount > 0 ? (
+              <AlertDialogAction>Понятно</AlertDialogAction>
+            ) : (
+              <>
+                <AlertDialogCancel disabled={mutation.isPending}>
+                  Отмена
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  disabled={
+                    mutation.isPending || confirmation.trim() !== client.name
+                  }
+                  onClick={(event) => {
+                    event.preventDefault()
+                    mutation.mutate()
+                  }}
+                >
+                  {mutation.isPending ? "Удаляем…" : "Удалить клиента"}
+                </AlertDialogAction>
+              </>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
 }
 
 const ClientCard = ({
@@ -136,6 +252,10 @@ const ClientCard = ({
               <Pencil data-icon="inline-start" size={14} />
               Изменить
             </Button>
+            <ClientDeleteAction
+              client={client}
+              projectCount={clientProjects.length}
+            />
           </div>
         </div>
 
