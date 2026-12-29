@@ -5,13 +5,7 @@ import {
   Outlet,
   useRouterState,
 } from "@tanstack/react-router"
-import {
-  ArrowUpRight,
-  BriefcaseBusiness,
-  CalendarDays,
-  CirclePlus,
-  CircleUserRound,
-} from "lucide-react"
+import { CirclePlus, CircleUserRound } from "lucide-react"
 import { type FormEvent, useMemo, useState } from "react"
 import { toast } from "sonner"
 
@@ -24,36 +18,24 @@ import {
   ErrorState,
   LoadingState,
 } from "@/features/workspace/WorkspaceUI"
+import { AnimatedNumber } from "@/features/workspace/AnimatedNumber"
 import {
-  AnimatedMoney,
-  AnimatedNumber,
-  AnimatedProgress,
-} from "@/features/workspace/AnimatedNumber"
-import { ProjectContacts } from "@/features/workspace/ProjectContacts"
+  ProjectCard,
+  projectStatusLabels,
+} from "@/features/workspace/ProjectCard"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
   createProject,
-  formatDate,
   formatMoney,
   fromDateInputValue,
-  getProjectBalanceKopecks,
-  getProjectPaidKopecks,
   getProjectTemplates,
   getWorkspace,
   rublesToKopecks,
-  updateProject,
   type NewProject,
-  type WorkspaceProject,
 } from "@/features/workspace/workspace.api"
 import { getServicePrices } from "@/features/workspace/service-prices.api"
 import { getEffectiveServicePriceKopecks } from "@/lib/servicePricing"
 import { pluralizeRu } from "@/lib/russianPlural"
-
-const statusLabels: Record<WorkspaceProject["status"], string> = {
-  ACCEPTED: "В работе",
-  REVISION: "На доработке",
-  COMPLETED: "Завершён",
-}
 
 const toRublesInput = (kopecks: string) => {
   const amount = BigInt(kopecks)
@@ -332,149 +314,6 @@ const ProjectForm = ({ onDone }: { onDone: () => void }) => {
   )
 }
 
-const ProjectCard = ({ project }: { project: WorkspaceProject }) => {
-  const queryClient = useQueryClient()
-  const paid = getProjectPaidKopecks(project)
-  const balance = getProjectBalanceKopecks(project)
-  const progress = Math.min(
-    100,
-    Math.max(0, Number((paid * 100n) / BigInt(project.totalKopecks)))
-  )
-  const mutation = useMutation({
-    mutationFn: (status: WorkspaceProject["status"]) =>
-      updateProject(project.id, { status }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["workspace"] })
-      toast.success("Статус проекта обновлён.")
-    },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error ? error.message : "Не удалось изменить статус."
-      ),
-  })
-
-  return (
-    <Card className="workspace-panel record-card">
-      <CardContent className="p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="list-marker">
-              <BriefcaseBusiness size={17} aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold">
-                <Link
-                  to="/projects/$projectId"
-                  params={{ projectId: project.id }}
-                  className="rounded-sm outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {project.title}
-                </Link>
-              </h2>
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-                <CircleUserRound size={14} aria-hidden="true" />
-                {project.clientName}
-              </p>
-            </div>
-          </div>
-          <label className="sr-only" htmlFor={`status-${project.id}`}>
-            Статус проекта «{project.title}»
-          </label>
-          <select
-            id={`status-${project.id}`}
-            className="status-select"
-            value={project.status}
-            onChange={(event) =>
-              mutation.mutate(event.target.value as WorkspaceProject["status"])
-            }
-            disabled={mutation.isPending}
-          >
-            {Object.entries(statusLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="project-meta-row">
-          <span>
-            <CalendarDays size={14} aria-hidden="true" />
-            Срок: {formatDate(project.deadlineAt)}
-          </span>
-          <span>
-            {project.nextAction
-              ? `Следующий шаг: ${project.nextAction}`
-              : "Следующий шаг не указан"}
-          </span>
-        </div>
-        <div className="project-payment-summary">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Получено</p>
-              <p className="mt-1 font-semibold">
-                <AnimatedMoney amount={paid} />{" "}
-                <span className="font-normal text-muted-foreground">
-                  из <AnimatedMoney amount={project.totalKopecks} />
-                </span>
-              </p>
-            </div>
-            <p className="text-right text-xs text-muted-foreground">
-              {balance > 0n ? (
-                <>
-                  Осталось <AnimatedMoney amount={balance} />
-                </>
-              ) : (
-                "Оплачено полностью"
-              )}
-            </p>
-          </div>
-          <AnimatedProgress
-            className="progress-track"
-            indicatorClassName=""
-            label={`Оплата проекта ${project.title}`}
-            value={progress}
-          />
-        </div>
-        {project.notes && <p className="project-note">{project.notes}</p>}
-        <ProjectContacts projectId={project.id} contacts={project.contacts} />
-        <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-4 text-xs text-muted-foreground">
-          <span>
-            <AnimatedNumber value={project.payments.length} />{" "}
-            {pluralizeRu(project.payments.length, [
-              "оплата",
-              "оплаты",
-              "оплат",
-            ])}{" "}
-            · <AnimatedNumber value={project.expenses.length} />{" "}
-            {pluralizeRu(project.expenses.length, [
-              "расход",
-              "расхода",
-              "расходов",
-            ])}
-          </span>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link
-              to="/projects/$projectId"
-              params={{ projectId: project.id }}
-              className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-            >
-              Открыть проект
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-            <Link
-              to="/money"
-              className="inline-flex items-center gap-1 font-semibold text-muted-foreground hover:text-primary hover:underline"
-            >
-              Деньги проекта
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
 const ProjectsPage = () => {
   const query = useQuery({ queryKey: ["workspace"], queryFn: getWorkspace })
   const [showForm, setShowForm] = useState(false)
@@ -542,7 +381,7 @@ const ProjectsPage = () => {
             onChange={(event) => setStatus(event.target.value)}
           >
             <option value="ALL">Все статусы</option>
-            {Object.entries(statusLabels).map(([value, label]) => (
+            {Object.entries(projectStatusLabels).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
