@@ -1893,6 +1893,7 @@ body:has(.workspace-shell) {
   align-items: center;
   gap: 8px;
   font-weight: 600;
+  font-size: 1.05rem;
   white-space: nowrap;
 }
 
@@ -2388,6 +2389,10 @@ body:has(.workspace-shell) {
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+.public-catalog-state a[href^="tel:"] {
+  font-size: 1.15rem;
 }
 
 .public-price-disclaimer {
@@ -2953,7 +2958,7 @@ body:has(.workspace-shell) {
 }
 
 .public-contact-phone strong {
-  font-size: 1.08rem;
+  font-size: 1.35rem;
 }
 
 .public-contact-copy .public-contact-note {
@@ -3340,6 +3345,11 @@ body:has(.workspace-shell) {
   font-size: 0.83rem;
 }
 
+.public-footer-phone {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
 .public-footer-phone svg,
 .public-footer-privacy svg {
   width: 16px;
@@ -3403,9 +3413,12 @@ body:has(.workspace-shell) {
     gap: 13px;
   }
 
-  .public-nav a,
-  .public-header-phone {
+  .public-nav a {
     font-size: 0.78rem;
+  }
+
+  .public-header-phone {
+    font-size: 1rem;
   }
 
   .public-contact-layout {

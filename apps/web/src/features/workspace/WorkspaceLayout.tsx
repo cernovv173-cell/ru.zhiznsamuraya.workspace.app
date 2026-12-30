@@ -88,7 +88,7 @@ const LogoutButton = ({ mobile = false }: { mobile?: boolean }) => {
 
 const Brand = ({ dark = false }: { dark?: boolean }) => (
   <Link
-    to="/workspace"
+    to="/"
     className={`workspace-brand flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring ${dark ? "workspace-brand-dark" : ""}`}
   >
     <BrandMark className="brand-symbol-small" />
