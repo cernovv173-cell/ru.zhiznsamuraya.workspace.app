@@ -37,13 +37,13 @@ const result = spawnSync(
     "-validity",
     "10000",
     "-dname",
-    "CN=WebView App, OU=Mobile, O=Independent, C=US",
+    "CN=Zhizn Samuraya, OU=Android, C=RU",
     "-storepass:env",
-    "WEBVIEW_SIGNING_PASSWORD",
+    "ANDROID_RELEASE_SIGNING_PASSWORD",
     "-keypass:env",
-    "WEBVIEW_SIGNING_PASSWORD",
+    "ANDROID_RELEASE_SIGNING_PASSWORD",
   ],
-  { env: { ...process.env, WEBVIEW_SIGNING_PASSWORD: password }, stdio: "inherit" },
+  { env: { ...process.env, ANDROID_RELEASE_SIGNING_PASSWORD: password }, stdio: "inherit" },
 );
 if (result.error || result.status !== 0) {
   throw new Error("Key generation failed; signing.properties was not written.");
