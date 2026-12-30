@@ -4,6 +4,10 @@ import { useState } from "react"
 import { PublicLeadForm } from "@/features/public-lead/PublicLeadForm"
 import { getPublicHomepageAnnouncement } from "@/features/homepage-announcement/homepage-announcement.api"
 import { HomepagePromotion } from "@/features/public-site/HomepagePromotion"
+import {
+  PublicArticlesSection,
+  PublicReviewsSection,
+} from "@/features/public-site/PublicEditorialSections"
 import { applyHomepagePromotion } from "@/features/public-site/homepagePromotion"
 import {
   preventPublicTextCopy,
@@ -71,7 +75,9 @@ export const PublicLeadPage = () => {
         isLoading={portfolioQuery.isPending}
         isError={portfolioQuery.isError}
       />
+      <PublicReviewsSection />
       <PublicProcessSection />
+      <PublicArticlesSection />
       <PublicFaqSection />
       <PublicLeadForm
         selectedService={selectedService}

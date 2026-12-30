@@ -95,7 +95,9 @@ export const PublicHeader = () => (
       <a href="#services">Услуги и цены</a>
       <a href="#formats">Форматы</a>
       <a href="#portfolio">Примеры работ</a>
+      <a href="#reviews">Отзывы</a>
       <a href="#process">Как работаем</a>
+      <a href="#articles">Статьи</a>
       <a href="#faq">Вопросы</a>
     </nav>
     <a className="public-header-phone" href={`tel:${publicPhoneNumber}`}>
