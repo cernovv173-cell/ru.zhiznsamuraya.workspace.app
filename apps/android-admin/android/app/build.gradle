@@ -3,12 +3,18 @@ plugins {
 }
 
 dependencies {
+    // Keep transitive Kotlin runtime variants aligned to avoid duplicate classes.
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
     implementation 'androidx.biometric:biometric:1.1.0'
 }
 
 android {
     namespace 'ru.zhiznsamuraya.workspace.app'
     compileSdk 36
+
+    buildFeatures {
+        buildConfig true
+    }
 
     defaultConfig {
         applicationId 'ru.zhiznsamuraya.workspace.app'

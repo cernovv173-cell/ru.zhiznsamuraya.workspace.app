@@ -1,6 +1,6 @@
 package ru.zhiznsamuraya.workspace.app;
 
-import android.app.ActivityNotFoundException;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Handler;
