@@ -1,4 +1,8 @@
+import { useQuery } from "@tanstack/react-query"
 import { BookOpen, Quote } from "lucide-react"
+
+import { PublicReviewForm } from "@/features/public-site/PublicReviewForm"
+import { getPublicReviews } from "@/features/public-site/public-reviews.api"
 
 const articles = [
   {
@@ -75,38 +79,85 @@ const articles = [
   },
 ]
 
-export const PublicReviewsSection = () => (
-  <section
-    className="public-section public-reviews-section"
-    id="reviews"
-    aria-labelledby="reviews-title"
-  >
-    <div className="public-section-inner">
-      <div className="public-section-intro public-editorial-intro">
-        <p className="public-eyebrow">ОТКРЫТО И ЧЕСТНО</p>
-        <h2 id="reviews-title">Отзывы клиентов</h2>
-        <p>
-          Здесь будут только настоящие отзывы — и только с разрешения их
-          авторов.
-        </p>
-      </div>
-      <article className="public-review-empty">
-        <span className="public-review-icon" aria-hidden="true">
-          <Quote />
-        </span>
-        <div>
-          <p className="public-review-status">Без выдуманных цитат</p>
-          <h3>Пока нет отзывов, разрешённых к публикации</h3>
+export const PublicReviewsSection = () => {
+  const reviewsQuery = useQuery({
+    queryKey: ["public-reviews"],
+    queryFn: getPublicReviews,
+    staleTime: 60_000,
+    retry: 1,
+  })
+  const reviews = reviewsQuery.data?.items ?? []
+
+  return (
+    <section
+      className="public-section public-reviews-section"
+      id="reviews"
+      aria-labelledby="reviews-title"
+    >
+      <div className="public-section-inner">
+        <div className="public-section-intro public-editorial-intro">
+          <p className="public-eyebrow">ОТКРЫТО И ЧЕСТНО</p>
+          <h2 id="reviews-title">Отзывы клиентов</h2>
           <p>
-            Когда клиент даст согласие, отзыв появится здесь в согласованном
-            виде. Сейчас раздел оставлен пустым — реальные слова важнее
-            красивых, но придуманных историй.
+            Здесь публикуются только настоящие отзывы — после проверки и с
+            разрешения их авторов.
           </p>
+          <PublicReviewForm />
         </div>
-      </article>
-    </div>
-  </section>
-)
+
+        {reviewsQuery.isPending && (
+          <p className="text-sm text-muted-foreground" role="status">
+            Загружаем отзывы…
+          </p>
+        )}
+        {reviewsQuery.isError && (
+          <p className="text-sm text-muted-foreground" role="alert">
+            Не удалось загрузить отзывы. Попробуйте обновить страницу позже.
+          </p>
+        )}
+        {!reviewsQuery.isPending &&
+          !reviewsQuery.isError &&
+          reviews.length === 0 && (
+            <article className="public-review-empty">
+              <span className="public-review-icon" aria-hidden="true">
+                <Quote />
+              </span>
+              <div>
+                <p className="public-review-status">Без выдуманных цитат</p>
+                <h3>Пока нет отзывов, разрешённых к публикации</h3>
+                <p>
+                  Отправленные отзывы остаются закрытыми, пока владелец не
+                  проверит их. Сейчас раздел оставлен пустым — реальные слова
+                  важнее придуманных историй.
+                </p>
+              </div>
+            </article>
+          )}
+        {reviews.length > 0 && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {reviews.map((review) => (
+              <article
+                className="public-review-empty items-start"
+                key={review.id}
+              >
+                <span className="public-review-icon" aria-hidden="true">
+                  <Quote />
+                </span>
+                <div>
+                  <p className="public-review-status">Отзыв клиента</p>
+                  <p className="leading-relaxed whitespace-pre-wrap">
+                    {review.reviewText}
+                  </p>
+                  <p className="mt-4 font-semibold">{review.displayName}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
 
 export const PublicArticlesSection = () => (
   <section

@@ -35,7 +35,9 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024
 const fileContextLabel = (file: WorkspaceProjectFile) =>
   file.contextType === "PROJECT"
     ? "Файл проекта"
-    : `К пункту: ${file.contextTitle || "без названия"}`
+    : file.contextType === "PAYMENT"
+      ? "Подтверждение оплаты"
+      : `К пункту: ${file.contextTitle || "без названия"}`
 
 export const ProjectFileAttachments = ({
   projectId,
@@ -262,27 +264,37 @@ export const ProjectFileAttachments = ({
                 <div
                   className="flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-muted-foreground"
                   title={
-                    file.clientVisible
-                      ? "Клиент сможет скачать этот файл по ссылке проекта"
-                      : "Файл останется виден только в рабочей зоне"
+                    file.contextType === "PAYMENT"
+                      ? "Подтверждения оплат всегда остаются внутренними"
+                      : file.clientVisible
+                        ? "Клиент сможет скачать этот файл по ссылке проекта"
+                        : "Файл останется виден только в рабочей зоне"
                   }
                 >
-                  <Switch
-                    id={`project-file-client-visible-${file.id}`}
-                    size="sm"
-                    checked={file.clientVisible}
-                    onCheckedChange={(checked) =>
-                      visibilityMutation.mutate({
-                        fileId: file.id,
-                        clientVisible: checked,
-                      })
-                    }
-                    disabled={visibilityMutation.isPending}
-                    aria-label={`${file.clientVisible ? "Скрыть" : "Показать"} файл «${file.fileName}» клиенту`}
-                  />
-                  <span className="hidden sm:inline">
-                    {file.clientVisible ? "Клиенту" : "Внутренний"}
-                  </span>
+                  {file.contextType === "PAYMENT" ? (
+                    <span className="px-1.5 py-1 text-xs">
+                      Всегда внутренний
+                    </span>
+                  ) : (
+                    <>
+                      <Switch
+                        id={`project-file-client-visible-${file.id}`}
+                        size="sm"
+                        checked={file.clientVisible}
+                        onCheckedChange={(checked) =>
+                          visibilityMutation.mutate({
+                            fileId: file.id,
+                            clientVisible: checked,
+                          })
+                        }
+                        disabled={visibilityMutation.isPending}
+                        aria-label={`${file.clientVisible ? "Скрыть" : "Показать"} файл «${file.fileName}» клиенту`}
+                      />
+                      <span className="hidden sm:inline">
+                        {file.clientVisible ? "Клиенту" : "Внутренний"}
+                      </span>
+                    </>
+                  )}
                 </div>
               )}
               <Button

@@ -3,7 +3,7 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 
-const COOKIE_NOTICE_STORAGE_KEY = "public_cookie_notice_dismissed_v1"
+const COOKIE_NOTICE_STORAGE_KEY = "public_cookie_notice_dismissed_v2"
 
 const hasDismissedNotice = () => {
   try {
@@ -43,8 +43,9 @@ export const PublicCookieNotice = () => {
           <p className="public-cookie-eyebrow">ВАШИ ДАННЫЕ — ПОД КОНТРОЛЕМ</p>
           <h2 id="public-cookie-title">О cookie-файлах</h2>
           <p>
-            Только технические cookie: для входа администратора и работы меню.
-            Аналитика и реклама не используются.
+            Только технические cookie для входа администратора и работы меню.
+            Настройки браузера хранятся отдельно, не в cookie. Аналитика и
+            реклама не используются.
           </p>
         </div>
         <div className="public-cookie-actions">

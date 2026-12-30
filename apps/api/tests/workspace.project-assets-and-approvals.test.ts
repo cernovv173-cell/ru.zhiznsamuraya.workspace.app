@@ -8,6 +8,7 @@ import {
   createAdminCookie,
   createAdminSessionToken,
   requireAdmin,
+  requireWorkspaceRole,
 } from "../src/features/auth/auth.security.js";
 import { createProjectApprovalsShareRouter } from "../src/features/workspace/project-approvals-share.routes.js";
 import { createProjectFilesRouter } from "../src/features/workspace/project-files.routes.js";
@@ -27,6 +28,7 @@ const config = readConfig({
   WEB_ORIGINS: "http://127.0.0.1:5173",
 });
 const projectId = randomUUID();
+const paymentId = randomUUID();
 const approvalId = randomUUID();
 const approvalProjectTitle = "Сайт компании";
 const approvalRecord = {
@@ -78,6 +80,16 @@ const createTestServer = () => {
       findUnique: async ({ where }: { where: { id: string } }) =>
         where.id === projectId
           ? { id: projectId, title: approvalProjectTitle }
+          : null,
+    },
+    workspacePayment: {
+      findFirst: async ({
+        where,
+      }: {
+        where: { id: string; projectId: string };
+      }) =>
+        where.id === paymentId && where.projectId === projectId
+          ? { id: paymentId }
           : null,
     },
     workspaceProjectTask: {
@@ -311,6 +323,46 @@ const createTestServer = () => {
   };
 };
 
+test("finance role can upload payment PDFs but not unrelated project files", async () => {
+  const app = express();
+  app.use((_request, response, next) => {
+    response.locals.adminSession = {
+      userId: randomUUID(),
+      username: "finance-user",
+      role: "FINANCE",
+    };
+    next();
+  });
+  app.use(requireWorkspaceRole());
+  app.post("/projects/:projectId/files", (_request, response) => {
+    response.sendStatus(204);
+  });
+  app.use(errorHandler);
+  const server = app.listen(0, "127.0.0.1");
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once("listening", resolve);
+      server.once("error", reject);
+    });
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/projects/${projectId}/files`;
+    const paymentUpload = await fetch(url, {
+      method: "POST",
+      headers: { "X-Project-File-Context-Type": "PAYMENT" },
+    });
+    assert.equal(paymentUpload.status, 204);
+
+    const unrelatedUpload = await fetch(url, {
+      method: "POST",
+      headers: { "X-Project-File-Context-Type": "PROJECT" },
+    });
+    assert.equal(unrelatedUpload.status, 403);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});
+
 test("project files stay private and round-trip through managed storage", async () => {
   const fixture = createTestServer();
   try {
@@ -376,6 +428,70 @@ test("project files stay private and round-trip through managed storage", async 
     assert.equal(deleted.status, 204);
     assert.equal(fixture.files.length, 0);
     assert.equal(fixture.storageObjects.size, 0);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("payment attachments accept only scoped PDFs and can never be made client-visible", async () => {
+  const fixture = createTestServer();
+  try {
+    const baseUrl = await fixture.baseUrl();
+    const filesUrl = `${baseUrl}/api/workspace/projects/${projectId}/files`;
+    const headers = {
+      Cookie: fixture.cookie,
+      "Content-Type": "application/octet-stream",
+      "X-Project-File-Name": encodeURIComponent("receipt.pdf"),
+      "X-Project-File-Content-Type": encodeURIComponent("application/pdf"),
+      "X-Project-File-Context-Type": "PAYMENT",
+      "X-Project-File-Context-Id": paymentId,
+    };
+    const pdfBytes = new TextEncoder().encode("%PDF-1.7\npayment-proof");
+    const uploaded = await fetch(filesUrl, {
+      method: "POST",
+      headers,
+      body: pdfBytes,
+    });
+    assert.equal(uploaded.status, 201);
+    const payload = (await uploaded.json()) as {
+      file: Record<string, unknown>;
+    };
+    assert.equal(payload.file.contextType, "PAYMENT");
+    assert.equal(payload.file.contextId, paymentId);
+    assert.equal(payload.file.clientVisible, false);
+
+    const fileId = String(payload.file.id);
+    const visibility = await fetch(`${filesUrl}/${fileId}/visibility`, {
+      method: "PATCH",
+      headers: {
+        Cookie: fixture.cookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ clientVisible: true }),
+    });
+    assert.equal(visibility.status, 403);
+    assert.equal(fixture.files[0]?.clientVisible, false);
+
+    const invalidPdf = await fetch(filesUrl, {
+      method: "POST",
+      headers: {
+        ...headers,
+        "X-Project-File-Name": encodeURIComponent("fake.pdf"),
+      },
+      body: new TextEncoder().encode("not a PDF"),
+    });
+    assert.equal(invalidPdf.status, 415);
+
+    const unknownPayment = await fetch(filesUrl, {
+      method: "POST",
+      headers: {
+        ...headers,
+        "X-Project-File-Context-Id": randomUUID(),
+      },
+      body: pdfBytes,
+    });
+    assert.equal(unknownPayment.status, 404);
+    assert.equal(fixture.files.length, 1);
   } finally {
     await fixture.close();
   }

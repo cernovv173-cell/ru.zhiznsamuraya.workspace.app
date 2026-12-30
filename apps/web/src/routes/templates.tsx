@@ -41,6 +41,7 @@ const emptyDraft = (): ProjectTemplateInput => ({
   description: "",
   taskTitles: [""],
   checkTitles: [""],
+  stageTitles: ["Бриф и материалы", "Дизайн и согласование", "Разработка и запуск"],
 })
 
 const splitLines = (value: string) =>
@@ -64,13 +65,15 @@ const TemplateForm = ({
     ...initial,
     taskText: initial.taskTitles.join("\n"),
     checkText: initial.checkTitles.join("\n"),
+    stageText: initial.stageTitles.join("\n"),
   })
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const taskTitles = splitLines(draft.taskText)
     const checkTitles = splitLines(draft.checkText)
-    if (!taskTitles.length || !checkTitles.length) {
-      toast.error("Добавьте хотя бы одну задачу и один пункт проверки.")
+    const stageTitles = splitLines(draft.stageText)
+    if (!taskTitles.length || !checkTitles.length || !stageTitles.length) {
+      toast.error("Добавьте хотя бы одну задачу, этап и пункт проверки.")
       return
     }
     onSave({
@@ -78,6 +81,7 @@ const TemplateForm = ({
       description: draft.description.trim(),
       taskTitles,
       checkTitles,
+      stageTitles,
     })
   }
 
@@ -128,6 +132,22 @@ const TemplateForm = ({
           />
           <p className="text-xs text-muted-foreground">
             При создании проекта каждая строка станет задачей.
+          </p>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="template-stages">Этапы проекта *</FieldLabel>
+          <Textarea
+            id="template-stages"
+            required
+            rows={7}
+            value={draft.stageText}
+            onChange={(event) =>
+              setDraft({ ...draft, stageText: event.target.value })
+            }
+            placeholder="Один этап на строку"
+          />
+          <p className="text-xs text-muted-foreground">
+            Этапы появятся в новом проекте и будут отмечаться по мере работы.
           </p>
         </Field>
         <Field>
@@ -214,7 +234,7 @@ const TemplateCard = ({
           </Button>
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             <AnimatedNumber value={template.taskTitles.length} />{" "}
@@ -235,6 +255,19 @@ const TemplateCard = ({
                 и ещё <AnimatedNumber value={template.taskTitles.length - 4} />
               </li>
             )}
+          </ul>
+        </div>
+        <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
+          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <AnimatedNumber value={template.stageTitles.length} />{" "}
+            {pluralizeRu(template.stageTitles.length, ["этап", "этапа", "этапов"])}
+          </p>
+          <ul className="mt-2 grid gap-1.5 text-sm">
+            {template.stageTitles.slice(0, 4).map((title, index) => (
+              <li key={`${index}-${title}`} className="text-muted-foreground">
+                · {title}
+              </li>
+            ))}
           </ul>
         </div>
         <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
@@ -341,6 +374,7 @@ const TemplatesPage = () => {
                       description: editing.description,
                       taskTitles: editing.taskTitles,
                       checkTitles: editing.checkTitles,
+                      stageTitles: editing.stageTitles,
                     }
                   : emptyDraft()
               }

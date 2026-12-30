@@ -156,6 +156,67 @@ export const createPublicProjectPortalRouter = ({
               deadlineAt: true,
               nextAction: true,
               nextActionAt: true,
+              totalKopecks: true,
+              payments: {
+                select: {
+                  id: true,
+                  kind: true,
+                  amountKopecks: true,
+                  paidAt: true,
+                },
+                orderBy: [{ paidAt: "desc" }, { id: "desc" }],
+              },
+              paymentStages: {
+                select: {
+                  id: true,
+                  title: true,
+                  amountKopecks: true,
+                  dueAt: true,
+                  payment: { select: { paidAt: true } },
+                },
+                orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }],
+              },
+              estimateItems: {
+                select: { id: true, title: true, amountKopecks: true, position: true },
+                orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+              },
+              approvals: {
+                where: { status: { not: "DRAFT" } },
+                select: {
+                  id: true,
+                  title: true,
+                  details: true,
+                  status: true,
+                  sentAt: true,
+                  respondedAt: true,
+                },
+                orderBy: [{ sentAt: "desc" }, { createdAt: "desc" }],
+              },
+              materials: {
+                select: {
+                  id: true,
+                  title: true,
+                  details: true,
+                  status: true,
+                  requestedAt: true,
+                  dueAt: true,
+                  receivedAt: true,
+                },
+                orderBy: [{ dueAt: "asc" }, { requestedAt: "asc" }],
+              },
+              changeRequests: {
+                where: { status: { in: ["AGREED", "COMPLETED"] } },
+                select: {
+                  id: true,
+                  title: true,
+                  description: true,
+                  status: true,
+                  extraCostKopecks: true,
+                  extraDays: true,
+                  createdAt: true,
+                },
+                orderBy: [{ createdAt: "asc" }],
+              },
               files: {
                 where: { clientVisible: true },
                 select: {
@@ -178,6 +239,31 @@ export const createPublicProjectPortalRouter = ({
           "PORTAL_LINK_EXPIRED",
           "Ссылка недействительна или срок её действия истёк.",
         );
+      const payments = share.project.payments.map((payment) => ({
+        id: payment.id,
+        kind: payment.kind,
+        amountKopecks: payment.amountKopecks.toString(),
+        paidAt: payment.paidAt,
+      }));
+      const changeRequests = share.project.changeRequests.map((change) => ({
+        id: change.id,
+        title: change.title,
+        description: change.description,
+        status: change.status,
+        extraCostKopecks: change.extraCostKopecks?.toString() ?? null,
+        extraDays: change.extraDays,
+        createdAt: change.createdAt,
+      }));
+      const totalKopecks =
+        share.project.totalKopecks +
+        share.project.changeRequests.reduce(
+          (sum, change) => sum + (change.extraCostKopecks ?? 0n),
+          0n,
+        );
+      const paidKopecks = share.project.payments.reduce(
+        (sum, payment) => sum + payment.amountKopecks,
+        0n,
+      );
       response.json({
         project: {
           title: share.project.title,
@@ -185,6 +271,28 @@ export const createPublicProjectPortalRouter = ({
           deadlineAt: share.project.deadlineAt,
           nextAction: share.project.nextAction,
           nextActionAt: share.project.nextActionAt,
+          totalKopecks: totalKopecks.toString(),
+          paidKopecks: paidKopecks.toString(),
+          balanceKopecks: (totalKopecks - paidKopecks > 0n
+            ? totalKopecks - paidKopecks
+            : 0n
+          ).toString(),
+          payments,
+          paymentStages: share.project.paymentStages.map((stage) => ({
+            id: stage.id,
+            title: stage.title,
+            amountKopecks: stage.amountKopecks.toString(),
+            dueAt: stage.dueAt,
+            paidAt: stage.payment?.paidAt ?? null,
+          })),
+          estimateItems: share.project.estimateItems.map((item) => ({
+            id: item.id,
+            title: item.title,
+            amountKopecks: item.amountKopecks.toString(),
+          })),
+          approvals: share.project.approvals,
+          materials: share.project.materials,
+          changeRequests,
           files: share.project.files.map((file) => ({
             id: file.id,
             fileName: file.fileName,

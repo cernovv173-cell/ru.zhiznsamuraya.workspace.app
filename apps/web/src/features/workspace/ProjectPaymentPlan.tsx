@@ -25,6 +25,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { AnimatedMoney } from "@/features/workspace/AnimatedNumber"
+import { PaymentPdfAttachments } from "@/features/workspace/PaymentPdfAttachments"
 import {
   createPaymentStage,
   deletePaymentStage,
@@ -306,10 +307,18 @@ export const ProjectPaymentPlan = ({
                           </strong>
                         </p>
                         {stage.payment && (
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Поступление записано{" "}
-                            {formatDate(stage.payment.paidAt)}
-                          </p>
+                          <>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Поступление записано{" "}
+                              {formatDate(stage.payment.paidAt)}
+                            </p>
+                            <PaymentPdfAttachments
+                              key={stage.payment.id}
+                              projectId={projectId}
+                              paymentId={stage.payment.id}
+                              files={stage.payment.files}
+                            />
+                          </>
                         )}
                       </div>
                       <div className="flex flex-wrap gap-1">

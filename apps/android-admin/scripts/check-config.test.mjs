@@ -120,6 +120,33 @@ test("the dashboard offers direct task creation and task filtering by deadline",
   assert.match(activity, /taskSortOrder/);
 });
 
+test("temporary order links expire, stay out of the offline queue, and open an editable SMS composer", () => {
+  const activity = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/NativeAdminActivity.java");
+  const client = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/AdminApiClient.java");
+  const manifest = read("android/app/src/main/AndroidManifest.xml");
+  assert.match(activity, /showCreateOrderTrackingDialog\(clients, projects\)/);
+  assert.match(activity, /expiresInDays/);
+  assert.match(activity, /ACTION_SENDTO/);
+  assert.match(activity, /setPositiveButton\("Подготовить SMS"/);
+  assert.match(activity, /setPrimaryClip\(ClipData\.newPlainText/);
+  assert.match(client, /postImmediate\(String path, JSONObject body\)/);
+  assert.match(client, /request\("POST", path, body, null, false, false\)/);
+  assert.match(client, /String siteUrlForPath\(String path\)/);
+  assert.doesNotMatch(manifest, /android\.permission\.SEND_SMS/);
+});
+
+test("native navigation groups sections and projects expose contacts plus a communication plan", () => {
+  const activity = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/NativeAdminActivity.java");
+  assert.match(activity, /showNavigationMenu\(\)/);
+  for (const group of ["РАБОТА", "КЛИЕНТЫ И СВЯЗЬ", "ФИНАНСЫ", "САЙТ И КОНТЕНТ", "УПРАВЛЕНИЕ"]) assert.ok(activity.includes(group));
+  assert.match(activity, /Контакты для связи/);
+  assert.match(activity, /План общения/);
+  assert.match(activity, /contact-interactions/);
+  assert.match(activity, /\/contacts/);
+  assert.match(activity, /COMPLETED/);
+  assert.match(activity, /ACTION_SENDTO/);
+});
+
 test("event notifications are opt-in and cover tasks, deadlines and approvals", () => {
   const settings = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/AppSettings.java");
   const screen = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/SettingsScreen.java");

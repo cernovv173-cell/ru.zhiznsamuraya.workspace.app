@@ -12,7 +12,7 @@ import {
   UsersRound,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
 import { toast } from "sonner"
 
@@ -49,6 +49,8 @@ import { ProjectProfitability } from "@/features/workspace/ProjectProfitability"
 import { ProjectRegistrarCredentials } from "@/features/workspace/ProjectRegistrarCredentials"
 import { ProjectRenewals } from "@/features/workspace/ProjectRenewals"
 import { ProjectTasks } from "@/features/workspace/ProjectTasks"
+import { ProjectStages } from "@/features/workspace/ProjectStages"
+import { ProjectHistory } from "@/features/workspace/ProjectHistory"
 import { ProjectWebsiteChecklist } from "@/features/workspace/ProjectWebsiteChecklist"
 import { ProjectWorkLogSection } from "@/features/workspace/ProjectWorkLogSection"
 import {
@@ -60,6 +62,7 @@ import {
   getProjectBalanceKopecks,
   getProjectPaidKopecks,
   getWorkspace,
+  rememberRecentProject,
 } from "@/features/workspace/workspace.api"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import { pluralizeRu } from "@/lib/russianPlural"
@@ -209,6 +212,7 @@ const ProjectSectionGroup = ({
 const ProjectDetailsPage = () => {
   const { projectId } = Route.useParams()
   const query = useQuery({ queryKey: ["workspace"], queryFn: getWorkspace })
+  useEffect(() => rememberRecentProject(projectId), [projectId])
 
   if (query.isPending)
     return (
@@ -309,6 +313,8 @@ const ProjectDetailsPage = () => {
         />
       </section>
 
+      <ProjectStages projectId={project.id} stages={project.stages} />
+
       <ProjectSectionGroup
         title="Деньги и условия"
         description="План оплат, смета для клиента и рентабельность"
@@ -395,6 +401,8 @@ const ProjectDetailsPage = () => {
         <ProjectRenewals projectId={project.id} renewals={project.renewals} />
         <ProjectRegistrarCredentials projectId={project.id} />
       </ProjectSectionGroup>
+
+      <ProjectHistory projectId={project.id} />
     </WorkspaceLayout>
   )
 }

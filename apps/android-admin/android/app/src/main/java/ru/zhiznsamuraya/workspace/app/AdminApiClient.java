@@ -79,6 +79,16 @@ final class AdminApiClient {
 
     JSONObject get(String path) throws Exception { return request("GET", path, null, null, false); }
     JSONObject post(String path, JSONObject body) throws Exception { return request("POST", path, body, null, false); }
+    JSONObject postImmediate(String path, JSONObject body) throws Exception {
+        return request("POST", path, body, null, false, false);
+    }
+    String siteUrlForPath(String path) {
+        if (path == null || !path.startsWith("/") || path.startsWith("//")
+            || path.contains("?") || path.contains("#")) {
+            throw new IllegalArgumentException("Invalid public site path");
+        }
+        return origin + path;
+    }
     JSONObject put(String path, JSONObject body) throws Exception { return request("PUT", path, body, null, false); }
     JSONObject patch(String path, JSONObject body) throws Exception { return request("PATCH", path, body, null, false); }
     JSONObject delete(String path) throws Exception { return request("DELETE", path, null, null, false); }
@@ -244,8 +254,13 @@ final class AdminApiClient {
     }
 
     private JSONObject request(String method, String path, JSONObject body, String existingId, boolean replay) throws Exception {
+        return request(method, path, body, existingId, replay, true);
+    }
+
+    private JSONObject request(String method, String path, JSONObject body, String existingId,
+                               boolean replay, boolean queueOffline) throws Exception {
         validatePath(path);
-        boolean mutation = isWorkspaceMutation(method, path);
+        boolean mutation = queueOffline && isWorkspaceMutation(method, path);
         if (mutation && !hasValidatedInternet()) {
             if (existingId != null) throw new QueuedMutationException(existingId);
             JSONObject queued = offlineStore.enqueue(method, path, body, "QUEUED");

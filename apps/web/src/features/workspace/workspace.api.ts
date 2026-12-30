@@ -42,6 +42,7 @@ export type WorkspacePayment = {
   kind: "ADVANCE" | "PARTIAL" | "FINAL"
   paidAt: string
   note: string
+  files: WorkspaceProjectFile[]
 }
 
 export type WorkspaceExpense = {
@@ -220,7 +221,12 @@ export type ProjectRenewalInput = Pick<
 >
 
 export type WorkspaceProjectFileContextType =
-  "PROJECT" | "TASK" | "MATERIAL" | "APPROVAL" | "CHECK"
+  | "PROJECT"
+  | "TASK"
+  | "MATERIAL"
+  | "APPROVAL"
+  | "CHECK"
+  | "PAYMENT"
 
 export type WorkspaceProjectFile = {
   id: string
@@ -242,6 +248,17 @@ export type WorkspaceProjectTemplate = {
   description: string
   taskTitles: string[]
   checkTitles: string[]
+  stageTitles: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type WorkspaceProjectStage = {
+  id: string
+  projectId: string
+  title: string
+  position: number
+  status: "TODO" | "IN_PROGRESS" | "DONE"
   createdAt: string
   updatedAt: string
 }
@@ -253,7 +270,7 @@ export type WorkspaceProjectPaymentStage = {
   amountKopecks: string
   dueAt: string
   paymentId: string | null
-  payment: { id: string; paidAt: string } | null
+  payment: { id: string; paidAt: string; files: WorkspaceProjectFile[] } | null
   createdAt: string
   updatedAt: string
 }
@@ -288,6 +305,7 @@ export type WorkspaceProject = {
   files: WorkspaceProjectFile[]
   checks: WorkspaceProjectCheck[]
   tasks: WorkspaceProjectTask[]
+  stages: WorkspaceProjectStage[]
   approvals: WorkspaceProjectApproval[]
   materials: WorkspaceProjectMaterial[]
   changeRequests: WorkspaceProjectChangeRequest[]
@@ -357,8 +375,84 @@ const requireData = <T>(value: T | null): T => {
   return value
 }
 
-export const getWorkspace = async () =>
-  requireData(await fetchJson<WorkspaceData>("/api/workspace"))
+const OFFLINE_CACHE_KEY = "samurai.workspace.offline.v1"
+const RECENT_PROJECTS_KEY = "samurai.workspace.recent-projects.v1"
+
+export type OfflineSnapshot = {
+  syncedAt: string
+  projects: Array<{
+    id: string
+    title: string
+    status: WorkspaceProject["status"]
+    deadlineAt: string | null
+    updatedAt: string
+    tasks: Array<Pick<WorkspaceProjectTask, "id" | "title" | "status" | "dueAt">>
+  }>
+}
+
+export const rememberRecentProject = (projectId: string) => {
+  if (typeof window === "undefined") return
+  try {
+    const stored = JSON.parse(localStorage.getItem(RECENT_PROJECTS_KEY) ?? "[]")
+    const existing = Array.isArray(stored)
+      ? stored.filter((value): value is string => typeof value === "string")
+      : []
+    localStorage.setItem(
+      RECENT_PROJECTS_KEY,
+      JSON.stringify([projectId, ...existing.filter((id) => id !== projectId)].slice(0, 20))
+    )
+  } catch {
+    localStorage.removeItem(RECENT_PROJECTS_KEY)
+  }
+}
+
+export const getStoredOfflineSnapshot = (): OfflineSnapshot | null => {
+  if (typeof window === "undefined") return null
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(OFFLINE_CACHE_KEY) ?? "null")
+    if (!value || typeof value !== "object" || !Array.isArray((value as OfflineSnapshot).projects)) return null
+    return value as OfflineSnapshot
+  } catch {
+    return null
+  }
+}
+
+export const clearOfflineSnapshot = () => {
+  if (typeof window === "undefined") return
+  localStorage.removeItem(OFFLINE_CACHE_KEY)
+  localStorage.removeItem(RECENT_PROJECTS_KEY)
+}
+
+const saveOfflineSnapshot = (data: WorkspaceData) => {
+  if (typeof window === "undefined") return
+  try {
+    const recent = JSON.parse(localStorage.getItem(RECENT_PROJECTS_KEY) ?? "[]")
+    const ids = Array.isArray(recent) ? recent.filter((value): value is string => typeof value === "string") : []
+    const byId = new Map(data.projects.map((project) => [project.id, project]))
+    const prioritized = [...ids.map((id) => byId.get(id)).filter((project) => project !== undefined), ...data.projects]
+    const unique = [...new Map(prioritized.map((project) => [project.id, project])).values()].slice(0, 20)
+    const snapshot: OfflineSnapshot = {
+      syncedAt: new Date().toISOString(),
+      projects: unique.map((project) => ({
+        id: project.id,
+        title: project.title,
+        status: project.status,
+        deadlineAt: project.deadlineAt,
+        updatedAt: project.updatedAt,
+        tasks: project.tasks.slice(0, 6).map(({ id, title, status, dueAt }) => ({ id, title, status, dueAt })),
+      })),
+    }
+    localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(snapshot))
+  } catch {
+    // Storage may be disabled or full; the online workspace remains usable.
+  }
+}
+
+export const getWorkspace = async () => {
+  const data = requireData(await fetchJson<WorkspaceData>("/api/workspace"))
+  saveOfflineSnapshot(data)
+  return data
+}
 
 export const createClient = (input: NewClient) =>
   fetchJson<{ client: WorkspaceClient }>("/api/workspace/clients", {
@@ -410,7 +504,7 @@ export const getProjectTemplates = async () =>
 
 export type ProjectTemplateInput = Pick<
   WorkspaceProjectTemplate,
-  "title" | "description" | "taskTitles" | "checkTitles"
+  "title" | "description" | "taskTitles" | "checkTitles" | "stageTitles"
 >
 
 export const createProjectTemplate = (input: ProjectTemplateInput) =>
@@ -978,6 +1072,49 @@ export type PublicProjectPortal = {
   deadlineAt: string | null
   nextAction: string
   nextActionAt: string | null
+  totalKopecks: string
+  paidKopecks: string
+  balanceKopecks: string
+  payments: Array<{
+    id: string
+    kind: "ADVANCE" | "PARTIAL" | "FINAL"
+    amountKopecks: string
+    paidAt: string
+  }>
+  paymentStages: Array<{
+    id: string
+    title: string
+    amountKopecks: string
+    dueAt: string
+    paidAt: string | null
+  }>
+  estimateItems: Array<{ id: string; title: string; amountKopecks: string }>
+  approvals: Array<{
+    id: string
+    title: string
+    details: string
+    status: "WAITING" | "APPROVED" | "CHANGES_REQUESTED"
+    sentAt: string | null
+    respondedAt: string | null
+  }>
+  materials: Array<{
+    id: string
+    title: string
+    details: string
+    status: "WAITING" | "RECEIVED"
+    requestedAt: string
+    dueAt: string | null
+    receivedAt: string | null
+  }>
+  changeRequests: Array<{
+    id: string
+    title: string
+    description: string
+    status: "AGREED" | "COMPLETED"
+    extraCostKopecks: string | null
+    extraDays: number
+    createdAt: string
+  }>
   files: Array<
     Pick<
       WorkspaceProjectFile,
@@ -1004,8 +1141,61 @@ export const downloadPublicPortalFile = (token: string, fileId: string) =>
     body: JSON.stringify({ token, fileId }),
   })
 
+export type ProjectPortalMaxStatus = {
+  configured: boolean
+  publicEndpointReady: boolean
+  webhookReady: boolean
+  botUsername: string | null
+  linked: boolean
+  linkRequest: { requestedAt: string } | null
+}
+
+export const getProjectPortalMaxStatus = async (
+  projectId: string,
+  signal?: AbortSignal
+) =>
+  requireData(
+    await fetchJson<ProjectPortalMaxStatus>(
+      `/api/workspace/projects/${projectId}/portal/max/status`,
+      { signal }
+    )
+  )
+
+export const setupProjectPortalMaxWebhook = async () =>
+  requireData(
+    await fetchJson<{ ready: boolean; botUsername: string | null }>(
+      "/api/workspace/max/webhook/setup",
+      { method: "POST" }
+    )
+  )
+
+export const createProjectPortalMaxPairing = async (projectId: string) =>
+  requireData(
+    await fetchJson<{ link: string; expiresAt: string }>(
+      `/api/workspace/projects/${projectId}/portal/max/pairing`,
+      { method: "POST" }
+    )
+  )
+
+export const sendProjectPortalMaxLink = async (
+  projectId: string,
+  token: string
+) =>
+  requireData(
+    await fetchJson<{ sent: boolean }>(
+      `/api/workspace/projects/${projectId}/portal/max/send`,
+      { method: "POST", body: { token } }
+    )
+  )
+
+export const revokeProjectPortalMaxLink = async (projectId: string) => {
+  await fetchJson<null>(`/api/workspace/projects/${projectId}/portal/max`, {
+    method: "DELETE",
+  })
+}
+
 export const createPayment = (projectId: string, input: NewPayment) =>
-  fetchJson<{ payment: WorkspacePayment }>(
+  fetchJson<{ payment: Omit<WorkspacePayment, "files"> }>(
     `/api/workspace/projects/${projectId}/payments`,
     {
       method: "POST",
@@ -1123,3 +1313,95 @@ export const getProjectPaidKopecks = (project: WorkspaceProject) =>
 
 export const getProjectBalanceKopecks = (project: WorkspaceProject) =>
   BigInt(project.totalKopecks) - getProjectPaidKopecks(project)
+
+export type AdminRole = "OWNER" | "EDITOR" | "FINANCE" | "VIEWER"
+export type WorkspaceAuditEvent = {
+  id: string
+  projectId: string | null
+  actorUsername: string
+  actorRole: AdminRole
+  action: string
+  entityType: string
+  summary: string
+  createdAt: string
+}
+export type TeamUser = {
+  id: string
+  username: string
+  role: AdminRole
+  active: boolean
+  isEnvironmentOwner: boolean
+  createdAt: string | null
+}
+
+export const getWorkspaceActivity = async () =>
+  requireData(
+    await fetchJson<{ events: WorkspaceAuditEvent[] }>("/api/workspace/activity")
+  )
+
+export const getProjectHistory = async (projectId: string) =>
+  requireData(
+    await fetchJson<{ events: WorkspaceAuditEvent[] }>(
+      `/api/workspace/projects/${projectId}/history`
+    )
+  )
+
+export const getTeamUsers = async () =>
+  requireData(await fetchJson<{ users: TeamUser[] }>("/api/workspace/team/users"))
+
+export const createTeamUser = (input: {
+  username: string
+  password: string
+  role: Exclude<AdminRole, "OWNER">
+}) =>
+  fetchJson<{ user: TeamUser }>("/api/workspace/team/users", {
+    method: "POST",
+    body: input,
+  })
+
+export const updateTeamUser = (
+  userId: string,
+  input: Partial<Pick<TeamUser, "role" | "active">> & { password?: string }
+) =>
+  fetchJson<{ user: TeamUser }>(`/api/workspace/team/users/${userId}`, {
+    method: "PATCH",
+    body: input,
+  })
+
+export type WorkspaceSearchResult = {
+  type: "PROJECT" | "CLIENT" | "TASK"
+  id: string
+  title: string
+  subtitle: string
+  status: string
+  date: string | null
+  href: string
+}
+
+export const searchWorkspace = async (input: {
+  q?: string
+  type?: "ALL" | "PROJECT" | "CLIENT" | "TASK"
+  status?: string
+  from?: string
+  to?: string
+}) => {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(input)) {
+    if (value) query.set(key, value)
+  }
+  return requireData(
+    await fetchJson<{ results: WorkspaceSearchResult[] }>(
+      `/api/workspace/search?${query.toString()}`
+    )
+  )
+}
+
+export const updateProjectStage = (
+  projectId: string,
+  stageId: string,
+  status: WorkspaceProjectStage["status"]
+) =>
+  fetchJson<{ stage: WorkspaceProjectStage }>(
+    `/api/workspace/projects/${projectId}/stages/${stageId}`,
+    { method: "PATCH", body: { status } }
+  )

@@ -16,11 +16,16 @@ const checkTitlesSchema = z
   .array(z.string().trim().min(1).max(200))
   .min(1)
   .max(40);
+const stageTitlesSchema = z
+  .array(z.string().trim().min(1).max(160))
+  .max(20)
+  .default([]);
 const templateBodySchema = z.object({
   title: titleSchema,
   description: z.string().trim().max(500).default(""),
   taskTitles: taskTitlesSchema,
   checkTitles: checkTitlesSchema,
+  stageTitles: stageTitlesSchema,
 });
 const templateUpdateSchema = z
   .object({
@@ -28,6 +33,7 @@ const templateUpdateSchema = z
     description: z.string().trim().max(500).optional(),
     taskTitles: taskTitlesSchema.optional(),
     checkTitles: checkTitlesSchema.optional(),
+    stageTitles: stageTitlesSchema.optional(),
   })
   .refine(
     (input) => Object.keys(input).length > 0,
@@ -40,6 +46,7 @@ const templateSelect = {
   description: true,
   taskTitles: true,
   checkTitles: true,
+  stageTitles: true,
   createdAt: true,
   updatedAt: true,
 } as const;

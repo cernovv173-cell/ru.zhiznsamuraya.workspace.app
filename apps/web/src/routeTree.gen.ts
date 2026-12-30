@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from "./routes/__root"
 import { Route as IndexRouteImport } from "./routes/index"
+import { Route as AndroidUpdatesRouteImport } from "./routes/android-updates"
 import { Route as AnnouncementRouteImport } from "./routes/announcement"
 import { Route as ApprovalRouteImport } from "./routes/approval"
 import { Route as ClientsRouteImport } from "./routes/clients"
@@ -21,7 +22,9 @@ import { Route as PriceListRouteImport } from "./routes/price-list"
 import { Route as PrivacyRouteImport } from "./routes/privacy"
 import { Route as ProjectsRouteImport } from "./routes/projects"
 import { Route as RequestRouteImport } from "./routes/request"
+import { Route as ReviewsRouteImport } from "./routes/reviews"
 import { Route as TemplatesRouteImport } from "./routes/templates"
+import { Route as TrackRouteImport } from "./routes/track"
 import { Route as WeekRouteImport } from "./routes/week"
 import { Route as WorkspaceRouteImport } from "./routes/workspace"
 import { Route as ProjectsProjectIdRouteImport } from "./routes/projects.$projectId"
@@ -29,6 +32,11 @@ import { Route as ProjectsProjectIdRouteImport } from "./routes/projects.$projec
 const IndexRoute = IndexRouteImport.update({
   id: "/",
   path: "/",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AndroidUpdatesRoute = AndroidUpdatesRouteImport.update({
+  id: "/android-updates",
+  path: "/android-updates",
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnnouncementRoute = AnnouncementRouteImport.update({
@@ -86,9 +94,19 @@ const RequestRoute = RequestRouteImport.update({
   path: "/request",
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewsRoute = ReviewsRouteImport.update({
+  id: "/reviews",
+  path: "/reviews",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TemplatesRoute = TemplatesRouteImport.update({
   id: "/templates",
   path: "/templates",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackRoute = TrackRouteImport.update({
+  id: "/track",
+  path: "/track",
   getParentRoute: () => rootRouteImport,
 } as any)
 const WeekRoute = WeekRouteImport.update({
@@ -109,6 +127,7 @@ const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
+  "/android-updates": typeof AndroidUpdatesRoute
   "/announcement": typeof AnnouncementRoute
   "/approval": typeof ApprovalRoute
   "/clients": typeof ClientsRoute
@@ -120,13 +139,16 @@ export interface FileRoutesByFullPath {
   "/privacy": typeof PrivacyRoute
   "/projects": typeof ProjectsRouteWithChildren
   "/request": typeof RequestRoute
+  "/reviews": typeof ReviewsRoute
   "/templates": typeof TemplatesRoute
+  "/track": typeof TrackRoute
   "/week": typeof WeekRoute
   "/workspace": typeof WorkspaceRoute
   "/projects/$projectId": typeof ProjectsProjectIdRoute
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
+  "/android-updates": typeof AndroidUpdatesRoute
   "/announcement": typeof AnnouncementRoute
   "/approval": typeof ApprovalRoute
   "/clients": typeof ClientsRoute
@@ -138,7 +160,9 @@ export interface FileRoutesByTo {
   "/privacy": typeof PrivacyRoute
   "/projects": typeof ProjectsRouteWithChildren
   "/request": typeof RequestRoute
+  "/reviews": typeof ReviewsRoute
   "/templates": typeof TemplatesRoute
+  "/track": typeof TrackRoute
   "/week": typeof WeekRoute
   "/workspace": typeof WorkspaceRoute
   "/projects/$projectId": typeof ProjectsProjectIdRoute
@@ -146,6 +170,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   "/": typeof IndexRoute
+  "/android-updates": typeof AndroidUpdatesRoute
   "/announcement": typeof AnnouncementRoute
   "/approval": typeof ApprovalRoute
   "/clients": typeof ClientsRoute
@@ -157,7 +182,9 @@ export interface FileRoutesById {
   "/privacy": typeof PrivacyRoute
   "/projects": typeof ProjectsRouteWithChildren
   "/request": typeof RequestRoute
+  "/reviews": typeof ReviewsRoute
   "/templates": typeof TemplatesRoute
+  "/track": typeof TrackRoute
   "/week": typeof WeekRoute
   "/workspace": typeof WorkspaceRoute
   "/projects/$projectId": typeof ProjectsProjectIdRoute
@@ -166,6 +193,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | "/"
+    | "/android-updates"
     | "/announcement"
     | "/approval"
     | "/clients"
@@ -177,13 +205,16 @@ export interface FileRouteTypes {
     | "/privacy"
     | "/projects"
     | "/request"
+    | "/reviews"
     | "/templates"
+    | "/track"
     | "/week"
     | "/workspace"
     | "/projects/$projectId"
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/"
+    | "/android-updates"
     | "/announcement"
     | "/approval"
     | "/clients"
@@ -195,13 +226,16 @@ export interface FileRouteTypes {
     | "/privacy"
     | "/projects"
     | "/request"
+    | "/reviews"
     | "/templates"
+    | "/track"
     | "/week"
     | "/workspace"
     | "/projects/$projectId"
   id:
     | "__root__"
     | "/"
+    | "/android-updates"
     | "/announcement"
     | "/approval"
     | "/clients"
@@ -213,7 +247,9 @@ export interface FileRouteTypes {
     | "/privacy"
     | "/projects"
     | "/request"
+    | "/reviews"
     | "/templates"
+    | "/track"
     | "/week"
     | "/workspace"
     | "/projects/$projectId"
@@ -221,6 +257,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AndroidUpdatesRoute: typeof AndroidUpdatesRoute
   AnnouncementRoute: typeof AnnouncementRoute
   ApprovalRoute: typeof ApprovalRoute
   ClientsRoute: typeof ClientsRoute
@@ -232,7 +269,9 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ProjectsRoute: typeof ProjectsRouteWithChildren
   RequestRoute: typeof RequestRoute
+  ReviewsRoute: typeof ReviewsRoute
   TemplatesRoute: typeof TemplatesRoute
+  TrackRoute: typeof TrackRoute
   WeekRoute: typeof WeekRoute
   WorkspaceRoute: typeof WorkspaceRoute
 }
@@ -244,6 +283,13 @@ declare module "@tanstack/react-router" {
       path: "/"
       fullPath: "/"
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/android-updates": {
+      id: "/android-updates"
+      path: "/android-updates"
+      fullPath: "/android-updates"
+      preLoaderRoute: typeof AndroidUpdatesRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/announcement": {
@@ -323,11 +369,25 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof RequestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/reviews": {
+      id: "/reviews"
+      path: "/reviews"
+      fullPath: "/reviews"
+      preLoaderRoute: typeof ReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/templates": {
       id: "/templates"
       path: "/templates"
       fullPath: "/templates"
       preLoaderRoute: typeof TemplatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/track": {
+      id: "/track"
+      path: "/track"
+      fullPath: "/track"
+      preLoaderRoute: typeof TrackRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/week": {
@@ -368,6 +428,7 @@ const ProjectsRouteWithChildren = ProjectsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AndroidUpdatesRoute: AndroidUpdatesRoute,
   AnnouncementRoute: AnnouncementRoute,
   ApprovalRoute: ApprovalRoute,
   ClientsRoute: ClientsRoute,
@@ -379,7 +440,9 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ProjectsRoute: ProjectsRouteWithChildren,
   RequestRoute: RequestRoute,
+  ReviewsRoute: ReviewsRoute,
   TemplatesRoute: TemplatesRoute,
+  TrackRoute: TrackRoute,
   WeekRoute: WeekRoute,
   WorkspaceRoute: WorkspaceRoute,
 }

@@ -33,6 +33,23 @@ const environmentSchema = z.object({
       return protocol === "http:" || protocol === "https:";
     }, "AMAZI_PUBLIC_URL must use the http or https protocol.")
     .optional(),
+  AMAZI_PROXY_URL: optionalEnvironmentValue(
+    z
+      .string()
+      .url()
+      .refine((value) => {
+        const parsed = new URL(value);
+        return (
+          parsed.protocol === "https:" &&
+          !parsed.username &&
+          !parsed.password &&
+          !parsed.search &&
+          !parsed.hash
+        );
+      }),
+  ),
+  AMAZI_PROXY_KEY: optionalEnvironmentValue(z.string().min(1)),
+  MAX_BOT_TOKEN: optionalEnvironmentValue(z.string().min(1)),
   WEB_ORIGINS: z
     .string()
     .default("http://127.0.0.1:5173,http://localhost:5173")
@@ -81,6 +98,12 @@ const environmentSchema = z.object({
 export type AppConfig = {
   readonly databaseUrl: string | undefined;
   readonly credentialsEncryptionKey: string | undefined;
+  readonly publicUrl: string | undefined;
+  readonly max: {
+    readonly botToken: string | undefined;
+    readonly proxyUrl: string | undefined;
+    readonly proxyKey: string | undefined;
+  };
   readonly storage: {
     readonly apiUrl: string | undefined;
     readonly projectToken: string | undefined;
@@ -108,6 +131,12 @@ export const readConfig = (
   return {
     databaseUrl: parsed.DATABASE_URL,
     credentialsEncryptionKey: parsed.CREDENTIALS_ENCRYPTION_KEY,
+    publicUrl: parsed.AMAZI_PUBLIC_URL,
+    max: {
+      botToken: parsed.MAX_BOT_TOKEN,
+      proxyUrl: parsed.AMAZI_PROXY_URL,
+      proxyKey: parsed.AMAZI_PROXY_KEY,
+    },
     storage: {
       apiUrl: parsed.AMAZI_STORAGE_API_URL,
       projectToken: parsed.AMAZI_STORAGE_PROJECT_TOKEN,

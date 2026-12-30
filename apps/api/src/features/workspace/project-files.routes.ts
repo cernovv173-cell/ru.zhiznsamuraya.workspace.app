@@ -19,6 +19,7 @@ const contextTypes = [
   "MATERIAL",
   "APPROVAL",
   "CHECK",
+  "PAYMENT",
 ] as const;
 type ContextType = (typeof contextTypes)[number];
 
@@ -149,6 +150,20 @@ const resolveContext = async (
       "Выберите пункт проекта для файла.",
     );
 
+  if (contextType === "PAYMENT") {
+    const payment = await database.workspacePayment.findFirst({
+      where: { id: contextId, projectId },
+      select: { id: true },
+    });
+    if (!payment)
+      throw new HttpError(
+        404,
+        "FILE_CONTEXT_NOT_FOUND",
+        "Поступление не найдено.",
+      );
+    return "Подтверждение оплаты";
+  }
+
   const record =
     contextType === "TASK"
       ? await database.workspaceProjectTask.findFirst({
@@ -264,6 +279,18 @@ export const createProjectFilesRouter = ({
         );
       }
       const contextType = contextTypeValue as ContextType;
+      if (
+        contextType === "PAYMENT" &&
+        (extension !== ".pdf" ||
+          contentType !== "application/pdf" ||
+          request.body.subarray(0, 5).toString("ascii") !== "%PDF-")
+      ) {
+        throw new HttpError(
+          415,
+          "PAYMENT_DOCUMENT_MUST_BE_PDF",
+          "К поступлению можно прикрепить только настоящий PDF-файл.",
+        );
+      }
       const contextIdValue = safeHeader(
         request,
         "x-project-file-context-id",
@@ -346,6 +373,7 @@ export const createProjectFilesRouter = ({
             contextType,
             contextId,
             contextTitle,
+            clientVisible: false,
           },
           select: fileSelect,
         });
@@ -448,6 +476,19 @@ export const createProjectFilesRouter = ({
         typeof fileVisibilityBodySchema
       >;
       const client = getProjectOperationsDatabase(database);
+      const existing = await client.workspaceProjectFile.findFirst({
+        where: { id: fileId, projectId },
+        select: { contextType: true },
+      });
+      if (!existing)
+        throw new HttpError(404, "FILE_NOT_FOUND", "Файл не найден.");
+      if (existing.contextType === "PAYMENT" && clientVisible) {
+        throw new HttpError(
+          403,
+          "PAYMENT_FILE_PRIVATE",
+          "Подтверждения оплат всегда остаются внутренними.",
+        );
+      }
       const updated = await client.workspaceProjectFile.updateMany({
         where: { id: fileId, projectId },
         data: { clientVisible },

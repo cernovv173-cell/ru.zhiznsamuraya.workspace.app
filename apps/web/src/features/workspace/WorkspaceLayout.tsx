@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useRouterState } from "@tanstack/react-router"
 import {
   BookOpenText,
@@ -10,7 +10,9 @@ import {
   CalendarDays,
   ListTodo,
   LogOut,
+  MessageSquareQuote,
   ShieldCheck,
+  Smartphone,
   Tags,
   Timer,
   UsersRound,
@@ -27,7 +29,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { logoutAdmin } from "@/features/auth/auth.api"
+import { getAdminSession, logoutAdmin } from "@/features/auth/auth.api"
 
 const navigation = [
   { to: "/workspace", label: "Сегодня", icon: LayoutDashboard, exact: true },
@@ -40,6 +42,8 @@ const navigation = [
   { to: "/knowledge", label: "Знания", icon: BookOpenText },
   { to: "/templates", label: "Шаблоны", icon: ListTodo },
   { to: "/announcement", label: "Вывеска", icon: Timer },
+  { to: "/reviews", label: "Отзывы", icon: MessageSquareQuote },
+  { to: "/android-updates", label: "Android-приложение", icon: Smartphone },
 ] as const
 
 const activeFor = (pathname: string, item: (typeof navigation)[number]) =>
@@ -107,6 +111,15 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
+  const sessionQuery = useQuery({
+    queryKey: ["auth", "session"],
+    queryFn: getAdminSession,
+    staleTime: 60_000,
+    retry: false,
+  })
+  const visibleAdditionalLinks = additionalLinks.filter(
+    (item) => item.to !== "/reviews" || sessionQuery.data?.role === "OWNER"
+  )
 
   const renderLink = (item: (typeof navigation)[number]) => {
     const Icon = item.icon
@@ -124,7 +137,7 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
     )
   }
 
-  const additionalActive = additionalLinks.some((item) =>
+  const additionalActive = visibleAdditionalLinks.some((item) =>
     activeFor(pathname, item)
   )
 
@@ -157,7 +170,7 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
             className="workspace-mobile-menu"
           >
             <p className="workspace-mobile-menu-heading">Другие разделы</p>
-            {additionalLinks.map((item) => {
+            {visibleAdditionalLinks.map((item) => {
               const Icon = item.icon
               const active = activeFor(pathname, item)
               return (
@@ -204,7 +217,7 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
           className="workspace-sidebar-menu"
         >
           <p className="workspace-sidebar-menu-heading">Другие разделы</p>
-          {additionalLinks.map((item) => {
+          {visibleAdditionalLinks.map((item) => {
             const Icon = item.icon
             const active = activeFor(pathname, item)
             return (

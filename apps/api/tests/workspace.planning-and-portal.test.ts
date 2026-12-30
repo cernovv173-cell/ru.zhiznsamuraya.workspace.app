@@ -61,6 +61,7 @@ const createFixture = () => {
     deadlineAt: new Date("2027-02-01T12:00:00.000Z"),
     nextAction: "Сверить главную страницу",
     nextActionAt: new Date("2027-01-05T12:00:00.000Z"),
+    totalKopecks: 0n,
     notes: "Секретная внутренняя заметка",
   };
   const stages: Array<Record<string, any>> = [];
@@ -239,6 +240,18 @@ const createFixture = () => {
         return {
           project: {
             ...project,
+            payments: [],
+            paymentStages: [],
+            estimateItems: estimateItems.map(
+              ({ id, title, amountKopecks }) => ({
+                id,
+                title,
+                amountKopecks,
+              }),
+            ),
+            approvals: [],
+            materials: [],
+            changeRequests: [],
             files: files
               .filter(
                 (file) =>
@@ -471,12 +484,28 @@ test("estimate rows persist privately and portal links reveal only approved proj
     assert.equal(publicPayload.project.title, "Сайт компании");
     assert.equal(publicPayload.project.nextAction, "Сверить главную страницу");
     assert.deepEqual(Object.keys(publicPayload.project).sort(), [
+      "approvals",
+      "balanceKopecks",
+      "changeRequests",
       "deadlineAt",
+      "estimateItems",
       "files",
+      "materials",
       "nextAction",
       "nextActionAt",
+      "paidKopecks",
+      "paymentStages",
+      "payments",
       "status",
       "title",
+      "totalKopecks",
+    ]);
+    assert.deepEqual(publicPayload.project.estimateItems, [
+      {
+        id: fixture.estimateItems[0]?.id,
+        title: "Разработка страницы",
+        amountKopecks: "85000",
+      },
     ]);
     const publicFiles = publicPayload.project.files as Array<
       Record<string, unknown>

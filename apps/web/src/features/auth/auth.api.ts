@@ -3,6 +3,7 @@ import { fetchJson } from "@/lib/fetchJson"
 export type AdminSession = {
   authenticated: true
   username: string
+  role: "OWNER" | "EDITOR" | "FINANCE" | "VIEWER"
 }
 
 type LoginInput = {

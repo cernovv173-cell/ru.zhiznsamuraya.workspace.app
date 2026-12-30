@@ -80,6 +80,23 @@ enum ProjectTaskPriority {
   @@map("project_task_priority")
 }
 
+enum WorkspaceAdminRole {
+  OWNER
+  EDITOR
+  FINANCE
+  VIEWER
+
+  @@map("workspace_admin_role")
+}
+
+enum ProjectStageStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+
+  @@map("project_stage_status")
+}
+
 enum ProjectApprovalStatus {
   DRAFT
   WAITING
@@ -135,8 +152,32 @@ enum ProjectFileContextType {
   MATERIAL
   APPROVAL
   CHECK
+  PAYMENT
 
   @@map("project_file_context_type")
+}
+
+enum PublicReviewStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+
+  @@map("public_review_status")
+}
+
+model WorkspacePublicReview {
+  id                    String             @id @default(uuid()) @db.Uuid
+  displayName           String             @map("display_name") @db.VarChar(120)
+  reviewText            String             @map("review_text") @db.VarChar(2000)
+  publicationConsent    Boolean            @default(false) @map("publication_consent")
+  publicationConsentAt  DateTime?          @map("publication_consent_at") @db.Timestamptz(3)
+  status                PublicReviewStatus @default(PENDING)
+  publishedAt           DateTime?          @map("published_at") @db.Timestamptz(3)
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("public_review_submissions")
 }
 
 model AppSetting {
@@ -145,6 +186,35 @@ model AppSetting {
   value     Json
 
   @@map("app_settings")
+}
+
+model WorkspaceAdminUser {
+  id           String             @id @default(uuid()) @db.Uuid
+  username     String             @unique @db.VarChar(64)
+  passwordSalt String             @map("password_salt") @db.VarChar(64)
+  passwordHash String             @map("password_hash") @db.VarChar(128)
+  role         WorkspaceAdminRole @default(VIEWER)
+  active       Boolean            @default(true)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([active, role])
+  @@map("workspace_admin_users")
+}
+
+model WorkspaceAuditEvent {
+  id            String             @id @default(uuid()) @db.Uuid
+  projectId     String?            @map("project_id") @db.Uuid
+  actorUsername String             @map("actor_username") @db.VarChar(64)
+  actorRole     WorkspaceAdminRole @map("actor_role")
+  action        String             @db.VarChar(40)
+  entityType    String             @map("entity_type") @db.VarChar(80)
+  summary       String             @db.VarChar(240)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([projectId, createdAt])
+  @@index([createdAt])
+  @@map("workspace_audit_events")
 }
 
 model WorkspaceClient {
@@ -214,8 +284,10 @@ model WorkspaceProject {
   paymentStages       WorkspaceProjectPaymentStage[]
   estimateItems       WorkspaceProjectEstimateItem[]
   portalShare         WorkspaceProjectPortalShare?
+  orderTrackingLinks  WorkspaceOrderTrackingLink[]
   nicRuCredential     WorkspaceProjectNicRuCredential?
   contactInteractions WorkspaceProjectContactInteraction[]
+  stages              WorkspaceProjectStage[]
 
   @@index([status, deadlineAt])
   @@index([clientId, createdAt])
@@ -358,6 +430,21 @@ model WorkspaceProjectTask {
   @@map("workspace_project_tasks")
 }
 
+model WorkspaceProjectStage {
+  id        String             @id @default(uuid()) @db.Uuid
+  projectId String             @map("project_id") @db.Uuid
+  title     String             @db.VarChar(160)
+  position  Int                @default(0)
+  status    ProjectStageStatus @default(TODO)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project   WorkspaceProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, position])
+  @@index([projectId, status])
+  @@map("workspace_project_stages")
+}
+
 model WorkspaceProjectApproval {
   id             String                @id @default(uuid()) @db.Uuid
   projectId      String                @map("project_id") @db.Uuid
@@ -491,12 +578,28 @@ model WorkspaceProjectPortalShare {
   @@map("workspace_project_portal_shares")
 }
 
+model WorkspaceOrderTrackingLink {
+  id        String           @id @default(uuid()) @db.Uuid
+  projectId String           @map("project_id") @db.Uuid
+  tokenHash String           @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime?        @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project   WorkspaceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, expiresAt])
+  @@index([tokenHash, expiresAt])
+  @@map("workspace_order_tracking_links")
+}
+
 model WorkspaceProjectTemplate {
   id          String   @id @default(uuid()) @db.Uuid
   title       String   @unique @db.VarChar(120)
   description String   @default("") @db.VarChar(500)
   taskTitles  String[] @default([]) @map("task_titles")
   checkTitles String[] @default([]) @map("check_titles")
+  stageTitles String[] @default([]) @map("stage_titles")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 

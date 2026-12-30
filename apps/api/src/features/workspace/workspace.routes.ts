@@ -6,9 +6,13 @@ import type { DatabaseClient } from "../../lib/database/database.js";
 import { HttpError } from "../../lib/http/http-error.js";
 import { validateRequest } from "../../lib/http/validate-request.js";
 import type { AdminAuthConfig } from "../auth/auth.security.js";
-import { requireAdmin } from "../auth/auth.security.js";
+import { requireAdmin, requireWorkspaceRole } from "../auth/auth.security.js";
+import { createAndroidUpdatesRouter } from "./android-updates.routes.js";
+import { createAuditLogger, createAuditRouter } from "./audit.routes.js";
 import { normalizePhoneKey } from "./client-identity.js";
 import { createHomepageAnnouncementAdminRouter } from "./homepage-announcement.routes.js";
+import { createOfflineSnapshotRouter } from "./offline.routes.js";
+import { createOrderTrackingAdminRouter } from "./order-tracking.routes.js";
 import { createPortfolioRouter } from "./portfolio.routes.js";
 import { createProjectApprovalsShareRouter } from "./project-approvals-share.routes.js";
 import { createProjectContactInteractionsRouter } from "./project-contact-interactions.routes.js";
@@ -20,10 +24,14 @@ import {
   decryptProjectRegistrarCredentials,
   encryptProjectRegistrarCredentials,
 } from "./project-registrar-credentials.crypto.js";
+import { createProjectStagesRouter } from "./project-stages.routes.js";
 import { createProjectTemplatesRouter } from "./project-templates.routes.js";
 import { createProjectWorkflowRouter } from "./project-workflow.routes.js";
+import { createWorkspacePublicReviewsRouter } from "./public-reviews.routes.js";
 import { createWorkspaceRecordDeletionRouter } from "./record-deletion.routes.js";
+import { createSearchRouter } from "./search.routes.js";
 import { createServicePricesRouter } from "./service-prices.routes.js";
+import { createTeamRouter } from "./team.routes.js";
 
 const isoDateSchema = z
   .string()
@@ -242,6 +250,13 @@ const projectCheckSelect = {
   createdAt: true,
   updatedAt: true,
 } as const;
+const defaultProjectStages = [
+  "Бриф и подготовка материалов",
+  "Структура и дизайн",
+  "Разработка сайта",
+  "Проверка и запуск",
+] as const;
+
 const defaultWebsiteChecks = [
   "Сверить страницы и материалы с задачей проекта",
   "Проверить ссылки, кнопки и навигацию",
@@ -309,7 +324,10 @@ export const createWorkspaceRouter = ({
     response.setHeader("Cache-Control", "no-store");
     next();
   });
-  router.use(requireAdmin(auth));
+  router.use(requireAdmin(auth, database));
+  router.use(requireWorkspaceRole());
+  router.use(createAuditLogger(database));
+  router.use(createAuditRouter({ database }));
 
   router.get("/", async (_request, response) => {
     const client = getDatabase(database);
@@ -329,6 +347,7 @@ export const createWorkspaceRouter = ({
           },
           checks: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
           tasks: { orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }] },
+          stages: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
           approvals: {
             select: {
               id: true,
@@ -381,6 +400,17 @@ export const createWorkspaceRouter = ({
       clients,
       projects: projects.map((project) => {
         const { client: relatedClient, portalShare, ...projectData } = project;
+        const files = (project.files ?? []).map((file) => ({
+          ...file,
+          sizeBytes: file.sizeBytes.toString(),
+        }));
+        const paymentFiles = new Map<string, typeof files>();
+        for (const file of files) {
+          if (file.contextType !== "PAYMENT" || !file.contextId) continue;
+          const attachments = paymentFiles.get(file.contextId) ?? [];
+          attachments.push(file);
+          paymentFiles.set(file.contextId, attachments);
+        }
         return {
           ...projectData,
           totalKopecks: project.totalKopecks.toString(),
@@ -388,12 +418,14 @@ export const createWorkspaceRouter = ({
           payments: project.payments.map((payment) => ({
             ...payment,
             amountKopecks: payment.amountKopecks.toString(),
+            files: paymentFiles.get(payment.id) ?? [],
           })),
           expenses: project.expenses.map((expense) => ({
             ...expense,
             amountKopecks: expense.amountKopecks.toString(),
           })),
           tasks: project.tasks ?? [],
+          stages: project.stages ?? [],
           approvals: (project.approvals ?? []).map((approval) => ({
             ...approval,
             hasActiveShare:
@@ -401,10 +433,7 @@ export const createWorkspaceRouter = ({
               approval.shareExpiresAt !== null &&
               approval.shareExpiresAt > new Date(),
           })),
-          files: (project.files ?? []).map((file) => ({
-            ...file,
-            sizeBytes: file.sizeBytes.toString(),
-          })),
+          files,
           materials: project.materials ?? [],
           changeRequests: (project.changeRequests ?? []).map(
             (changeRequest) => ({
@@ -421,7 +450,11 @@ export const createWorkspaceRouter = ({
             ...stage,
             amountKopecks: stage.amountKopecks.toString(),
             payment: stage.payment
-              ? { id: stage.payment.id, paidAt: stage.payment.paidAt }
+              ? {
+                  id: stage.payment.id,
+                  paidAt: stage.payment.paidAt,
+                  files: paymentFiles.get(stage.payment.id) ?? [],
+                }
               : null,
           })),
           estimateItems: (project.estimateItems ?? []).map((item) => ({
@@ -637,7 +670,7 @@ export const createWorkspaceRouter = ({
       const template = input.templateId
         ? await client.workspaceProjectTemplate.findUnique({
             where: { id: input.templateId },
-            select: { taskTitles: true, checkTitles: true },
+            select: { taskTitles: true, checkTitles: true, stageTitles: true },
           })
         : null;
       if (input.templateId && !template) {
@@ -648,6 +681,9 @@ export const createWorkspaceRouter = ({
       }
       const { templateId: _templateId, ...projectInput } = input;
       const initialChecks = template?.checkTitles ?? defaultWebsiteChecks;
+      const initialStages = template?.stageTitles.length
+        ? template.stageTitles
+        : defaultProjectStages;
       const project = await client.workspaceProject.create({
         data: {
           ...projectInput,
@@ -658,6 +694,12 @@ export const createWorkspaceRouter = ({
             : null,
           checks: {
             create: initialChecks.map((title, position) => ({
+              title,
+              position,
+            })),
+          },
+          stages: {
+            create: initialStages.map((title, position) => ({
               title,
               position,
             })),
@@ -675,6 +717,7 @@ export const createWorkspaceRouter = ({
           checks: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
           workLogs: true,
           tasks: true,
+          stages: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
         },
       });
       const { client: relatedClient, ...projectData } = project;
@@ -689,6 +732,7 @@ export const createWorkspaceRouter = ({
           workLogs: project.workLogs,
           checks: project.checks,
           tasks: project.tasks ?? [],
+          stages: project.stages ?? [],
           approvals: [],
           files: [],
           materials: [],
@@ -1298,11 +1342,16 @@ export const createWorkspaceRouter = ({
     },
   );
 
+  router.use(createTeamRouter({ database, ownerUsername: auth.username }));
+  router.use(createSearchRouter({ database }));
+  router.use(createOfflineSnapshotRouter({ database }));
   router.use(createProjectWorkflowRouter({ database }));
+  router.use(createProjectStagesRouter({ database }));
   router.use(createProjectContractsRouter({ database }));
   router.use(createProjectContactInteractionsRouter({ database }));
   router.use(createProjectPlanningRouter({ database }));
   router.use(createProjectPortalAdminRouter({ database }));
+  router.use(createOrderTrackingAdminRouter({ database }));
   router.use(createProjectApprovalsShareRouter({ database }));
   router.use(
     createProjectFilesRouter({
@@ -1319,6 +1368,13 @@ export const createWorkspaceRouter = ({
     }),
   );
   router.use(createHomepageAnnouncementAdminRouter({ database }));
+  router.use(createWorkspacePublicReviewsRouter({ database }));
+  router.use(
+    createAndroidUpdatesRouter({
+      database,
+      storage: storage ?? { apiUrl: undefined, projectToken: undefined },
+    }),
+  );
   router.use(
     createWorkspaceRecordDeletionRouter({
       database,

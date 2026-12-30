@@ -8,15 +8,17 @@ import { z } from "zod";
 
 import { HttpError } from "../../lib/http/http-error.js";
 import { validateRequest } from "../../lib/http/validate-request.js";
+import type { DatabaseClient } from "../../lib/database/database.js";
 import type { AdminAuthConfig } from "./auth.security.js";
 import {
   clearAdminCookie,
   createAdminCookie,
   createAdminSessionToken,
   createLoginAttemptLimiter,
-  isValidAdminSession,
   readAdminSessionToken,
+  resolveAdminSession,
   verifyAdminCredentials,
+  verifyAdminUserPassword,
 } from "./auth.security.js";
 
 const loginSchema = z.object({
@@ -31,7 +33,10 @@ const clearSession = (router: Router, auth: AdminAuthConfig) => {
   });
 };
 
-export const createAuthRouter = (auth: AdminAuthConfig): Router => {
+export const createAuthRouter = (
+  auth: AdminAuthConfig,
+  database?: DatabaseClient,
+): Router => {
   const router = Router();
   const limiter = createLoginAttemptLimiter();
 
@@ -40,24 +45,33 @@ export const createAuthRouter = (auth: AdminAuthConfig): Router => {
     next();
   });
 
-  router.get("/session", (request, response) => {
-    const valid = isValidAdminSession(
-      readAdminSessionToken(request),
-      auth.sessionSecret,
-    );
-    if (!valid) {
-      response.status(401).json({
-        error: {
-          code: "ADMIN_REQUIRED",
-          message: "Войдите, чтобы продолжить.",
-        },
+  router.get("/session", async (request, response, next) => {
+    try {
+      const identity = await resolveAdminSession(
+        readAdminSessionToken(request),
+        auth,
+        database,
+      );
+      if (!identity) {
+        response.status(401).json({
+          error: {
+            code: "ADMIN_REQUIRED",
+            message: "Войдите, чтобы продолжить.",
+          },
+        });
+        return;
+      }
+      response.json({
+        authenticated: true,
+        username: identity.username,
+        role: identity.role,
       });
-      return;
+    } catch (error) {
+      next(error);
     }
-    response.json({ authenticated: true, username: auth.username });
   });
 
-  const handleLogin = (
+  const handleLogin = async (
     request: Request,
     response: Response,
     next: NextFunction,
@@ -77,7 +91,41 @@ export const createAuthRouter = (auth: AdminAuthConfig): Router => {
       return;
     }
 
-    if (!verifyAdminCredentials(body.username, body.password, auth)) {
+    let identity: {
+      userId: string | null;
+      username: string;
+      role: "OWNER" | "EDITOR" | "FINANCE" | "VIEWER";
+    } | null = verifyAdminCredentials(body.username, body.password, auth)
+      ? { userId: null, username: auth.username, role: "OWNER" }
+      : null;
+    if (!identity && database) {
+      const user = await database.workspaceAdminUser.findUnique({
+        where: { username: body.username },
+        select: {
+          id: true,
+          username: true,
+          passwordSalt: true,
+          passwordHash: true,
+          role: true,
+          active: true,
+        },
+      });
+      if (
+        user?.active &&
+        verifyAdminUserPassword(
+          body.password,
+          user.passwordSalt,
+          user.passwordHash,
+        )
+      ) {
+        identity = {
+          userId: user.id,
+          username: user.username,
+          role: user.role,
+        };
+      }
+    }
+    if (!identity) {
       limiter.recordFailure(address);
       next(
         new HttpError(401, "INVALID_CREDENTIALS", "Неверный логин или пароль."),
@@ -86,14 +134,17 @@ export const createAuthRouter = (auth: AdminAuthConfig): Router => {
     }
 
     limiter.clearAddress(address);
-    const token = createAdminSessionToken(auth.sessionSecret);
+    const token = identity.userId
+      ? createAdminSessionToken(auth.sessionSecret, Date.now(), identity)
+      : createAdminSessionToken(auth.sessionSecret);
     response.setHeader(
       "Set-Cookie",
       createAdminCookie(token, auth.secureCookies),
     );
     response.status(200).json({
       authenticated: true,
-      username: auth.username,
+      username: identity.username,
+      role: identity.role,
     });
   };
 

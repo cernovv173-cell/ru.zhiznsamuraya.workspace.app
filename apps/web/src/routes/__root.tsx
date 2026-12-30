@@ -18,6 +18,7 @@ const RootComponent = () => {
     pathname === "/" ||
     pathname === "/approval" ||
     pathname === "/portal" ||
+    pathname === "/track" ||
     pathname === "/request" ||
     pathname === "/privacy"
   )
