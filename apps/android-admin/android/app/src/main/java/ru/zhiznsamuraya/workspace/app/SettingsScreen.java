@@ -21,6 +21,9 @@ final class SettingsScreen extends ScrollView {
         void onBiometricChanged(boolean enabled);
         void onAutoLockChanged(long durationMillis);
         void onThemeChanged(String themeId);
+        void onTaskRemindersChanged(boolean enabled);
+        void onSyncAlertsChanged(boolean enabled);
+        void onReminderHourChanged(int hour);
         void onLockNowRequested();
         boolean canUseBiometrics();
     }
@@ -61,6 +64,7 @@ final class SettingsScreen extends ScrollView {
 
         addSecurityCard(page);
         addThemeCard(page);
+        addNotificationCard(page);
         addSoundCard(page);
     }
 
@@ -224,6 +228,73 @@ final class SettingsScreen extends ScrollView {
             rowParams.topMargin = dp(10);
             card.addView(row, rowParams);
         }
+    }
+
+    private void addNotificationCard(LinearLayout page) {
+        LinearLayout card = card(page, "Уведомления");
+        card.addView(toggleRow(
+            "Напоминать о задачах",
+            "Раз в день — о просроченных задачах и делах на сегодня",
+            settings.areTaskRemindersEnabled(),
+            listener::onTaskRemindersChanged
+        ), matchWrap());
+        divider(card);
+        card.addView(toggleRow(
+            "Новые задачи",
+            "Уведомлять при обновлении рабочей зоны в открытом приложении",
+            settings.areNewTaskAlertsEnabled(),
+            settings::setNewTaskAlertsEnabled
+        ), matchWrap());
+        divider(card);
+        card.addView(toggleRow(
+            "Изменение сроков задач",
+            "Показывать, если срок существующей задачи изменился",
+            settings.areDeadlineChangeAlertsEnabled(),
+            settings::setDeadlineChangeAlertsEnabled
+        ), matchWrap());
+        divider(card);
+        card.addView(toggleRow(
+            "Согласования",
+            "Уведомлять о новых или обновлённых запросах на согласование",
+            settings.areApprovalAlertsEnabled(),
+            settings::setApprovalAlertsEnabled
+        ), matchWrap());
+        divider(card);
+        card.addView(toggleRow(
+            "Показывать сбои синхронизации",
+            "Только когда приложение открыто; изменения не отправляются автоматически повторно, если результат неизвестен",
+            settings.areSyncAlertsEnabled(),
+            listener::onSyncAlertsChanged
+        ), matchWrap());
+        divider(card);
+        TextView timeLabel = text("Время ежедневного напоминания", 16, palette.text, true);
+        card.addView(timeLabel, matchWrap());
+        String[] labels = new String[15];
+        int selected = 2;
+        for (int i = 0; i < labels.length; i++) {
+            int hour = i + 7;
+            labels[i] = String.format(java.util.Locale.ROOT, "%02d:00", hour);
+            if (hour == settings.getReminderHour()) selected = i;
+        }
+        Spinner time = new Spinner(activity);
+        time.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item, labels));
+        time.setBackground(background(palette.raised, palette.border, dp(14), dp(1)));
+        time.setSelection(selected, false);
+        time.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            private boolean initial = true;
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (initial) { initial = false; return; }
+                listener.onReminderHourChanged(position + 7);
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        LinearLayout.LayoutParams timeParams = matchWrap();
+        timeParams.topMargin = dp(8);
+        card.addView(time, timeParams);
+        TextView note = text("Напоминания используют только сохранённый на устройстве кэш задач. Разрешение Android на уведомления можно включить в настройках приложения.", 13, palette.muted, false);
+        LinearLayout.LayoutParams noteParams = matchWrap();
+        noteParams.topMargin = dp(10);
+        card.addView(note, noteParams);
     }
 
     private void addSoundCard(LinearLayout page) {

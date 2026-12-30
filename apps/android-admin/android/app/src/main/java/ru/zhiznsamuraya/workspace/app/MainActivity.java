@@ -23,6 +23,7 @@ public final class MainActivity extends FragmentActivity {
     private static final int SCREEN_LOCK = 2;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable inactivityLock = this::lockApp;
+    private final Runnable androidUpdateCheckLoop = this::checkForAndroidUpdate;
 
     private AppSettings appSettings;
     private ThemePalette palette;
@@ -38,6 +39,7 @@ public final class MainActivity extends FragmentActivity {
     private FrameLayout content;
     private PinGateView pinGate;
     private BiometricAccess biometricAccess;
+    private AndroidUpdateManager androidUpdateManager;
     private int screen = SCREEN_WEB;
     private int screenBeforeLock = SCREEN_WEB;
     private boolean setupMode;
@@ -138,6 +140,7 @@ public final class MainActivity extends FragmentActivity {
             @Override
             public void onPageFinished() {
                 progress.setVisibility(View.GONE);
+                if (unlocked && screen == SCREEN_WEB) checkForAndroidUpdate();
             }
 
             @Override
@@ -158,6 +161,11 @@ public final class MainActivity extends FragmentActivity {
         });
         webView = adminSite.getWebView();
         content.addView(webView, 0, new FrameLayout.LayoutParams(-1, -1));
+        androidUpdateManager = new AndroidUpdateManager(
+            this,
+            adminSite,
+            release -> showAndroidUpdatePrompt(release)
+        );
         if (!adminSite.isConfigured()) {
             pageHasError = true;
             errorMessage.setText(getString(R.string.config_error));
@@ -222,6 +230,7 @@ public final class MainActivity extends FragmentActivity {
 
     private void showSettingsScreen() {
         if (!unlocked || !appSettings.hasPin()) return;
+        handler.removeCallbacks(androidUpdateCheckLoop);
         screen = SCREEN_SETTINGS;
         progress.setVisibility(View.GONE);
         toolbar.setVisibility(View.VISIBLE);
@@ -262,6 +271,26 @@ public final class MainActivity extends FragmentActivity {
             public void onThemeChanged(String themeId) {
                 appSettings.setThemeId(themeId);
                 applyTheme();
+                showSettingsScreen();
+            }
+
+            @Override
+            public void onTaskRemindersChanged(boolean enabled) {
+                appSettings.setTaskRemindersEnabled(enabled);
+                AdminNotifications.scheduleDailyTaskReminder(MainActivity.this, appSettings);
+                showSettingsScreen();
+            }
+
+            @Override
+            public void onSyncAlertsChanged(boolean enabled) {
+                appSettings.setSyncAlertsEnabled(enabled);
+                showSettingsScreen();
+            }
+
+            @Override
+            public void onReminderHourChanged(int hour) {
+                appSettings.setReminderHour(hour);
+                AdminNotifications.scheduleDailyTaskReminder(MainActivity.this, appSettings);
                 showSettingsScreen();
             }
 
@@ -309,6 +338,7 @@ public final class MainActivity extends FragmentActivity {
             webView.setVisibility(View.VISIBLE);
             content.addView(webView, new FrameLayout.LayoutParams(-1, -1));
             if (loadIfNeeded) adminSite.loadIfNeeded();
+            checkForAndroidUpdate();
         }
     }
 
@@ -383,6 +413,7 @@ public final class MainActivity extends FragmentActivity {
     private void lockApp() {
         if (!appSettings.hasPin() || !unlocked || screen == SCREEN_LOCK) return;
         handler.removeCallbacks(inactivityLock);
+        handler.removeCallbacks(androidUpdateCheckLoop);
         screenBeforeLock = screen;
         unlocked = false;
         setupMode = false;
@@ -401,6 +432,7 @@ public final class MainActivity extends FragmentActivity {
         screenBeforeLock = SCREEN_WEB;
         if (nextScreen == SCREEN_SETTINGS) showSettingsScreen();
         else showWebScreen(true);
+        if (androidUpdateManager != null) androidUpdateManager.onResume();
         scheduleInactivityLock();
     }
 
@@ -422,6 +454,7 @@ public final class MainActivity extends FragmentActivity {
     protected void onPause() {
         if (adminSite != null) adminSite.onPause();
         handler.removeCallbacks(inactivityLock);
+        handler.removeCallbacks(androidUpdateCheckLoop);
         if (unlocked && appSettings != null && appSettings.hasPin()) {
             appSettings.setBackgroundAt(System.currentTimeMillis());
         }
@@ -443,6 +476,10 @@ public final class MainActivity extends FragmentActivity {
                 appSettings.setBackgroundAt(0L);
                 scheduleInactivityLock();
             }
+        }
+        if (unlocked) {
+            if (androidUpdateManager != null) androidUpdateManager.onResume();
+            if (screen == SCREEN_WEB) checkForAndroidUpdate();
         }
     }
 
@@ -472,8 +509,34 @@ public final class MainActivity extends FragmentActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(inactivityLock);
+        handler.removeCallbacks(androidUpdateCheckLoop);
         if (adminSite != null) adminSite.destroy();
+        if (androidUpdateManager != null) androidUpdateManager.close();
         super.onDestroy();
+    }
+
+    private void checkForAndroidUpdate() {
+        if (!unlocked || screen != SCREEN_WEB || androidUpdateManager == null) return;
+        androidUpdateManager.checkForUpdate();
+        handler.removeCallbacks(androidUpdateCheckLoop);
+        handler.postDelayed(androidUpdateCheckLoop, 5 * 60 * 1000L);
+    }
+
+    private void showAndroidUpdatePrompt(AndroidUpdateManager.Release release) {
+        if (!unlocked || screen != SCREEN_WEB || isFinishing()) return;
+        String message = "Доступна версия " + release.versionName + ".";
+        if (release.releaseNotes != null && !release.releaseNotes.trim().isEmpty()) {
+            message += "\n\n" + release.releaseNotes.trim();
+        }
+        message += "\n\nAndroid попросит подтвердить установку.";
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Обновление приложения")
+            .setMessage(message)
+            .setNegativeButton("Позже", (dialog, which) -> dialog.dismiss())
+            .setPositiveButton("Скачать", (dialog, which) -> {
+                if (androidUpdateManager != null) androidUpdateManager.downloadAndInstall(release);
+            })
+            .show();
     }
 
     private String secondsText(long millis) {

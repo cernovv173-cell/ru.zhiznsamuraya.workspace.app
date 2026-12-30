@@ -23,6 +23,12 @@ final class AppSettings {
     private static final String KEY_REMINDER_SOUND = "reminder_sound";
     private static final String KEY_DONE_SOUND = "done_sound";
     private static final String KEY_QUIET_HOURS = "quiet_hours";
+    private static final String KEY_TASK_REMINDERS = "task_reminders";
+    private static final String KEY_SYNC_ALERTS = "sync_alerts";
+    private static final String KEY_NEW_TASK_ALERTS = "new_task_alerts";
+    private static final String KEY_DEADLINE_CHANGE_ALERTS = "deadline_change_alerts";
+    private static final String KEY_APPROVAL_ALERTS = "approval_alerts";
+    private static final String KEY_REMINDER_HOUR = "reminder_hour";
     private static final String KEY_BACKGROUND_AT = "background_at";
     private static final String KEY_PIN_FAILURES = "pin_failures";
     private static final String KEY_PIN_LOCKOUT_UNTIL = "pin_lockout_until";
@@ -178,6 +184,55 @@ final class AppSettings {
 
     void setQuietHoursEnabled(boolean enabled) {
         preferences.edit().putBoolean(KEY_QUIET_HOURS, enabled).apply();
+    }
+
+    boolean areTaskRemindersEnabled() {
+        return preferences.getBoolean(KEY_TASK_REMINDERS, false);
+    }
+
+    void setTaskRemindersEnabled(boolean enabled) {
+        preferences.edit().putBoolean(KEY_TASK_REMINDERS, enabled).apply();
+    }
+
+    boolean areSyncAlertsEnabled() {
+        return preferences.getBoolean(KEY_SYNC_ALERTS, true);
+    }
+
+    void setSyncAlertsEnabled(boolean enabled) {
+        preferences.edit().putBoolean(KEY_SYNC_ALERTS, enabled).apply();
+    }
+
+    boolean areNewTaskAlertsEnabled() {
+        return preferences.getBoolean(KEY_NEW_TASK_ALERTS, false);
+    }
+
+    void setNewTaskAlertsEnabled(boolean enabled) {
+        preferences.edit().putBoolean(KEY_NEW_TASK_ALERTS, enabled).apply();
+    }
+
+    boolean areDeadlineChangeAlertsEnabled() {
+        return preferences.getBoolean(KEY_DEADLINE_CHANGE_ALERTS, false);
+    }
+
+    void setDeadlineChangeAlertsEnabled(boolean enabled) {
+        preferences.edit().putBoolean(KEY_DEADLINE_CHANGE_ALERTS, enabled).apply();
+    }
+
+    boolean areApprovalAlertsEnabled() {
+        return preferences.getBoolean(KEY_APPROVAL_ALERTS, false);
+    }
+
+    void setApprovalAlertsEnabled(boolean enabled) {
+        preferences.edit().putBoolean(KEY_APPROVAL_ALERTS, enabled).apply();
+    }
+
+    int getReminderHour() {
+        return preferences.getInt(KEY_REMINDER_HOUR, 9);
+    }
+
+    void setReminderHour(int hour) {
+        if (hour < 7 || hour > 21) throw new IllegalArgumentException("Reminder hour must be between 07:00 and 21:00");
+        preferences.edit().putInt(KEY_REMINDER_HOUR, hour).apply();
     }
 
     long getBackgroundAt() {

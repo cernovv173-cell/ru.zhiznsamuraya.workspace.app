@@ -53,6 +53,23 @@ final class AdminSiteView {
         return homeUrl != null;
     }
 
+    String getHomeUrl() {
+        return homeUrl;
+    }
+
+    String getLatestUpdateUrl() {
+        return buildApiUrl("/api/workspace/android-updates/latest");
+    }
+
+    String getApkUrl(int versionCode) {
+        return buildApiUrl("/api/workspace/android-updates/" + versionCode + "/apk");
+    }
+
+    private String buildApiUrl(String path) {
+        if (homeUrl == null) return null;
+        return Uri.parse(homeUrl).buildUpon().path(path).clearQuery().fragment(null).build().toString();
+    }
+
     void loadIfNeeded() {
         if (homeUrl == null || webView.getUrl() != null || stateRestored) return;
         if (pendingState != null) {

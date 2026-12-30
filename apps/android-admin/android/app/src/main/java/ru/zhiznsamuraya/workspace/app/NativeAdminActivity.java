@@ -1,16 +1,28 @@
 package ru.zhiznsamuraya.workspace.app;
 
+import android.Manifest;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -24,7 +36,15 @@ import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.fragment.app.FragmentActivity;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
@@ -34,7 +54,11 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -47,25 +71,37 @@ import org.json.JSONObject;
 /** Native Android workspace backed by the existing authenticated website API. */
 public final class NativeAdminActivity extends FragmentActivity {
     private static final String[] SECTION_IDS = {
-        "overview", "projects", "tasks", "clients", "finance", "prices", "reviews",
+        "overview", "projects", "tasks", "search", "sync", "clients", "finance", "prices", "reviews",
         "portfolio", "announcement", "templates", "team", "activity"
     };
     private static final String[] SECTION_LABELS = {
-        "Обзор", "Проекты", "Задачи", "Клиенты", "Финансы", "Цены", "Отзывы",
+        "Обзор", "Проекты", "Задачи", "Поиск", "Синхронизация", "Клиенты", "Финансы", "Цены", "Отзывы",
         "Портфолио", "Вывеска", "Шаблоны", "Команда", "Журнал"
     };
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable inactivityLock = this::lockWorkspace;
+    private final Map<String, Runnable> draftSaveTasks = new HashMap<>();
     private AppSettings appSettings;
     private ThemePalette palette;
     private AdminSessionStore sessionStore;
+    private WorkspaceOfflineStore offlineStore;
     private AdminApiClient api;
     private BiometricAccess biometricAccess;
+    private ActivityResultLauncher<String[]> attachmentPicker;
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback connectivityCallback;
+    private String attachmentProjectId = "";
+    private String attachmentContextType = "PROJECT";
+    private String attachmentContextId = "";
+    private String attachmentCaption = "";
+    private String activeDraftKey;
+    private boolean syncingOutbox;
     private LinearLayout root;
     private LinearLayout toolbar;
     private TextView toolbarTitle;
     private Button toolbarAction;
+    private TextView syncBanner;
     private HorizontalScrollView navScroll;
     private LinearLayout navRow;
     private FrameLayout stage;
@@ -73,6 +109,11 @@ public final class NativeAdminActivity extends FragmentActivity {
     private String username = "";
     private String role = "";
     private String currentSection = "overview";
+    private String taskStatusFilter = "ALL";
+    private String taskPriorityFilter = "ALL";
+    private String taskDateFilter = "ALL";
+    private String taskSortOrder = "DUE";
+    private JSONObject notificationWorkspaceBaseline;
     private boolean unlocked;
     private boolean pinSetupMode;
     private boolean restoredSessionCheck;
@@ -84,13 +125,18 @@ public final class NativeAdminActivity extends FragmentActivity {
         appSettings = new AppSettings(this);
         palette = ThemePalette.fromId(appSettings.getThemeId());
         sessionStore = new AdminSessionStore(this);
+        offlineStore = new WorkspaceOfflineStore(this);
+        attachmentPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::uploadSelectedAttachment);
         try {
-            api = new AdminApiClient(this, sessionStore);
+            api = new AdminApiClient(this, sessionStore, offlineStore);
         } catch (Exception exception) {
             api = null;
         }
         buildScaffold();
         createBiometricAccess();
+        AdminNotifications.ensureChannels(this);
+        AdminNotifications.scheduleDailyTaskReminder(this, appSettings);
+        registerConnectivityMonitor();
         applySystemTheme();
         if (api == null) {
             showMessagePage("Не удалось настроить подключение", "Проверьте защищённый адрес в конфигурации приложения.");
@@ -135,6 +181,13 @@ public final class NativeAdminActivity extends FragmentActivity {
         progress.setIndeterminate(true);
         progress.setVisibility(View.GONE);
         root.addView(progress, new LinearLayout.LayoutParams(-1, dp(3)));
+
+        syncBanner = label("", 13, Color.WHITE, true);
+        syncBanner.setPadding(dp(16), dp(9), dp(16), dp(9));
+        syncBanner.setBackground(shape(palette.accent, palette.accent, dp(0), 0));
+        syncBanner.setVisibility(View.GONE);
+        syncBanner.setOnClickListener(view -> showSyncScreen());
+        root.addView(syncBanner, new LinearLayout.LayoutParams(-1, -2));
 
         navScroll = new HorizontalScrollView(this);
         navScroll.setHorizontalScrollBarEnabled(false);
@@ -331,6 +384,7 @@ public final class NativeAdminActivity extends FragmentActivity {
         buildNavigation();
         scheduleInactivityLock();
         showSection("overview");
+        attemptQueuedSync();
     }
 
     private void buildNavigation() {
@@ -386,12 +440,19 @@ public final class NativeAdminActivity extends FragmentActivity {
             case "activity":
                 runApi(() -> api.get("/api/workspace/activity?limit=50"), this::renderActivity, this::showSectionError);
                 break;
+            case "search":
+                showSearchScreen();
+                break;
+            case "sync":
+                showSyncScreen();
+                break;
             default:
                 showMessagePage("Раздел не найден", "Выберите раздел из меню.");
         }
     }
 
     private void renderWorkspaceSection(String section, JSONObject data) {
+        checkWorkspaceEvents(data);
         JSONArray projects = array(data, "projects");
         JSONArray clients = array(data, "clients");
         LinearLayout page = pageColumn();
@@ -417,7 +478,11 @@ public final class NativeAdminActivity extends FragmentActivity {
             stats.addView(metric("В работе", String.valueOf(activeProjects)), new LinearLayout.LayoutParams(0, -2, 1f));
             stats.addView(metric("К оплате", money(balance.toString())), new LinearLayout.LayoutParams(0, -2, 1f));
             page.addView(stats, metricsParams);
-            addSectionLabel(page, "Ближайшая работа");
+            addSectionLabel(page, "Быстрые действия");
+            addOverviewQuickActions(page, clients, projects);
+            addSectionLabel(page, "Сначала — задачи, требующие внимания");
+            addPriorityTasks(page, projects, 4);
+            addSectionLabel(page, "Ближайшие проекты");
             for (int i = 0; i < Math.min(projects.length(), 5); i++) addProjectCard(page, projects.optJSONObject(i));
             if (projects.length() == 0) page.addView(emptyText("Пока нет проектов."), matchWrap());
             addAction(page, "Открыть все проекты", () -> showSection("projects"));
@@ -427,15 +492,69 @@ public final class NativeAdminActivity extends FragmentActivity {
             if (projects.length() == 0) page.addView(emptyText("Проектов пока нет."), matchWrap());
         } else if ("tasks".equals(section)) {
             if (canEdit()) addAction(page, "＋ Новая задача", () -> showCreateTaskDialog(projects));
-            int taskCount = 0;
-            for (int i = 0; i < projects.length(); i++) {
-                JSONObject project = projects.optJSONObject(i);
-                if (project == null) continue;
-                JSONArray tasks = array(project, "tasks");
-                taskCount += tasks.length();
-                for (int j = 0; j < tasks.length(); j++) addTaskCard(page, project, tasks.optJSONObject(j));
-            }
-            if (taskCount == 0) page.addView(emptyText("Список задач пока пуст."), matchWrap());
+            String[] statusLabels = {"Все статусы", "К выполнению", "В работе", "Ждём клиента", "Готово"};
+            String[] statusValues = {"ALL", "TODO", "IN_PROGRESS", "WAITING_CLIENT", "DONE"};
+            String[] priorityLabels = {"Любой приоритет", "Высокий", "Обычный", "Низкий"};
+            String[] priorityValues = {"ALL", "HIGH", "NORMAL", "LOW"};
+            String[] dateLabels = {"Любой срок", "Просрочено", "Сегодня", "Позже", "Без срока"};
+            String[] dateValues = {"ALL", "OVERDUE", "TODAY", "UPCOMING", "NO_DATE"};
+            String[] sortLabels = {"Сначала срок", "Сначала высокий приоритет", "По названию"};
+            String[] sortValues = {"DUE", "PRIORITY", "TITLE"};
+            LinearLayout filters = horizontal();
+            Spinner statusFilter = spinner(statusLabels, statusLabels[indexOf(statusValues, taskStatusFilter)]);
+            Spinner priorityFilter = spinner(priorityLabels, priorityLabels[indexOf(priorityValues, taskPriorityFilter)]);
+            filters.addView(statusFilter, new LinearLayout.LayoutParams(0, dp(50), 1f));
+            LinearLayout.LayoutParams priorityParams = new LinearLayout.LayoutParams(0, dp(50), 1f);
+            priorityParams.leftMargin = dp(6);
+            filters.addView(priorityFilter, priorityParams);
+            page.addView(filters, topMargin(matchWrap(), 4));
+            LinearLayout dateAndSort = horizontal();
+            Spinner dateFilter = spinner(dateLabels, dateLabels[indexOf(dateValues, taskDateFilter)]);
+            Spinner sortFilter = spinner(sortLabels, sortLabels[indexOf(sortValues, taskSortOrder)]);
+            dateAndSort.addView(dateFilter, new LinearLayout.LayoutParams(0, dp(50), 1f));
+            LinearLayout.LayoutParams sortParams = new LinearLayout.LayoutParams(0, dp(50), 1f);
+            sortParams.leftMargin = dp(6);
+            dateAndSort.addView(sortFilter, sortParams);
+            page.addView(dateAndSort, topMargin(matchWrap(), 7));
+            List<JSONObject[]> taskRows = collectTasks(projects, false);
+            statusFilter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                private boolean initial = true;
+                @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                    if (initial) { initial = false; return; }
+                    taskStatusFilter = statusValues[position]; renderWorkspaceSection("tasks", data);
+                }
+                @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+            });
+            priorityFilter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                private boolean initial = true;
+                @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                    if (initial) { initial = false; return; }
+                    taskPriorityFilter = priorityValues[position]; renderWorkspaceSection("tasks", data);
+                }
+                @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+            });
+            dateFilter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                private boolean initial = true;
+                @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                    if (initial) { initial = false; return; }
+                    taskDateFilter = dateValues[position]; renderWorkspaceSection("tasks", data);
+                }
+                @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+            });
+            sortFilter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                private boolean initial = true;
+                @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                    if (initial) { initial = false; return; }
+                    taskSortOrder = sortValues[position]; renderWorkspaceSection("tasks", data);
+                }
+                @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+            });
+            taskRows.removeIf(row -> (!"ALL".equals(taskStatusFilter) && !taskStatusFilter.equals(row[1].optString("status", "TODO")))
+                || (!"ALL".equals(taskPriorityFilter) && !taskPriorityFilter.equals(row[1].optString("priority", "NORMAL")))
+                || !matchesTaskDateFilter(row[1], taskDateFilter));
+            sortTasks(taskRows, taskSortOrder);
+            if (taskRows.isEmpty()) page.addView(emptyText("Нет задач с такими фильтрами."), matchWrap());
+            else for (JSONObject[] row : taskRows) addTaskCard(page, row[0], row[1]);
         } else if ("clients".equals(section)) {
             if (canEdit()) addAction(page, "＋ Новый клиент", this::showCreateClientDialog);
             for (int i = 0; i < clients.length(); i++) addClientCard(page, clients.optJSONObject(i));
@@ -482,6 +601,360 @@ public final class NativeAdminActivity extends FragmentActivity {
         showStage(scroll(page));
     }
 
+    private void showSearchScreen() {
+        if (!unlocked) return;
+        LinearLayout page = pageWithHeading("Общий поиск", "Проекты, клиенты и задачи — с серверными фильтрами или последней локальной копией");
+        EditText query = field("Имя, телефон, название или текст", false);
+        Spinner type = spinner(new String[] {"Всё", "Проекты", "Клиенты", "Задачи"}, "Всё");
+        Spinner status = spinner(new String[] {"Любой статус", "В работе", "На доработке", "Завершён", "Новый", "Активный", "На паузе", "Архив", "К выполнению", "В ожидании", "Ждём клиента", "Готово"}, "Любой статус");
+        EditText from = field("С даты, ГГГГ-ММ-ДД", false);
+        EditText to = field("По дату, ГГГГ-ММ-ДД", false);
+        page.addView(query, topMargin(matchWrap(), 6));
+        page.addView(type, topMargin(matchWrap(), 8));
+        page.addView(status, topMargin(matchWrap(), 8));
+        LinearLayout range = horizontal();
+        range.addView(from, new LinearLayout.LayoutParams(0, dp(54), 1f));
+        LinearLayout.LayoutParams toParams = new LinearLayout.LayoutParams(0, dp(54), 1f); toParams.leftMargin = dp(8);
+        range.addView(to, toParams);
+        page.addView(range, topMargin(matchWrap(), 8));
+        Button searchButton = button("Найти", palette.accent, true);
+        page.addView(searchButton, topMargin(matchWrap(), 10));
+        searchButton.setOnClickListener(view -> {
+            String fromDate = value(from);
+            String toDate = value(to);
+            if ((!fromDate.isEmpty() && !isIsoDate(fromDate)) || (!toDate.isEmpty() && !isIsoDate(toDate))) {
+                toast("Введите даты в формате ГГГГ-ММ-ДД."); return;
+            }
+            if (!fromDate.isEmpty() && !toDate.isEmpty() && fromDate.compareTo(toDate) > 0) {
+                toast("Конечная дата не может быть раньше начальной."); return;
+            }
+            String[] typeValues = {"ALL", "PROJECT", "CLIENT", "TASK"};
+            String[] statusValues = {"", "ACCEPTED", "REVISION", "COMPLETED", "LEAD", "ACTIVE", "PAUSED", "ARCHIVED", "TODO", "IN_PROGRESS", "WAITING_CLIENT", "DONE"};
+            String typeValue = typeValues[type.getSelectedItemPosition()];
+            String statusValue = statusValues[status.getSelectedItemPosition()];
+            String searchPath = "/api/workspace/search?q=" + Uri.encode(value(query)) + "&type=" + typeValue;
+            if (!statusValue.isEmpty()) searchPath += "&status=" + statusValue;
+            if (!fromDate.isEmpty()) searchPath += "&from=" + Uri.encode(fromDate);
+            if (!toDate.isEmpty()) searchPath += "&to=" + Uri.encode(toDate);
+            final String requestPath = searchPath;
+            showBusy("Ищем в рабочей зоне…");
+            if (api != null && !api.hasValidatedInternet()) {
+                renderSearchResults(searchCachedWorkspace(value(query), typeValue, statusValue, fromDate, toDate), true);
+                return;
+            }
+            runApi(() -> api.get(requestPath), this::renderSearchResults, exception -> {
+                if (api != null && api.isTransportFailure(exception) && api.cachedWorkspace() != null) {
+                    renderSearchResults(searchCachedWorkspace(value(query), typeValue, statusValue, fromDate, toDate), true);
+                } else showSectionError(exception);
+            });
+        });
+        showStage(scroll(page));
+    }
+
+    private JSONArray searchCachedWorkspace(String query, String type, String status, String from, String to) {
+        JSONArray results = new JSONArray();
+        JSONObject cached = api == null ? null : api.cachedWorkspace();
+        if (cached == null) return results;
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.forLanguageTag("ru-RU"));
+        JSONArray projects = array(cached, "projects");
+        if (!"CLIENT".equals(type)) {
+            for (int i = 0; i < projects.length(); i++) {
+                JSONObject project = projects.optJSONObject(i);
+                if (project == null) continue;
+                String title = project.optString("title", "");
+                String client = project.optString("clientName", "");
+                String projectStatus = project.optString("status", "");
+                String date = project.optString("deadlineAt", "");
+                if ("PROJECT".equals(type) || "ALL".equals(type)) {
+                    if (matches(needle, title, client) && (status.isEmpty() || status.equals(projectStatus)) && dateMatches(date, from, to)) {
+                        JSONObject result = searchResult("PROJECT", project.optString("id"), title, client, projectStatus, date, project.optString("id"));
+                        results.put(result);
+                    }
+                }
+                if (!"PROJECT".equals(type) && !"CLIENT".equals(type)) {
+                    JSONArray tasks = array(project, "tasks");
+                    for (int j = 0; j < tasks.length(); j++) {
+                        JSONObject task = tasks.optJSONObject(j);
+                        if (task == null) continue;
+                        String taskStatus = task.optString("status", "TODO");
+                        String taskDate = task.optString("dueAt", "");
+                        if (matches(needle, task.optString("title", ""), task.optString("description", ""), title)
+                            && (status.isEmpty() || status.equals(taskStatus)) && dateMatches(taskDate, from, to)) {
+                            results.put(searchResult("TASK", task.optString("id"), task.optString("title", ""), title, taskStatus, taskDate, project.optString("id")));
+                        }
+                    }
+                }
+            }
+        }
+        if (!"PROJECT".equals(type) && !"TASK".equals(type)) {
+            JSONArray clients = array(cached, "clients");
+            for (int i = 0; i < clients.length(); i++) {
+                JSONObject client = clients.optJSONObject(i);
+                if (client == null) continue;
+                String clientStatus = client.optString("status", "LEAD");
+                String date = client.optString("createdAt", "");
+                if (matches(needle, client.optString("name", ""), client.optString("company", ""), client.optString("phone", ""), client.optString("email", ""))
+                    && (status.isEmpty() || status.equals(clientStatus)) && dateMatches(date, from, to)) {
+                    results.put(searchResult("CLIENT", client.optString("id"), client.optString("name", ""), client.optString("company", "Клиент"), clientStatus, date, client.optString("id")));
+                }
+            }
+        }
+        return results;
+    }
+
+    private JSONObject searchResult(String type, String id, String title, String subtitle, String status, String date, String targetId) {
+        JSONObject item = new JSONObject();
+        try {
+            item.put("type", type); item.put("id", id); item.put("title", title); item.put("subtitle", subtitle);
+            item.put("status", status); item.put("date", date); item.put("href", "/projects/" + targetId);
+        } catch (JSONException ignored) { }
+        return item;
+    }
+
+    private boolean matches(String needle, String... values) {
+        if (needle == null || needle.isEmpty()) return true;
+        for (String value : values) if (value != null && value.toLowerCase(Locale.forLanguageTag("ru-RU")).contains(needle)) return true;
+        return false;
+    }
+
+    private boolean dateMatches(String date, String from, String to) {
+        String day = date == null || date.length() < 10 ? "" : date.substring(0, 10);
+        return (from == null || from.isEmpty() || (!day.isEmpty() && day.compareTo(from) >= 0))
+            && (to == null || to.isEmpty() || (!day.isEmpty() && day.compareTo(to) <= 0));
+    }
+
+    private boolean isIsoDate(String value) {
+        try { LocalDate.parse(value); return true; }
+        catch (Exception ignored) { return false; }
+    }
+
+    private void renderSearchResults(JSONObject data) {
+        renderSearchResults(array(data, "results"), data.optBoolean("_offline"));
+    }
+
+    private void renderSearchResults(JSONArray results, boolean local) {
+        LinearLayout page = pageWithHeading("Результаты поиска · " + results.length(), local ? "Локальная копия рабочей зоны; обновите поиск при подключении" : "Актуальные результаты сервера");
+        if (results.length() == 0) page.addView(emptyText("Совпадений не найдено."), matchWrap());
+        for (int i = 0; i < results.length(); i++) {
+            JSONObject item = results.optJSONObject(i);
+            if (item == null) continue;
+            LinearLayout card = cardBox();
+            card.addView(label(searchTypeLabel(item.optString("type")) + " · " + item.optString("title", ""), 17, palette.text, true), matchWrap());
+            card.addView(label(item.optString("subtitle", ""), 14, palette.muted, false), topMargin(matchWrap(), 4));
+            card.addView(label(searchStatusLabel(item.optString("status", "")) + dueSuffix(item.optString("date", "")), 13, palette.text, false), topMargin(matchWrap(), 6));
+            card.setClickable(true); card.setFocusable(true);
+            card.setOnClickListener(view -> openSearchResult(item));
+            page.addView(card, matchWrap());
+        }
+        addAction(page, "← Изменить запрос", this::showSearchScreen);
+        showStage(scroll(page));
+    }
+
+    private String searchTypeLabel(String type) {
+        switch (type) { case "PROJECT": return "Проект"; case "CLIENT": return "Клиент"; case "TASK": return "Задача"; default: return type; }
+    }
+
+    private String searchStatusLabel(String status) {
+        switch (status) {
+            case "ACCEPTED": return "В работе"; case "REVISION": return "На доработке"; case "COMPLETED": return "Завершён";
+            case "LEAD": return "Новый клиент"; case "ACTIVE": return "Активный клиент"; case "PAUSED": return "На паузе"; case "ARCHIVED": return "Архив";
+            case "TODO": return "К выполнению"; case "IN_PROGRESS": return "В работе"; case "WAITING_CLIENT": return "Ждём клиента"; case "DONE": return "Готово";
+            default: return status;
+        }
+    }
+
+    private void openSearchResult(JSONObject item) {
+        JSONObject cached = api == null ? null : api.cachedWorkspace();
+        if (cached == null) { showSectionError(new IllegalStateException("Сначала обновите рабочую зону.")); return; }
+        String type = item.optString("type", "");
+        if ("CLIENT".equals(type)) {
+            JSONArray clients = array(cached, "clients");
+            for (int i = 0; i < clients.length(); i++) {
+                JSONObject client = clients.optJSONObject(i);
+                if (client != null && item.optString("id").equals(client.optString("id"))) {
+                    LinearLayout page = pageWithHeading(client.optString("name", "Клиент"), "Карточка из рабочей зоны");
+                    addClientCard(page, client);
+                    addAction(page, "← К поиску", this::showSearchScreen);
+                    showStage(scroll(page)); return;
+                }
+            }
+            return;
+        }
+        String projectId = item.optString("href", "").replaceFirst("^/projects/", "");
+        JSONArray projects = array(cached, "projects");
+        for (int i = 0; i < projects.length(); i++) {
+            JSONObject project = projects.optJSONObject(i);
+            if (project != null && projectId.equals(project.optString("id"))) { showProjectDetails(project); return; }
+        }
+    }
+
+    private void addOverviewQuickActions(LinearLayout page, JSONArray clients, JSONArray projects) {
+        if (canEdit()) {
+            addQuickActionRow(page, "⌕ Поиск", () -> showSection("search"), "＋ Задача", () -> showCreateTaskDialog(projects));
+            addQuickActionRow(page, "＋ Проект", () -> showCreateProjectDialog(clients), "＋ Клиент", this::showCreateClientDialog);
+        } else {
+            addQuickActionRow(page, "⌕ Поиск", () -> showSection("search"), "Задачи", () -> showSection("tasks"));
+        }
+        addQuickActionRow(page, "Синхронизация", this::showSyncScreen,
+            api != null && api.queuedMutationCount() > 0 ? "В очереди: " + api.queuedMutationCount() : "Черновики: " + offlineStore.draftCount(),
+            this::showSyncScreen);
+    }
+
+    private void addQuickActionRow(LinearLayout page, String firstLabel, Runnable first, String secondLabel, Runnable second) {
+        LinearLayout row = horizontal();
+        Button firstButton = button(firstLabel, palette.raised, false);
+        firstButton.setTextColor(palette.text);
+        Button secondButton = button(secondLabel, palette.raised, false);
+        secondButton.setTextColor(palette.text);
+        row.addView(firstButton, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        LinearLayout.LayoutParams secondParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        secondParams.leftMargin = dp(8);
+        row.addView(secondButton, secondParams);
+        firstButton.setOnClickListener(view -> first.run());
+        secondButton.setOnClickListener(view -> second.run());
+        page.addView(row, topMargin(matchWrap(), 6));
+    }
+
+    private void addPriorityTasks(LinearLayout page, JSONArray projects, int limit) {
+        List<JSONObject[]> rows = collectTasks(projects, false);
+        sortTasks(rows, "PRIORITY");
+        int count = Math.min(limit, rows.size());
+        if (count == 0) {
+            page.addView(emptyText("Нет открытых задач — отличный темп."), matchWrap());
+            return;
+        }
+        for (int i = 0; i < count; i++) addTaskCard(page, rows.get(i)[0], rows.get(i)[1]);
+    }
+
+    private List<JSONObject[]> collectTasks(JSONArray projects, boolean includeCompleted) {
+        List<JSONObject[]> rows = new ArrayList<>();
+        for (int i = 0; i < projects.length(); i++) {
+            JSONObject project = projects.optJSONObject(i);
+            if (project == null) continue;
+            JSONArray tasks = array(project, "tasks");
+            for (int j = 0; j < tasks.length(); j++) {
+                JSONObject task = tasks.optJSONObject(j);
+                if (task == null || (!includeCompleted && "DONE".equals(task.optString("status")))) continue;
+                rows.add(new JSONObject[] {project, task});
+            }
+        }
+        return rows;
+    }
+
+    private boolean matchesTaskDateFilter(JSONObject task, String filter) {
+        if ("ALL".equals(filter)) return true;
+        String due = task == null ? "" : task.optString("dueAt", "").trim();
+        if (due.length() < 10) return "NO_DATE".equals(filter);
+        if ("NO_DATE".equals(filter)) return false;
+        try {
+            java.time.LocalDate dueDate = java.time.LocalDate.parse(due.substring(0, 10));
+            java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Moscow"));
+            switch (filter) {
+                case "OVERDUE": return dueDate.isBefore(today);
+                case "TODAY": return dueDate.equals(today);
+                case "UPCOMING": return dueDate.isAfter(today);
+                default: return true;
+            }
+        } catch (java.time.DateTimeException ignored) {
+            return "NO_DATE".equals(filter);
+        }
+    }
+
+    private void checkWorkspaceEvents(JSONObject workspace) {
+        if (workspace == null) return;
+        if (notificationWorkspaceBaseline == null) {
+            try { notificationWorkspaceBaseline = new JSONObject(workspace.toString()); }
+            catch (JSONException ignored) { }
+            return;
+        }
+        Map<String, String> oldTasks = taskDeadlines(notificationWorkspaceBaseline);
+        Map<String, String> currentTasks = taskDeadlines(workspace);
+        int newTasks = 0;
+        int changedDeadlines = 0;
+        for (Map.Entry<String, String> entry : currentTasks.entrySet()) {
+            if (!oldTasks.containsKey(entry.getKey())) newTasks++;
+            else if (!oldTasks.get(entry.getKey()).equals(entry.getValue())) changedDeadlines++;
+        }
+        Map<String, String> oldApprovals = approvalFingerprints(notificationWorkspaceBaseline);
+        Map<String, String> currentApprovals = approvalFingerprints(workspace);
+        int changedApprovals = 0;
+        for (Map.Entry<String, String> entry : currentApprovals.entrySet()) {
+            if (!oldApprovals.containsKey(entry.getKey()) || !oldApprovals.get(entry.getKey()).equals(entry.getValue())) changedApprovals++;
+        }
+        try { notificationWorkspaceBaseline = new JSONObject(workspace.toString()); }
+        catch (JSONException ignored) { }
+        AdminNotifications.showWorkspaceEvents(this,
+            appSettings.areNewTaskAlertsEnabled() ? newTasks : 0,
+            appSettings.areDeadlineChangeAlertsEnabled() ? changedDeadlines : 0,
+            appSettings.areApprovalAlertsEnabled() ? changedApprovals : 0);
+    }
+
+    private Map<String, String> taskDeadlines(JSONObject workspace) {
+        Map<String, String> result = new HashMap<>();
+        JSONArray projects = array(workspace, "projects");
+        for (int i = 0; i < projects.length(); i++) {
+            JSONObject project = projects.optJSONObject(i);
+            JSONArray tasks = project == null ? null : project.optJSONArray("tasks");
+            if (tasks == null) continue;
+            for (int j = 0; j < tasks.length(); j++) {
+                JSONObject task = tasks.optJSONObject(j);
+                String id = task == null ? "" : task.optString("id", "");
+                if (!id.isEmpty()) result.put(id, task.optString("dueAt", ""));
+            }
+        }
+        return result;
+    }
+
+    private Map<String, String> approvalFingerprints(JSONObject workspace) {
+        Map<String, String> result = new HashMap<>();
+        collectApprovalFingerprints(workspace, false, result);
+        return result;
+    }
+
+    private void collectApprovalFingerprints(Object value, boolean insideApproval, Map<String, String> result) {
+        if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            String id = object.optString("id", "");
+            if (insideApproval && !id.isEmpty()) result.put(id, object.toString());
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                collectApprovalFingerprints(object.opt(key), insideApproval || key.toLowerCase(Locale.ROOT).contains("approval"), result);
+            }
+        } else if (value instanceof JSONArray) {
+            JSONArray array = (JSONArray) value;
+            for (int i = 0; i < array.length(); i++) collectApprovalFingerprints(array.opt(i), insideApproval, result);
+        }
+    }
+
+    private void sortTasks(List<JSONObject[]> rows, String order) {
+        Collections.sort(rows, (left, right) -> {
+            JSONObject first = left[1];
+            JSONObject second = right[1];
+            if ("TITLE".equals(order)) return first.optString("title", "").compareToIgnoreCase(second.optString("title", ""));
+            if ("PRIORITY".equals(order)) {
+                int priority = Integer.compare(priorityRank(second.optString("priority", "NORMAL")), priorityRank(first.optString("priority", "NORMAL")));
+                if (priority != 0) return priority;
+            }
+            int due = dueSortKey(first.optString("dueAt", "")).compareTo(dueSortKey(second.optString("dueAt", "")));
+            if (due != 0) return due;
+            return Integer.compare(priorityRank(second.optString("priority", "NORMAL")), priorityRank(first.optString("priority", "NORMAL")));
+        });
+    }
+
+    private int priorityRank(String priority) {
+        switch (priority) { case "HIGH": return 3; case "LOW": return 1; default: return 2; }
+    }
+
+    private String dueSortKey(String value) {
+        return value == null || value.trim().isEmpty() || "null".equals(value) ? "9999-12-31" : value;
+    }
+
+    private int indexOf(String[] values, String target) {
+        for (int i = 0; i < values.length; i++) if (values[i].equals(target)) return i;
+        return 0;
+    }
+
     private void addProjectCard(LinearLayout page, JSONObject project) {
         if (project == null) return;
         LinearLayout card = cardBox();
@@ -509,6 +982,22 @@ public final class NativeAdminActivity extends FragmentActivity {
         if (!client.optString("nextContactAction", "").isEmpty()) {
             card.addView(label("Следующий контакт: " + client.optString("nextContactAction"), 14, palette.muted, false), topMargin(matchWrap(), 4));
         }
+        LinearLayout contact = horizontal();
+        String phone = client.optString("phone", "").trim();
+        String email = client.optString("email", "").trim();
+        if (!phone.isEmpty()) {
+            Button call = button("Позвонить", palette.raised, false); call.setTextColor(palette.text);
+            contact.addView(call, new LinearLayout.LayoutParams(0, dp(42), 1f));
+            call.setOnClickListener(view -> openContactIntent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)));
+        }
+        if (!email.isEmpty()) {
+            Button mail = button("Написать", palette.raised, false); mail.setTextColor(palette.text);
+            LinearLayout.LayoutParams mailParams = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            if (contact.getChildCount() > 0) mailParams.leftMargin = dp(8);
+            contact.addView(mail, mailParams);
+            mail.setOnClickListener(view -> openContactIntent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(email))));
+        }
+        if (contact.getChildCount() > 0) card.addView(contact, topMargin(matchWrap(), 9));
         LinearLayout actions = horizontal();
         if (canEdit()) {
             Button edit = button("Изменить", palette.raised, false);
@@ -523,6 +1012,16 @@ public final class NativeAdminActivity extends FragmentActivity {
         interaction.setOnClickListener(view -> showInteractionDialog(client));
         card.addView(actions, topMargin(matchWrap(), 10));
         page.addView(card, matchWrap());
+    }
+
+    private void openContactIntent(String action, Uri uri) {
+        Intent intent = new Intent(action, uri);
+        if (intent.resolveActivity(getPackageManager()) == null) {
+            toast("На устройстве нет приложения для этого действия.");
+            return;
+        }
+        try { startActivity(intent); }
+        catch (Exception exception) { toast("Не удалось открыть приложение связи."); }
     }
 
     private void addTaskCard(LinearLayout page, JSONObject project, JSONObject task) {
@@ -582,6 +1081,8 @@ public final class NativeAdminActivity extends FragmentActivity {
         form.addView(status, topMargin(matchWrap(), 8));
         form.addView(priority, topMargin(matchWrap(), 8));
         form.addView(due, topMargin(matchWrap(), 8));
+        String draftKey = draftKey("new-task", currentSection);
+        bindDraft(form, draftKey, Arrays.asList(title, description, due), Arrays.asList(projectSpinner, status, priority));
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Новая задача").setView(form)
             .setNegativeButton("Отмена", null).setPositiveButton("Создать", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
@@ -592,8 +1093,8 @@ public final class NativeAdminActivity extends FragmentActivity {
             if (project == null || project.optString("id", "").isEmpty()) { toast("Не удалось выбрать проект."); return; }
             JSONObject body = taskBody(title, description, status, priority, dueAt);
             dialog.dismiss();
-            runMutation(() -> api.post("/api/workspace/projects/" + project.optString("id") + "/tasks", body),
-                "Задача создана.", () -> showSection(currentSection));
+            submitDraft(draftKey, () -> runMutation(() -> api.post("/api/workspace/projects/" + project.optString("id") + "/tasks", body),
+                "Задача создана.", () -> showSection(currentSection)));
         }));
         dialog.show();
     }
@@ -628,6 +1129,8 @@ public final class NativeAdminActivity extends FragmentActivity {
         form.addView(status, topMargin(matchWrap(), 8));
         form.addView(priority, topMargin(matchWrap(), 8));
         form.addView(due, topMargin(matchWrap(), 8));
+        String draftKey = draftKey("task", task == null ? project.optString("id") + ":new" : task.optString("id"));
+        bindDraft(form, draftKey, Arrays.asList(title, description, due), Arrays.asList(status, priority));
         AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(dialogTitle).setView(form)
             .setNegativeButton("Отмена", null).setPositiveButton(task == null ? "Создать" : "Сохранить", null);
         if (task != null) builder.setNeutralButton("Удалить", null);
@@ -641,9 +1144,9 @@ public final class NativeAdminActivity extends FragmentActivity {
                 dialog.dismiss();
                 String projectId = project.optString("id");
                 if (task == null) {
-                    runMutation(() -> api.post("/api/workspace/projects/" + projectId + "/tasks", body), "Задача создана.", () -> showSection(currentSection));
+                    submitDraft(draftKey, () -> runMutation(() -> api.post("/api/workspace/projects/" + projectId + "/tasks", body), "Задача создана.", () -> showSection(currentSection)));
                 } else {
-                    runMutation(() -> api.patch("/api/workspace/projects/" + projectId + "/tasks/" + task.optString("id"), body), "Задача обновлена.", () -> showSection(currentSection));
+                    submitDraft(draftKey, () -> runMutation(() -> api.patch("/api/workspace/projects/" + projectId + "/tasks/" + task.optString("id"), body), "Задача обновлена.", () -> showSection(currentSection)));
                 }
             });
             Button delete = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
@@ -717,7 +1220,12 @@ public final class NativeAdminActivity extends FragmentActivity {
         addSectionLabel(page, "Оплаты · " + money(sum(payments, "amountKopecks").toString()));
         for (int i = 0; i < payments.length(); i++) {
             JSONObject item = payments.optJSONObject(i);
-            if (item != null) addInfoCard(page, money(item.optString("amountKopecks", "0")) + " · " + paymentKind(item.optString("kind", "")), dateText(item.optString("paidAt", "")) + noteSuffix(item.optString("note", "")));
+            if (item == null) continue;
+            LinearLayout paymentCard = cardBox();
+            paymentCard.addView(label(money(item.optString("amountKopecks", "0")) + " · " + paymentKind(item.optString("kind", "")), 15, palette.text, true), matchWrap());
+            paymentCard.addView(label(dateText(item.optString("paidAt", "")) + noteSuffix(item.optString("note", "")), 13, palette.muted, false), topMargin(matchWrap(), 4));
+            if (canFinance()) addCardAction(paymentCard, "Прикрепить квитанцию (PDF)", () -> chooseAttachment(id, "PAYMENT", item.optString("id", "")));
+            page.addView(paymentCard, matchWrap());
         }
         JSONArray expenses = array(project, "expenses");
         addSectionLabel(page, "Расходы · " + money(sum(expenses, "amountKopecks").toString()));
@@ -728,7 +1236,12 @@ public final class NativeAdminActivity extends FragmentActivity {
         JSONArray tasks = array(project, "tasks");
         addSectionLabel(page, "Задачи · " + tasks.length());
         if (canEdit()) addAction(page, "＋ Добавить задачу", () -> showCreateTaskDialog(project));
-        for (int i = 0; i < tasks.length(); i++) addTaskCard(page, project, tasks.optJSONObject(i));
+        for (int i = 0; i < tasks.length(); i++) {
+            JSONObject task = tasks.optJSONObject(i);
+            addTaskCard(page, project, task);
+            if (canEdit() && task != null) addAction(page, "Прикрепить файл к задаче · " + task.optString("title", "Задача"),
+                () -> chooseAttachment(id, "TASK", task.optString("id", "")));
+        }
         JSONArray checks = array(project, "checks");
         addSectionLabel(page, "Чек-лист · " + checks.length());
         for (int i = 0; i < checks.length(); i++) {
@@ -747,10 +1260,297 @@ public final class NativeAdminActivity extends FragmentActivity {
                 runMutation(() -> api.patch("/api/workspace/projects/" + id + "/checks/" + check.optString("id"), body), "Пункт обновлён.", () -> showSection("projects"));
             });
             page.addView(row, matchWrap());
+            if (canEdit()) addAction(page, "Прикрепить файл к пункту · " + check.optString("title", "Чек-лист"),
+                () -> chooseAttachment(id, "CHECK", check.optString("id", "")));
         }
         if (canEdit()) addAction(page, "＋ Добавить пункт чек-листа", () -> showAddCheckDialog(project));
+        addWorkflowSections(page, project);
+        addProjectFiles(page, project);
         addAction(page, "← Назад к проектам", () -> showSection("projects"));
         showStage(scroll(page));
+    }
+
+    private void addWorkflowSections(LinearLayout page, JSONObject project) {
+        String projectId = project.optString("id", "");
+        JSONArray stages = array(project, "stages");
+        addSectionLabel(page, "Этапы проекта · " + stages.length());
+        String[] stageValues = {"TODO", "IN_PROGRESS", "DONE"};
+        String[] stageLabels = {"К выполнению", "В работе", "Готово"};
+        for (int i = 0; i < stages.length(); i++) {
+            JSONObject stageItem = stages.optJSONObject(i);
+            if (stageItem == null) continue;
+            LinearLayout card = cardBox();
+            card.addView(label(stageItem.optString("title", "Этап"), 15, palette.text, true), matchWrap());
+            Spinner state = spinner(stageLabels, stageLabels[indexOf(stageValues, stageItem.optString("status", "TODO"))]);
+            state.setEnabled(canEdit());
+            card.addView(state, topMargin(matchWrap(), 6));
+            final boolean[] firstSelection = {true};
+            state.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long rowId) {
+                    if (firstSelection[0]) { firstSelection[0] = false; return; }
+                    String nextStatus = stageValues[Math.max(0, Math.min(position, stageValues.length - 1))];
+                    if (nextStatus.equals(stageItem.optString("status", "TODO"))) return;
+                    JSONObject body = new JSONObject();
+                    try { body.put("status", nextStatus); } catch (JSONException ignored) { }
+                    runMutation(() -> api.patch("/api/workspace/projects/" + projectId + "/stages/" + stageItem.optString("id"), body),
+                        "Этап обновлён.", () -> refreshProjectDetails(projectId));
+                }
+                @Override public void onNothingSelected(AdapterView<?> parent) { }
+            });
+            page.addView(card, matchWrap());
+        }
+        if (canEdit()) addAction(page, "＋ Файл к этапам / проекту", () -> chooseAttachment(projectId, "PROJECT", ""));
+
+        JSONArray approvals = array(project, "approvals");
+        addSectionLabel(page, "Согласования · " + approvals.length());
+        if (canEdit()) addAction(page, "＋ Новое согласование", () -> showApprovalEditor(project, null));
+        for (int i = 0; i < approvals.length(); i++) {
+            JSONObject approval = approvals.optJSONObject(i);
+            if (approval == null) continue;
+            LinearLayout card = cardBox();
+            card.addView(label(approval.optString("title", "Согласование"), 16, palette.text, true), matchWrap());
+            card.addView(label(approvalStatusLabel(approval.optString("status", "DRAFT")), 13, palette.muted, false), topMargin(matchWrap(), 4));
+            if (!approval.optString("details", "").isEmpty()) card.addView(label(approval.optString("details"), 14, palette.text, false), topMargin(matchWrap(), 5));
+            if (!approval.optString("clientComment", "").isEmpty()) card.addView(label("Комментарий: " + approval.optString("clientComment"), 13, palette.muted, false), topMargin(matchWrap(), 4));
+            if (canEdit()) {
+                addCardAction(card, "Изменить статус / карточку", () -> showApprovalEditor(project, approval));
+                addCardAction(card, "Прикрепить файл", () -> chooseAttachment(projectId, "APPROVAL", approval.optString("id", "")));
+            }
+            page.addView(card, matchWrap());
+        }
+
+        JSONArray materials = array(project, "materials");
+        addSectionLabel(page, "Материалы от клиента · " + materials.length());
+        if (canEdit()) addAction(page, "＋ Запросить материал", () -> showMaterialEditor(project, null));
+        for (int i = 0; i < materials.length(); i++) {
+            JSONObject material = materials.optJSONObject(i);
+            if (material == null) continue;
+            LinearLayout card = cardBox();
+            card.addView(label(material.optString("title", "Материал"), 16, palette.text, true), matchWrap());
+            card.addView(label("RECEIVED".equals(material.optString("status")) ? "Получен" : "Ожидается" + dueSuffix(material.optString("dueAt", "")), 13, palette.muted, false), topMargin(matchWrap(), 4));
+            if (!material.optString("details", "").isEmpty()) card.addView(label(material.optString("details"), 14, palette.text, false), topMargin(matchWrap(), 5));
+            if (canEdit()) {
+                addCardAction(card, "Изменить / отметить получение", () -> showMaterialEditor(project, material));
+                addCardAction(card, "Прикрепить файл", () -> chooseAttachment(projectId, "MATERIAL", material.optString("id", "")));
+            }
+            page.addView(card, matchWrap());
+        }
+    }
+
+    private void addProjectFiles(LinearLayout page, JSONObject project) {
+        String projectId = project.optString("id", "");
+        JSONArray files = array(project, "files");
+        addSectionLabel(page, "Файлы · " + files.length());
+        if (canEdit()) addAction(page, "＋ Фото или документ", () -> chooseAttachment(projectId, "PROJECT", ""));
+        for (int i = 0; i < files.length(); i++) {
+            JSONObject file = files.optJSONObject(i);
+            if (file == null) continue;
+            String context = file.optString("contextTitle", "Проект");
+            String caption = file.optString("caption", "");
+            String description = context + " · " + file.optString("contextType", "PROJECT")
+                + (caption.isEmpty() ? "" : "\n" + caption) + " · " + humanFileSize(file.optString("sizeBytes", "0"));
+            LinearLayout card = cardBox();
+            card.addView(label(file.optString("fileName", "Файл"), 15, palette.text, true), matchWrap());
+            card.addView(label(description, 13, palette.muted, false), topMargin(matchWrap(), 4));
+            addCardAction(card, "Скачать / открыть", () -> openProjectFile(projectId, file));
+            page.addView(card, matchWrap());
+        }
+        if (files.length() == 0) page.addView(emptyText("В проекте пока нет прикреплённых файлов."), matchWrap());
+    }
+
+    private String approvalStatusLabel(String status) {
+        switch (status) {
+            case "WAITING": return "Ожидает ответа клиента";
+            case "APPROVED": return "Согласовано";
+            case "CHANGES_REQUESTED": return "Запрошены изменения";
+            default: return "Черновик";
+        }
+    }
+
+    private void showApprovalEditor(JSONObject project, JSONObject approval) {
+        boolean editing = approval != null;
+        EditText title = field("Название согласования", false);
+        EditText details = field("Что нужно согласовать?", true);
+        Spinner status = spinner(new String[] {"DRAFT", "WAITING", "APPROVED", "CHANGES_REQUESTED"}, editing ? approval.optString("status", "DRAFT") : "DRAFT");
+        EditText comment = field("Комментарий клиента", true);
+        if (editing) {
+            title.setText(approval.optString("title", ""));
+            details.setText(approval.optString("details", ""));
+            comment.setText(approval.optString("clientComment", ""));
+        }
+        String key = draftKey("approval", editing ? approval.optString("id") : project.optString("id"));
+        showForm(editing ? "Изменить согласование" : "Новое согласование", key,
+            Arrays.asList(title, details, comment), Collections.singletonList(status), () -> {
+                if (value(title).isEmpty()) { title.setError("Введите название"); return; }
+                JSONObject body = new JSONObject();
+                try { body.put("title", value(title)); body.put("details", value(details)); body.put("clientComment", value(comment)); body.put("status", status.getSelectedItem().toString()); }
+                catch (JSONException ignored) { }
+                String path = "/api/workspace/projects/" + project.optString("id") + "/approvals" + (editing ? "/" + approval.optString("id") : "");
+                runMutation(() -> editing ? api.patch(path, body) : api.post(path, body), "Согласование сохранено.", () -> refreshProjectDetails(project.optString("id")));
+            });
+    }
+
+    private void showMaterialEditor(JSONObject project, JSONObject material) {
+        boolean editing = material != null;
+        EditText title = field("Что запросить у клиента?", false);
+        EditText details = field("Пояснение (необязательно)", true);
+        Spinner status = spinner(new String[] {"WAITING", "RECEIVED"}, editing ? material.optString("status", "WAITING") : "WAITING");
+        EditText due = field("Срок, ГГГГ-ММ-ДД (необязательно)", false);
+        if (editing) {
+            title.setText(material.optString("title", ""));
+            details.setText(material.optString("details", ""));
+            String date = dateText(material.optString("dueAt", ""));
+            due.setText("—".equals(date) ? "" : date);
+        }
+        String key = draftKey("material", editing ? material.optString("id") : project.optString("id"));
+        showForm(editing ? "Изменить материал" : "Запросить материал", key,
+            Arrays.asList(title, details, due), Collections.singletonList(status), () -> {
+                if (value(title).isEmpty()) { title.setError("Введите название"); return; }
+                String dueAt = parseTaskDueDate(value(due));
+                if (!value(due).isEmpty() && dueAt == null) { due.setError("Укажите дату в формате ГГГГ-ММ-ДД"); return; }
+                JSONObject body = new JSONObject();
+                try { body.put("title", value(title)); body.put("details", value(details)); body.put("status", status.getSelectedItem().toString()); body.put("dueAt", dueAt == null ? JSONObject.NULL : dueAt); }
+                catch (JSONException ignored) { }
+                String path = "/api/workspace/projects/" + project.optString("id") + "/materials" + (editing ? "/" + material.optString("id") : "");
+                runMutation(() -> editing ? api.patch(path, body) : api.post(path, body), "Материал сохранён.", () -> refreshProjectDetails(project.optString("id")));
+            });
+    }
+
+    private void refreshProjectDetails(String projectId) {
+        runApi(() -> api.get("/api/workspace"), data -> {
+            JSONArray projects = array(data, "projects");
+            for (int i = 0; i < projects.length(); i++) {
+                JSONObject project = projects.optJSONObject(i);
+                if (project != null && projectId.equals(project.optString("id"))) { showProjectDetails(project); return; }
+            }
+            showSection("projects");
+        }, this::showSectionError);
+    }
+
+    private String draftKey(String type, String id) {
+        return "form:" + type + ":" + (id == null || id.trim().isEmpty() ? "new" : id);
+    }
+
+    private void chooseAttachment(String projectId, String contextType, String contextId) {
+        if (projectId == null || projectId.isEmpty() || !canEdit() && !("PAYMENT".equals(contextType) && canFinance())) {
+            toast("Недостаточно прав для прикрепления файла.");
+            return;
+        }
+        attachmentProjectId = projectId;
+        attachmentContextType = contextType;
+        attachmentContextId = contextId == null ? "" : contextId;
+        attachmentPicker.launch(new String[] {"*/*"});
+    }
+
+    private void uploadSelectedAttachment(Uri uri) {
+        if (uri == null || attachmentProjectId.isEmpty()) return;
+        String fileName = displayName(uri);
+        String contentType = supportedFileType(fileName);
+        if (contentType == null) {
+            toast("Этот формат не поддерживается. Выберите JPG, PNG, WebP, PDF, текстовый файл, таблицу или презентацию.");
+            return;
+        }
+        String projectId = attachmentProjectId;
+        String contextType = attachmentContextType;
+        String contextId = attachmentContextId;
+        if ("PAYMENT".equals(contextType) && !"application/pdf".equals(contentType)) {
+            toast("К оплате можно прикрепить только PDF.");
+            return;
+        }
+        EditText caption = field("Подпись (необязательно)", true);
+        new AlertDialog.Builder(this).setTitle("Прикрепить файл")
+            .setMessage(fileName + " · " + contextType)
+            .setView(caption)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Загрузить", (dialog, which) -> {
+                attachmentCaption = value(caption);
+                if (attachmentCaption.length() > 500) { toast("Подпись должна быть не длиннее 500 символов."); return; }
+                showBusy("Загружаем файл…");
+                network.execute(() -> {
+                    Exception failure = null;
+                    try { api.uploadProjectFile(projectId, uri, fileName, contentType, attachmentCaption, contextType, contextId); }
+                    catch (Exception exception) { failure = exception; }
+                    Exception result = failure;
+                    mainHandler.post(() -> {
+                        if (result == null) {
+                            toast("Файл прикреплён.");
+                            refreshProjectDetails(projectId);
+                        } else if (result instanceof AdminApiClient.UncertainUploadException) {
+                            toast("Загрузка не подтверждена. Проверьте список файлов проекта на сайте перед повтором.");
+                            if (appSettings.areSyncAlertsEnabled()) AdminNotifications.showSyncIssue(this);
+                            refreshProjectDetails(projectId);
+                        } else showSectionError(result);
+                    });
+                });
+            }).show();
+    }
+
+    private String displayName(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (column >= 0) {
+                    String name = cursor.getString(column);
+                    if (name != null && !name.trim().isEmpty()) return name.trim();
+                }
+            }
+        } catch (Exception ignored) { }
+        String name = uri.getLastPathSegment();
+        return name == null ? "attachment.bin" : name;
+    }
+
+    private String supportedFileType(String fileName) {
+        String name = fileName.toLowerCase(Locale.ROOT);
+        if (name.endsWith(".png")) return "image/png";
+        if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+        if (name.endsWith(".webp")) return "image/webp";
+        if (name.endsWith(".pdf")) return "application/pdf";
+        if (name.endsWith(".txt")) return "text/plain";
+        if (name.endsWith(".md")) return "text/markdown";
+        if (name.endsWith(".csv")) return "text/csv";
+        if (name.endsWith(".doc")) return "application/msword";
+        if (name.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        if (name.endsWith(".xls")) return "application/vnd.ms-excel";
+        if (name.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        if (name.endsWith(".ppt")) return "application/vnd.ms-powerpoint";
+        if (name.endsWith(".pptx")) return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+        return null;
+    }
+
+    private String humanFileSize(String bytes) {
+        long size = number(bytes);
+        if (size < 1024) return size + " Б";
+        if (size < 1024 * 1024) return String.format(Locale.ROOT, "%.0f КБ", size / 1024.0);
+        return String.format(Locale.ROOT, "%.1f МБ", size / (1024.0 * 1024.0));
+    }
+
+    private void openProjectFile(String projectId, JSONObject file) {
+        showBusy("Загружаем файл…");
+        network.execute(() -> {
+            Exception failure = null;
+            byte[] bytes = null;
+            File local = null;
+            try {
+                bytes = api.downloadProjectFile(projectId, file.optString("id"));
+                File directory = new File(getCacheDir(), "project-files");
+                if (!directory.exists() && !directory.mkdirs()) throw new IOException("Не удалось сохранить временный файл.");
+                String safeName = file.optString("fileName", "file").replaceAll("[^A-Za-z0-9._-]", "_");
+                if (safeName.isEmpty()) safeName = "file";
+                local = File.createTempFile("admin-", "-" + safeName, directory);
+                try (FileOutputStream output = new FileOutputStream(local)) { output.write(bytes); }
+            } catch (Exception exception) { failure = exception; }
+            Exception result = failure;
+            File saved = local;
+            mainHandler.post(() -> {
+                if (result != null) { showSectionError(result); return; }
+                try {
+                    Uri shareUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", saved);
+                    Intent open = new Intent(Intent.ACTION_VIEW).setDataAndType(shareUri, file.optString("contentType", "application/octet-stream"))
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(open, "Открыть файл"));
+                } catch (Exception exception) { toast("Не найдено приложение для этого типа файла."); }
+            });
+        });
     }
 
     private void showCreateClientDialog() {
@@ -777,7 +1577,7 @@ public final class NativeAdminActivity extends FragmentActivity {
         EditText company = field("Компания", false); company.setText(client.optString("company", ""));
         EditText email = field("Электронная почта", false); email.setText(client.optString("email", ""));
         EditText notes = field("Заметки", true); notes.setText(client.optString("notes", ""));
-        showForm("Карточка клиента", Arrays.asList(name, phone, company, email, notes), () -> {
+        showForm("Карточка клиента", draftKey("client", client.optString("id")), Arrays.asList(name, phone, company, email, notes), Collections.emptyList(), () -> {
             JSONObject body = new JSONObject();
             try { body.put("name", value(name)); body.put("phone", value(phone)); body.put("company", value(company)); body.put("email", value(email)); body.put("notes", value(notes)); }
             catch (JSONException ignored) { }
@@ -787,7 +1587,7 @@ public final class NativeAdminActivity extends FragmentActivity {
 
     private void showInteractionDialog(JSONObject client) {
         EditText summary = field("Что обсудили?", true);
-        showForm("Записать контакт", Arrays.asList(summary), () -> {
+        showForm("Записать контакт", draftKey("contact", client.optString("id")), Arrays.asList(summary), Collections.emptyList(), () -> {
             JSONObject body = new JSONObject();
             try { body.put("type", "MESSAGE"); body.put("channel", "OTHER"); body.put("summary", value(summary)); body.put("occurredAt", Instant.now().toString()); }
             catch (JSONException ignored) { }
@@ -814,6 +1614,8 @@ public final class NativeAdminActivity extends FragmentActivity {
         EditText notes = field("Заметки (необязательно)", true);
         form.addView(title, topMargin(matchWrap(), 8)); form.addView(price, topMargin(matchWrap(), 8));
         form.addView(next, topMargin(matchWrap(), 8)); form.addView(notes, topMargin(matchWrap(), 8));
+        String draftKey = draftKey("project", "new");
+        bindDraft(form, draftKey, Arrays.asList(title, price, next, notes), Collections.singletonList(clientSpinner));
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Новый проект").setView(form)
             .setNegativeButton("Отмена", null).setPositiveButton("Создать", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
@@ -831,7 +1633,7 @@ public final class NativeAdminActivity extends FragmentActivity {
                 body.put("nextAction", value(next)); body.put("nextActionAt", JSONObject.NULL); body.put("notes", value(notes));
             } catch (JSONException ignoredBody) { }
             dialog.dismiss();
-            runMutation(() -> api.post("/api/workspace/projects", body), "Проект создан.", () -> showSection("projects"));
+            submitDraft(draftKey, () -> runMutation(() -> api.post("/api/workspace/projects", body), "Проект создан.", () -> showSection("projects")));
         }));
         dialog.show();
     }
@@ -843,13 +1645,15 @@ public final class NativeAdminActivity extends FragmentActivity {
         EditText notes = field("Заметки", true); notes.setText(project.optString("notes", ""));
         LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(dp(24), dp(10), dp(24), dp(4));
         form.addView(title, matchWrap()); form.addView(status, topMargin(matchWrap(), 8)); form.addView(next, topMargin(matchWrap(), 8)); form.addView(notes, topMargin(matchWrap(), 8));
+        String draftKey = draftKey("project", project.optString("id"));
+        bindDraft(form, draftKey, Arrays.asList(title, next, notes), Collections.singletonList(status));
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Изменить проект").setView(form).setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             JSONObject body = new JSONObject();
             try { body.put("title", value(title)); body.put("status", status.getSelectedItem().toString()); body.put("nextAction", value(next)); body.put("notes", value(notes)); }
             catch (JSONException ignoredBody) { }
             dialog.dismiss();
-            runMutation(() -> api.patch("/api/workspace/projects/" + project.optString("id"), body), "Проект обновлён.", () -> showSection("projects"));
+            submitDraft(draftKey, () -> runMutation(() -> api.patch("/api/workspace/projects/" + project.optString("id"), body), "Проект обновлён.", () -> showSection("projects")));
         }));
         dialog.show();
     }
@@ -860,6 +1664,8 @@ public final class NativeAdminActivity extends FragmentActivity {
         Spinner kind = spinner(new String[] {"ADVANCE", "PARTIAL", "FINAL"}, "PARTIAL");
         LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(dp(24), dp(10), dp(24), dp(4));
         form.addView(amount, matchWrap()); form.addView(kind, topMargin(matchWrap(), 8)); form.addView(note, topMargin(matchWrap(), 8));
+        String draftKey = draftKey("payment", project.optString("id"));
+        bindDraft(form, draftKey, Arrays.asList(amount, note), Collections.singletonList(kind));
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Добавить оплату").setView(form).setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             String kopecks = toKopecks(value(amount));
@@ -868,7 +1674,7 @@ public final class NativeAdminActivity extends FragmentActivity {
             try { body.put("amountKopecks", kopecks); body.put("kind", kind.getSelectedItem().toString()); body.put("paidAt", LocalDate.now().toString()); body.put("note", value(note)); }
             catch (JSONException ignoredBody) { }
             dialog.dismiss();
-            runMutation(() -> api.post("/api/workspace/projects/" + project.optString("id") + "/payments", body), "Оплата записана.", () -> showSection("finance"));
+            submitDraft(draftKey, () -> runMutation(() -> api.post("/api/workspace/projects/" + project.optString("id") + "/payments", body), "Оплата записана.", () -> showSection("finance")));
         }));
         dialog.show();
     }
@@ -876,7 +1682,7 @@ public final class NativeAdminActivity extends FragmentActivity {
     private void showExpenseDialog(JSONObject project) {
         EditText title = field("За что расход?", false);
         EditText amount = field("Сумма, ₽", false); amount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        showForm("Добавить расход", Arrays.asList(title, amount), () -> {
+        showForm("Добавить расход", draftKey("expense", project.optString("id")), Arrays.asList(title, amount), Collections.emptyList(), () -> {
             String kopecks = toKopecks(value(amount));
             if (value(title).isEmpty() || kopecks == null || new BigInteger(kopecks).signum() <= 0) { toast("Заполните описание и положительную сумму."); return; }
             JSONObject body = new JSONObject();
@@ -888,7 +1694,7 @@ public final class NativeAdminActivity extends FragmentActivity {
 
     private void showAddCheckDialog(JSONObject project) {
         EditText title = field("Название пункта", false);
-        showForm("Новый пункт чек-листа", Arrays.asList(title), () -> {
+        showForm("Новый пункт чек-листа", draftKey("check", project.optString("id")), Arrays.asList(title), Collections.emptyList(), () -> {
             JSONObject body = new JSONObject();
             try { body.put("title", value(title)); } catch (JSONException ignored) { }
             runMutation(() -> api.post("/api/workspace/projects/" + project.optString("id") + "/checks", body), "Пункт добавлен.", () -> showSection("projects"));
@@ -1063,7 +1869,7 @@ public final class NativeAdminActivity extends FragmentActivity {
     private void showRenameTemplate(JSONObject item) {
         EditText title = field("Название", false); title.setText(item.optString("title", ""));
         EditText description = field("Описание", true); description.setText(item.optString("description", ""));
-        showForm("Изменить шаблон", Arrays.asList(title, description), () -> {
+        showForm("Изменить шаблон", draftKey("template", item.optString("id")), Arrays.asList(title, description), Collections.emptyList(), () -> {
             JSONObject body = new JSONObject(); try { body.put("title", value(title)); body.put("description", value(description)); } catch (JSONException ignored) { }
             runMutation(() -> api.patch("/api/workspace/templates/" + item.optString("id"), body), "Шаблон обновлён.", () -> showSection("templates"));
         });
@@ -1120,6 +1926,180 @@ public final class NativeAdminActivity extends FragmentActivity {
         showStage(scroll(page));
     }
 
+    private void registerConnectivityMonitor() {
+        connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (connectivityManager == null) return;
+        connectivityCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) {
+                mainHandler.postDelayed(() -> {
+                    if (unlocked && api != null && api.hasValidatedInternet()) attemptQueuedSync();
+                }, 900L);
+            }
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                    mainHandler.post(() -> { if (unlocked) attemptQueuedSync(); });
+                }
+            }
+        };
+        try { connectivityManager.registerDefaultNetworkCallback(connectivityCallback); }
+        catch (Exception ignored) { connectivityCallback = null; }
+    }
+
+    private void attemptQueuedSync() {
+        if (!unlocked || api == null || syncingOutbox || api.queuedMutationCount() == 0 || !api.hasValidatedInternet()) return;
+        syncingOutbox = true;
+        network.execute(() -> {
+            int delivered = api.flushQueuedMutations();
+            mainHandler.post(() -> {
+                syncingOutbox = false;
+                updateSyncBanner(false, "");
+                if (delivered > 0) {
+                    toast("Отправлено изменений: " + delivered);
+                    if (unlocked) showSection(currentSection.equals("sync") ? "overview" : currentSection);
+                }
+            });
+        });
+    }
+
+    private void updateSyncBanner(boolean offline, String cachedAt) {
+        if (syncBanner == null) return;
+        if (!unlocked) { syncBanner.setVisibility(View.GONE); return; }
+        JSONArray pending = offlineStore == null ? new JSONArray() : offlineStore.pending();
+        int queued = 0;
+        int uncertain = 0;
+        int failed = 0;
+        for (int i = 0; i < pending.length(); i++) {
+            JSONObject item = pending.optJSONObject(i);
+            if (item == null) continue;
+            switch (item.optString("state")) {
+                case "QUEUED": queued++; break;
+                case "UNCERTAIN": uncertain++; break;
+                case "FAILED": failed++; break;
+                default: break;
+            }
+        }
+        int drafts = offlineStore == null ? 0 : offlineStore.draftCount();
+        if (!offline && queued == 0 && uncertain == 0 && failed == 0 && drafts == 0) {
+            syncBanner.setVisibility(View.GONE);
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        if (offline) {
+            text.append("Офлайн");
+            if (cachedAt != null && !cachedAt.isEmpty()) text.append(" · данные на ").append(formatSyncTime(cachedAt));
+        } else if (uncertain > 0) text.append("Нужно проверить результат на сайте");
+        if (queued > 0) appendStatus(text, "ожидают отправки: " + queued);
+        if (uncertain > 0) appendStatus(text, "результат не подтверждён: " + uncertain);
+        if (failed > 0) appendStatus(text, "ошибки: " + failed);
+        if (drafts > 0) appendStatus(text, "черновики: " + drafts);
+        syncBanner.setText(text.toString());
+        syncBanner.setBackground(shape(uncertain > 0 || failed > 0 ? palette.danger : palette.accent, palette.accent, dp(0), 0));
+        syncBanner.setVisibility(View.VISIBLE);
+    }
+
+    private void appendStatus(StringBuilder text, String value) {
+        if (text.length() > 0) text.append("  ·  ");
+        text.append(value);
+    }
+
+    private String formatSyncTime(String value) {
+        try {
+            long time = Long.parseLong(value);
+            return java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm", Locale.forLanguageTag("ru-RU"))
+                .withZone(ZoneId.of("Europe/Moscow")).format(Instant.ofEpochMilli(time));
+        } catch (Exception ignored) { return "последняя копия"; }
+    }
+
+    private void showSyncScreen() {
+        if (!unlocked) return;
+        currentSection = "sync";
+        buildNavigation();
+        toolbarTitle.setText("Синхронизация");
+        LinearLayout page = pageWithHeading("Синхронизация", api != null && api.hasValidatedInternet()
+            ? "Подключение к серверу доступно" : "Нет подтверждённого подключения к интернету");
+        JSONArray pending = api == null ? new JSONArray() : api.pendingMutations();
+        int queued = 0;
+        for (int i = 0; i < pending.length(); i++) {
+            JSONObject item = pending.optJSONObject(i);
+            if (item != null && "QUEUED".equals(item.optString("state"))) queued++;
+        }
+        JSONObject cached = api == null ? null : api.cachedWorkspace();
+        addInfoCard(page, "Локальные данные",
+            cached == null ? "Сохранённой копии рабочей зоны пока нет." : "Последнее обновление: " + formatSyncTime(cached.optString("_cachedAt", "")) + ". Копия зашифрована на этом устройстве.");
+        addInfoCard(page, "Черновики", "Сохранено локально: " + (offlineStore == null ? 0 : offlineStore.draftCount()) + ". Формы восстановят их при следующем открытии.");
+        if (queued > 0) {
+            Button send = button(api.hasValidatedInternet() ? "Отправить безопасно ожидающие изменения" : "Ожидают подключения: " + queued, palette.accent, true);
+            send.setEnabled(api.hasValidatedInternet());
+            page.addView(send, topMargin(matchWrap(), 10));
+            send.setOnClickListener(view -> {
+                showBusy("Синхронизируем очередь…");
+                network.execute(() -> {
+                    int delivered = api.flushQueuedMutations();
+                    mainHandler.post(() -> {
+                        updateSyncBanner(false, "");
+                        toast(delivered > 0 ? "Отправлено изменений: " + delivered : "Новых подтверждённых отправок нет.");
+                        showSyncScreen();
+                    });
+                });
+            });
+        }
+        if (pending.length() == 0) page.addView(emptyText("Очередь изменений пуста."), matchWrap());
+        for (int i = 0; i < pending.length(); i++) {
+            JSONObject item = pending.optJSONObject(i);
+            if (item == null) continue;
+            String id = item.optString("id", "");
+            String state = item.optString("state", "UNCERTAIN");
+            String stateLabel = "QUEUED".equals(state) ? "Не отправлялось — безопасно повторить"
+                : "FAILED".equals(state) ? "Сервер отклонил запрос"
+                : "Неизвестно, принял ли сервер запрос";
+            LinearLayout card = cardBox();
+            card.addView(label(stateLabel, 16, "UNCERTAIN".equals(state) ? palette.danger : palette.text, true), matchWrap());
+            card.addView(label(item.optString("method", "") + " · " + item.optString("path", ""), 12, palette.muted, false), topMargin(matchWrap(), 5));
+            String message = item.optString("message", "");
+            if (message.isEmpty() && "UNCERTAIN".equals(state)) message = "Проверьте сайт вручную перед повтором. Дубликаты сервером не исключены.";
+            if (!message.isEmpty()) card.addView(label(message, 13, palette.muted, false), topMargin(matchWrap(), 5));
+            if ("QUEUED".equals(state)) addCardAction(card, api.hasValidatedInternet() ? "Повторить отправку" : "Ждёт интернет", () -> retryQueued(id));
+            else addCardAction(card, "Убрать после проверки сайта", () -> confirmDismissPending(id, state));
+            page.addView(card, matchWrap());
+        }
+        addAction(page, "← К обзору", () -> showSection("overview"));
+        showStage(scroll(page));
+        updateSyncBanner(false, "");
+    }
+
+    private void retryQueued(String id) {
+        if (api == null || !api.hasValidatedInternet()) { toast("Нет подтверждённого интернет-соединения."); return; }
+        showBusy("Отправляем изменение…");
+        network.execute(() -> {
+            Exception failure = null;
+            try { api.retryQueuedMutation(id); } catch (Exception exception) { failure = exception; }
+            Exception result = failure;
+            mainHandler.post(() -> {
+                updateSyncBanner(false, "");
+                if (result == null) toast("Сервер подтвердил сохранение.");
+                else if (result instanceof AdminApiClient.QueuedMutationException) toast("Изменение осталось в очереди.");
+                else if (result instanceof AdminApiClient.UncertainMutationException) {
+                    toast("Сервер мог сохранить запрос — сначала проверьте сайт.");
+                    if (appSettings.areSyncAlertsEnabled()) AdminNotifications.showSyncIssue(this);
+                } else toast(errorMessage(result));
+                showSyncScreen();
+            });
+        });
+    }
+
+    private void confirmDismissPending(String id, String state) {
+        String text = "UNCERTAIN".equals(state)
+            ? "Это удалит только локальную запись. Если сайт не сохранил запрос, действие придётся выполнить заново вручную."
+            : "Убрать сохранённую ошибку из локального списка? Черновик формы останется на устройстве.";
+        new AlertDialog.Builder(this).setTitle("Убрать из очереди?").setMessage(text)
+            .setNegativeButton("Оставить", null)
+            .setPositiveButton("Убрать", (dialog, which) -> {
+                api.dismissPendingMutation(id);
+                updateSyncBanner(false, "");
+                showSyncScreen();
+            }).show();
+    }
+
     private void showSettingsScreen() {
         if (!unlocked || !appSettings.hasPin()) return;
         toolbarTitle.setText("Настройки"); toolbarAction.setText("Назад"); toolbarAction.setOnClickListener(view -> showSection(currentSection));
@@ -1130,6 +2110,22 @@ public final class NativeAdminActivity extends FragmentActivity {
             @Override public void onBiometricChanged(boolean enabled) { if (enabled) biometricAccess.authenticateForEnable(); else { appSettings.setBiometricEnabled(false); showSettingsScreen(); } }
             @Override public void onAutoLockChanged(long durationMillis) { appSettings.setAutoLockMillis(durationMillis); scheduleInactivityLock(); showSettingsScreen(); }
             @Override public void onThemeChanged(String themeId) { appSettings.setThemeId(themeId); palette = ThemePalette.fromId(themeId); applySystemTheme(); showSettingsScreen(); }
+            @Override public void onTaskRemindersChanged(boolean enabled) {
+                appSettings.setTaskRemindersEnabled(enabled);
+                if (enabled) ensureNotificationPermission("tasks");
+                else AdminNotifications.cancelDailyTaskReminder(NativeAdminActivity.this);
+                AdminNotifications.scheduleDailyTaskReminder(NativeAdminActivity.this, appSettings);
+                showSettingsScreen();
+            }
+            @Override public void onSyncAlertsChanged(boolean enabled) {
+                appSettings.setSyncAlertsEnabled(enabled);
+                if (enabled) ensureNotificationPermission("sync");
+                showSettingsScreen();
+            }
+            @Override public void onReminderHourChanged(int hour) {
+                appSettings.setReminderHour(hour);
+                AdminNotifications.scheduleDailyTaskReminder(NativeAdminActivity.this, appSettings);
+            }
             @Override public void onLockNowRequested() { lockWorkspace(); }
             @Override public boolean canUseBiometrics() { return biometricAccess.isAvailable(); }
         });
@@ -1137,6 +2133,30 @@ public final class NativeAdminActivity extends FragmentActivity {
     }
 
     private PinSecurityDialogs securityDialogs() { return new PinSecurityDialogs(this, appSettings, palette); }
+
+    private String requestedNotificationSetting;
+
+    private void ensureNotificationPermission(String setting) {
+        if (android.os.Build.VERSION.SDK_INT < 33 || AdminNotifications.canNotify(this)) return;
+        requestedNotificationSetting = setting;
+        ActivityCompat.requestPermissions(this, new String[] {Manifest.permission.POST_NOTIFICATIONS}, 4201);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != 4201) return;
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (!granted) {
+            if ("tasks".equals(requestedNotificationSetting)) {
+                appSettings.setTaskRemindersEnabled(false);
+                AdminNotifications.cancelDailyTaskReminder(this);
+            }
+            if ("sync".equals(requestedNotificationSetting)) appSettings.setSyncAlertsEnabled(false);
+            toast("Android не разрешил уведомления. Их можно включить в системных настройках приложения.");
+        }
+        requestedNotificationSetting = null;
+        showSettingsScreen();
+    }
 
     private void logout() {
         if (!unlocked) return;
@@ -1150,17 +2170,47 @@ public final class NativeAdminActivity extends FragmentActivity {
     }
 
     private void runMutation(Callable<JSONObject> request, String success, Runnable reload) {
+        String draftKey = activeDraftKey;
+        activeDraftKey = null;
         showBusy("Сохраняем…");
-        runApi(request, result -> { toast(success); reload.run(); }, this::showSectionError);
+        runApi(request, result -> {
+            clearDraftAfterSuccess(draftKey);
+            toast(success);
+            reload.run();
+        }, exception -> {
+            if (draftKey != null && exception instanceof AdminApiClient.QueuedMutationException) {
+                api.linkPendingDraft(((AdminApiClient.QueuedMutationException) exception).mutationId, draftKey);
+            }
+            showSectionError(exception);
+        });
+    }
+
+    private void clearDraftAfterSuccess(String key) {
+        if (key == null || offlineStore == null) return;
+        Runnable pendingSave = draftSaveTasks.remove(key);
+        if (pendingSave != null) mainHandler.removeCallbacks(pendingSave);
+        try { offlineStore.clearDraft(key); }
+        catch (RuntimeException exception) { toast("Изменение сохранено, но локальный черновик не удалось удалить."); }
+        updateSyncBanner(false, "");
     }
 
     private void runApi(Callable<JSONObject> request, Consumer<JSONObject> success, Consumer<Exception> failure) {
         network.execute(() -> {
             try {
                 JSONObject result = request.call();
-                mainHandler.post(() -> success.accept(result));
+                mainHandler.post(() -> {
+                    updateSyncBanner(result.optBoolean("_offline"), result.optString("_cachedAt", ""));
+                    success.accept(result);
+                });
             } catch (Exception exception) {
-                mainHandler.post(() -> failure.accept(exception));
+                mainHandler.post(() -> {
+                    if (exception instanceof AdminApiClient.QueuedMutationException) updateSyncBanner(true, "");
+                    else if (exception instanceof AdminApiClient.UncertainMutationException) {
+                        updateSyncBanner(false, "");
+                        if (appSettings.areSyncAlertsEnabled()) AdminNotifications.showSyncIssue(this);
+                    }
+                    failure.accept(exception);
+                });
             }
         });
     }
@@ -1168,12 +2218,31 @@ public final class NativeAdminActivity extends FragmentActivity {
     private void handleSessionFailure(Exception exception) {
         if (exception instanceof AdminApiClient.ApiException && ((AdminApiClient.ApiException) exception).statusCode == 401) {
             showLogin("Сессия завершена. Войдите снова.");
-        } else {
-            showLogin("Не получилось проверить сессию: " + errorMessage(exception));
+            return;
         }
+        JSONObject saved = api == null ? null : api.savedIdentity();
+        JSONObject cached = api == null ? null : api.cachedWorkspace();
+        if (api != null && api.isTransportFailure(exception) && saved != null && cached != null) {
+            username = saved.optString("username", "");
+            role = saved.optString("role", "VIEWER");
+            updateSyncBanner(true, cached.optString("_cachedAt", ""));
+            showGate(appSettings.hasPin() ? false : true);
+            return;
+        }
+        showLogin("Не получилось проверить сессию: " + errorMessage(exception));
     }
 
     private void showSectionError(Exception exception) {
+        if (exception instanceof AdminApiClient.QueuedMutationException) {
+            toast("Нет сети: изменение сохранено локально и будет отправлено после подключения.");
+            showSyncScreen();
+            return;
+        }
+        if (exception instanceof AdminApiClient.UncertainMutationException) {
+            toast("Проверьте запись на сайте перед повтором — сервер мог её сохранить.");
+            showSyncScreen();
+            return;
+        }
         if (exception instanceof AdminApiClient.ApiException && ((AdminApiClient.ApiException) exception).statusCode == 401) {
             username = ""; role = ""; unlocked = false; showLogin("Сессия завершена. Войдите снова."); return;
         }
@@ -1246,12 +2315,21 @@ public final class NativeAdminActivity extends FragmentActivity {
             long since = appSettings.getBackgroundAt();
             long timeout = appSettings.getAutoLockMillis();
             if (appSettings.hasPin() && timeout > 0 && since > 0 && System.currentTimeMillis() - since >= timeout) lockWorkspace();
-            else scheduleInactivityLock();
+            else {
+                scheduleInactivityLock();
+                AdminNotifications.scheduleDailyTaskReminder(this, appSettings);
+                attemptQueuedSync();
+            }
         }
     }
 
     @Override protected void onDestroy() {
         mainHandler.removeCallbacks(inactivityLock);
+        for (Runnable save : draftSaveTasks.values()) mainHandler.removeCallbacks(save);
+        draftSaveTasks.clear();
+        if (connectivityManager != null && connectivityCallback != null) {
+            try { connectivityManager.unregisterNetworkCallback(connectivityCallback); } catch (Exception ignored) { }
+        }
         network.shutdownNow();
         super.onDestroy();
     }
@@ -1352,11 +2430,100 @@ public final class NativeAdminActivity extends FragmentActivity {
     }
 
     private void showForm(String title, List<EditText> fields, Runnable submit) {
-        LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(dp(24), dp(10), dp(24), dp(4));
-        for (EditText field : fields) { LinearLayout.LayoutParams params = matchWrap(); if (form.getChildCount() > 0) params.topMargin = dp(8); form.addView(field, params); }
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setView(form).setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> { dialog.dismiss(); submit.run(); }));
+        showForm(title, draftKey("named", title.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9а-яё]+", "-")),
+            fields, Collections.emptyList(), submit);
+    }
+
+    private void showForm(String title, String key, List<EditText> fields, List<Spinner> spinners, Runnable submit) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(24), dp(10), dp(24), dp(4));
+        for (EditText field : fields) {
+            LinearLayout.LayoutParams params = matchWrap();
+            if (form.getChildCount() > 0) params.topMargin = dp(8);
+            form.addView(field, params);
+        }
+        for (Spinner spinner : spinners) {
+            LinearLayout.LayoutParams params = matchWrap();
+            if (form.getChildCount() > 0) params.topMargin = dp(8);
+            form.addView(spinner, params);
+        }
+        bindDraft(form, key, fields, spinners);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setView(form)
+            .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            dialog.dismiss();
+            submitDraft(key, submit);
+        }));
         dialog.show();
+    }
+
+    private void submitDraft(String key, Runnable action) {
+        Runnable save = draftSaveTasks.get(key);
+        if (save != null) {
+            mainHandler.removeCallbacks(save);
+            save.run();
+        }
+        String previous = activeDraftKey;
+        activeDraftKey = key;
+        try { action.run(); }
+        finally { activeDraftKey = previous; }
+    }
+
+    private void bindDraft(LinearLayout form, String key, List<EditText> fields, List<Spinner> spinners) {
+        JSONObject saved = offlineStore == null ? null : offlineStore.draft(key);
+        boolean restored = saved != null;
+        if (saved != null) {
+            JSONArray fieldValues = saved.optJSONArray("fields");
+            if (fieldValues != null) {
+                for (int i = 0; i < Math.min(fields.size(), fieldValues.length()); i++) fields.get(i).setText(fieldValues.optString(i, ""));
+            }
+            JSONArray spinnerValues = saved.optJSONArray("spinners");
+            if (spinnerValues != null) {
+                for (int i = 0; i < Math.min(spinners.size(), spinnerValues.length()); i++) {
+                    int position = spinnerValues.optInt(i, 0);
+                    if (position >= 0 && position < spinners.get(i).getCount()) spinners.get(i).setSelection(position);
+                }
+            }
+        }
+        if (restored) {
+            TextView restoredLabel = label("Черновик восстановлен с этого устройства и сохраняется автоматически.", 12, palette.muted, false);
+            LinearLayout.LayoutParams params = matchWrap();
+            params.bottomMargin = dp(6);
+            form.addView(restoredLabel, 0, params);
+        }
+        Runnable old = draftSaveTasks.remove(key);
+        if (old != null) mainHandler.removeCallbacks(old);
+        Runnable save = () -> {
+            if (offlineStore == null) return;
+            JSONObject values = new JSONObject();
+            JSONArray fieldValues = new JSONArray();
+            for (EditText field : fields) fieldValues.put(field.getText().toString());
+            JSONArray spinnerValues = new JSONArray();
+            for (Spinner spinner : spinners) spinnerValues.put(spinner.getSelectedItemPosition());
+            try {
+                values.put("fields", fieldValues);
+                values.put("spinners", spinnerValues);
+                offlineStore.saveDraft(key, values);
+                updateSyncBanner(false, "");
+            } catch (Exception exception) {
+                toast("Не удалось сохранить черновик на устройстве.");
+            }
+        };
+        draftSaveTasks.put(key, save);
+        Runnable scheduleSave = () -> {
+            mainHandler.removeCallbacks(save);
+            mainHandler.postDelayed(save, 650L);
+        };
+        for (EditText field : fields) field.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) { scheduleSave.run(); }
+            @Override public void afterTextChanged(Editable text) { }
+        });
+        for (Spinner spinner : spinners) spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) { scheduleSave.run(); }
+            @Override public void onNothingSelected(AdapterView<?> parent) { }
+        });
     }
 
     private LinearLayout horizontal() { LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL); return row; }

@@ -110,3 +110,25 @@ test("release builds require a persistent local signing key and configurable inc
   assert.match(read(".gitignore"), /\*\.jks/);
   assert.match(read(".gitignore"), /\*\.keystore/);
 });
+
+test("the dashboard offers direct task creation and task filtering by deadline", () => {
+  const activity = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/NativeAdminActivity.java");
+  assert.match(activity, /"＋ Задача"[\s\S]*?showCreateTaskDialog\(projects\)/);
+  for (const label of ["Просрочено", "Сегодня", "Позже", "Без срока"]) assert.ok(activity.includes(label));
+  assert.match(activity, /matchesTaskDateFilter\(row\[1\], taskDateFilter\)/);
+  assert.match(activity, /taskStatusFilter/);
+  assert.match(activity, /taskSortOrder/);
+});
+
+test("event notifications are opt-in and cover tasks, deadlines and approvals", () => {
+  const settings = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/AppSettings.java");
+  const screen = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/SettingsScreen.java");
+  const activity = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/NativeAdminActivity.java");
+  const notifications = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/AdminNotifications.java");
+  assert.match(settings, /KEY_NEW_TASK_ALERTS, false/);
+  assert.match(settings, /KEY_DEADLINE_CHANGE_ALERTS, false/);
+  assert.match(settings, /KEY_APPROVAL_ALERTS, false/);
+  for (const label of ["Новые задачи", "Изменение сроков задач", "Согласования"]) assert.ok(screen.includes(label));
+  assert.match(activity, /checkWorkspaceEvents\(data\)/);
+  assert.match(notifications, /showWorkspaceEvents/);
+});
