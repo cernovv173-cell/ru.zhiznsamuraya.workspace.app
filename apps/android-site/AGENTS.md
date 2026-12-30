@@ -1,9 +1,10 @@
-# Android application guidance
+# Android app guidance
 
-This directory contains the Android WebView wrapper for the public «Жизнь самурая» site. Keep the website in its own app; do not copy private admin screens into this wrapper.
+This directory contains the native Android client for the public «Жизнь самурая» website. Keep it separate from `apps/android-admin`; never add private admin screens or data here.
 
-- Set the HTTPS site URL only in `config/mobile.json` and keep local files, cleartext HTTP and arbitrary JavaScript bridges disabled.
-- Register this directory as source only: leave `startCommand` and `previewUrl` unset, with `showInToolbar` and `shouldPublish` both false.
-- Preserve Android back navigation, network retry, system insets and the configured app identity.
-- Run `npm run check` for source changes. Before native compilation, verify JDK 17 and Android SDK 36; follow `README.md` for build commands.
-- Keep signing credentials out of Git. Report source checks, native compilation and device verification separately.
+- Build native screens and use the website's public `/api/public/*` endpoints as the source of truth for prices, portfolio, reviews and homepage announcements.
+- Send public lead and review submissions only to the existing website endpoints and preserve their consent, honeypot and validation fields.
+- Keep the site URL in `config/mobile.json`; require HTTPS, do not add WebView, cleartext traffic, arbitrary JavaScript bridges or hard-coded production URLs.
+- Public GET responses may be cached for offline reading. Never persist or automatically retry partially completed forms.
+- Keep this app source-only in Amazi: `startCommand` and `previewUrl` unset, `showInToolbar` false and `shouldPublish` false.
+- Preserve the app ID, brand assets and signing hygiene. Run `npm run check`; report source checks, Android compilation and on-device verification separately.
