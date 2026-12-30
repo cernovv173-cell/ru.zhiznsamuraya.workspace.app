@@ -2,10 +2,31 @@ plugins {
     id 'com.android.application'
 }
 
+def releaseStoreFile = System.getenv('ANDROID_RELEASE_KEYSTORE_FILE')
+def releaseStorePassword = System.getenv('ANDROID_RELEASE_KEYSTORE_PASSWORD')
+def releaseKeyAlias = System.getenv('ANDROID_RELEASE_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('ANDROID_RELEASE_KEY_PASSWORD')
+def releaseSigningValues = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+def releaseSigningComplete = releaseSigningValues.every { value -> value != null && !value.trim().isEmpty() }
+def releaseSigningStarted = releaseSigningValues.any { value -> value != null && !value.trim().isEmpty() }
+if (releaseSigningStarted && !releaseSigningComplete) {
+    throw new GradleException('Set all four ANDROID_RELEASE_* signing environment variables together before building a release.')
+}
+
+def configuredVersionCode = (System.getenv('ANDROID_VERSION_CODE') ?: '1').toInteger()
+if (configuredVersionCode < 1 || configuredVersionCode > 2100000000) {
+    throw new GradleException('ANDROID_VERSION_CODE must be a positive integer no greater than 2100000000.')
+}
+def configuredVersionName = System.getenv('ANDROID_VERSION_NAME') ?: '1.0.0'
+if (configuredVersionName.trim().isEmpty() || configuredVersionName.length() > 64) {
+    throw new GradleException('ANDROID_VERSION_NAME must contain between 1 and 64 characters.')
+}
+
 dependencies {
     // Keep transitive Kotlin runtime variants aligned to avoid duplicate classes.
     implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
     implementation 'androidx.biometric:biometric:1.1.0'
+    implementation 'androidx.core:core:1.15.0'
 }
 
 android {
@@ -20,13 +41,42 @@ android {
         applicationId 'ru.zhiznsamuraya.workspace.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '1.0.0'
+        versionCode configuredVersionCode
+        versionName configuredVersionName
+    }
+
+    if (releaseSigningComplete) {
+        signingConfigs {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (releaseSigningComplete) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 
     sourceSets {
         main {
             assets.srcDirs = ['../../config']
         }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def requestsRelease = taskGraph.allTasks.any { task ->
+        task.name.toLowerCase(java.util.Locale.ROOT).contains('release')
+    }
+    if (requestsRelease && !releaseSigningComplete) {
+        throw new GradleException('Release APKs must use the persistent local signing key. Set the four ANDROID_RELEASE_* environment variables first.')
     }
 }

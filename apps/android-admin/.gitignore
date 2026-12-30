@@ -6,3 +6,6 @@ android/signing.properties
 android/signing/
 *.apk
 *.aab
+*.jks
+*.keystore
+*.p12

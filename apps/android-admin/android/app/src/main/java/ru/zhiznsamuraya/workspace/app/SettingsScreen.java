@@ -1,5 +1,6 @@
 package ru.zhiznsamuraya.workspace.app;
 
+import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -24,12 +25,12 @@ final class SettingsScreen extends ScrollView {
         boolean canUseBiometrics();
     }
 
-    private final MainActivity activity;
+    private final Activity activity;
     private final AppSettings settings;
     private final ThemePalette palette;
     private final Listener listener;
 
-    SettingsScreen(MainActivity activity, AppSettings settings, ThemePalette palette, Listener listener) {
+    SettingsScreen(Activity activity, AppSettings settings, ThemePalette palette, Listener listener) {
         super(activity);
         this.activity = activity;
         this.settings = settings;

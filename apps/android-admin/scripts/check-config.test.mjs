@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
 
-test("the Android wrapper opens the HTTPS admin route without embedded credentials", () => {
+test("the native admin app targets the configured HTTPS website without embedded credentials", () => {
   const config = JSON.parse(read("config/mobile.json"));
   const url = new URL(config.url);
   assert.equal(url.protocol, "https:");
@@ -23,20 +23,27 @@ test("the Android package and namespace use the intended application identifier"
   assert.match(gradle, /applicationId 'ru\.zhiznsamuraya\.workspace\.app'/);
 });
 
-test("the app never permits cleartext traffic or file access from WebView", () => {
-  assert.match(read("android/app/src/main/AndroidManifest.xml"), /usesCleartextTraffic="false"/);
-  const siteView = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/AdminSiteView.java");
-  assert.match(siteView, /setAllowFileAccess\(false\)/);
-  assert.match(siteView, /setAllowContentAccess\(false\)/);
-  assert.match(siteView, /MIXED_CONTENT_NEVER_ALLOW/);
+test("the launcher is the native HTTPS admin app, not a WebView route", () => {
+  const manifest = read("android/app/src/main/AndroidManifest.xml");
+  const activity = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/NativeAdminActivity.java");
+  const client = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/AdminApiClient.java");
+  assert.match(manifest, /usesCleartextTraffic="false"/);
+  assert.match(manifest, /android:name="\.NativeAdminActivity"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
+  const legacyActivity = manifest.match(/<activity[^>]*android:name="\.MainActivity"[^>]*\/>/)?.[0] ?? "";
+  assert.ok(legacyActivity);
+  assert.doesNotMatch(legacyActivity, /android.intent.category.LAUNCHER/);
+  assert.match(client, /https/);
+  assert.match(activity, /\/api\/auth\/login/);
+  assert.doesNotMatch(activity, /WebView/);
 });
 
-test("first launch requires a local PIN before loading the admin site", () => {
-  const activity = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/MainActivity.java");
-  assert.match(activity, /if \(appSettings\.hasPin\(\)\)\s*\{\s*showGate\(false\)/);
+test("native admin preserves the local PIN, biometric and auto-lock protections", () => {
+  const activity = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/NativeAdminActivity.java");
+  assert.match(activity, /showGate\(false\)/);
   assert.match(activity, /showGate\(true\)/);
   assert.match(activity, /FLAG_SECURE/);
   assert.match(activity, /scheduleInactivityLock\(\)/);
+  assert.match(activity, /authenticateForUnlock\(\)/);
 });
 
 test("PIN verification uses a device Keystore HMAC rather than storing the PIN", () => {
@@ -73,4 +80,33 @@ test("the requested auto-lock options persist and default to one minute", () => 
   assert.match(screen, /Через 15 минут/);
   assert.match(screen, /Не блокировать автоматически/);
   assert.match(screen, /Заблокировать сейчас/);
+});
+
+test("admin login, same-origin API calls and encrypted session persistence are present", () => {
+  const activity = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/NativeAdminActivity.java");
+  const client = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/AdminApiClient.java");
+  const store = read("android/app/src/main/java/ru/zhiznsamuraya/workspace/app/AdminSessionStore.java");
+  assert.match(activity, /\/api\/auth\/session/);
+  assert.match(activity, /\/api\/auth\/logout/);
+  for (const path of ["\/api\/workspace", "\/api\/workspace\/projects", "\/api\/workspace\/clients", "\/api\/workspace\/service-prices", "\/api\/workspace\/public-reviews"]) {
+    assert.ok(activity.includes(path), `missing native admin API path ${path}`);
+  }
+  assert.match(client, /Set-Cookie/);
+  assert.match(client, /Cookie/);
+  assert.match(store, /AES\/GCM\/NoPadding/);
+  assert.match(store, /AndroidKeyStore/);
+  assert.match(store, /session_ciphertext/);
+});
+
+test("release builds require a persistent local signing key and configurable increasing versions", () => {
+  const gradle = read("android/app/build.gradle");
+  assert.match(gradle, /ANDROID_RELEASE_KEYSTORE_FILE/);
+  assert.match(gradle, /ANDROID_RELEASE_KEYSTORE_PASSWORD/);
+  assert.match(gradle, /ANDROID_RELEASE_KEY_ALIAS/);
+  assert.match(gradle, /ANDROID_RELEASE_KEY_PASSWORD/);
+  assert.match(gradle, /requestsRelease && !releaseSigningComplete/);
+  assert.match(gradle, /ANDROID_VERSION_CODE/);
+  assert.match(gradle, /ANDROID_VERSION_NAME/);
+  assert.match(read(".gitignore"), /\*\.jks/);
+  assert.match(read(".gitignore"), /\*\.keystore/);
 });

@@ -1,5 +1,6 @@
 package ru.zhiznsamuraya.workspace.app;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputFilter;
@@ -12,11 +13,11 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 final class PinSecurityDialogs {
-    private final MainActivity activity;
+    private final Activity activity;
     private final AppSettings settings;
     private final ThemePalette palette;
 
-    PinSecurityDialogs(MainActivity activity, AppSettings settings, ThemePalette palette) {
+    PinSecurityDialogs(Activity activity, AppSettings settings, ThemePalette palette) {
         this.activity = activity;
         this.settings = settings;
         this.palette = palette;

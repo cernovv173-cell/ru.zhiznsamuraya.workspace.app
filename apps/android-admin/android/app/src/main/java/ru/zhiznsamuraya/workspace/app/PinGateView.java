@@ -1,5 +1,6 @@
 package ru.zhiznsamuraya.workspace.app;
 
+import android.app.Activity;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.Color;
@@ -26,7 +27,7 @@ final class PinGateView extends ScrollView {
     private final Listener listener;
 
     PinGateView(
-        MainActivity activity,
+        Activity activity,
         ThemePalette palette,
         boolean setupMode,
         boolean showBiometric,
@@ -154,7 +155,7 @@ final class PinGateView extends ScrollView {
         listener.onPinSubmitted(pin, confirmation);
     }
 
-    private EditText pinField(MainActivity activity, String hint) {
+    private EditText pinField(Activity activity, String hint) {
         EditText input = new EditText(activity);
         input.setSingleLine(true);
         input.setHint(hint);
@@ -170,7 +171,7 @@ final class PinGateView extends ScrollView {
         return input;
     }
 
-    private Button button(MainActivity activity, String label, int fill) {
+    private Button button(Activity activity, String label, int fill) {
         Button button = new Button(activity);
         button.setText(label);
         button.setTextColor(Color.WHITE);
@@ -189,11 +190,11 @@ final class PinGateView extends ScrollView {
         return shape;
     }
 
-    private LinearLayout.LayoutParams fieldParams(MainActivity activity) {
+    private LinearLayout.LayoutParams fieldParams(Activity activity) {
         return new LinearLayout.LayoutParams(-1, dp(activity, 56));
     }
 
-    private int dp(MainActivity activity, int value) {
+    private int dp(Activity activity, int value) {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 }
