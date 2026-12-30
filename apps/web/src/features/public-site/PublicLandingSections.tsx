@@ -42,17 +42,9 @@ import type { PublicPortfolioItem } from "@/features/public-site/public-portfoli
 import type { PublicServicePrice } from "@/features/public-site/public-service-prices.api"
 import {
   formatPromotionEndDate,
+  formatRubleAmount,
   isServicePromotionActive,
 } from "@/lib/servicePricing"
-
-const formatRubleAmount = (kopecks: string) => {
-  const amount = BigInt(kopecks)
-  const rubles = new Intl.NumberFormat("ru-RU").format(amount / 100n)
-  const remainder = amount % 100n
-  return remainder === 0n
-    ? `${rubles} ₽`
-    : `${rubles},${remainder.toString().padStart(2, "0")} ₽`
-}
 
 const findPortfolioUrl = (description: string) => {
   const match = description.match(

@@ -4,6 +4,15 @@ export type ServicePriceWithPromotion = {
   promotionEndsOn: string | null
 }
 
+export const formatRubleAmount = (kopecks: string) => {
+  const amount = BigInt(kopecks)
+  const rubles = new Intl.NumberFormat("ru-RU").format(amount / 100n)
+  const remainder = amount % 100n
+  return remainder === 0n
+    ? `${rubles} ₽`
+    : `${rubles},${remainder.toString().padStart(2, "0")} ₽`
+}
+
 const moscowDateKey = (date: Date) => {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Moscow",

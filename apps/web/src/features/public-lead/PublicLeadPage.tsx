@@ -3,6 +3,8 @@ import { useState } from "react"
 
 import { PublicLeadForm } from "@/features/public-lead/PublicLeadForm"
 import { getPublicHomepageAnnouncement } from "@/features/homepage-announcement/homepage-announcement.api"
+import { HomepagePromotion } from "@/features/public-site/HomepagePromotion"
+import { applyHomepagePromotion } from "@/features/public-site/homepagePromotion"
 import {
   preventPublicTextCopy,
   PublicBackToTop,
@@ -40,20 +42,26 @@ export const PublicLeadPage = () => {
     retry: 1,
   })
   const prices = pricesQuery.data?.items ?? []
+  const displayPrices = applyHomepagePromotion(prices)
   const portfolioItems = portfolioQuery.data?.items ?? []
 
   return (
     <main className="public-site" onCopy={preventPublicTextCopy}>
       <PublicHero />
+      <HomepagePromotion
+        items={displayPrices}
+        isLoading={pricesQuery.isPending}
+        isError={pricesQuery.isError}
+      />
       <PublicServicePrices
-        items={prices}
+        items={displayPrices}
         announcement={announcementQuery.data?.announcement ?? null}
         isLoading={pricesQuery.isPending}
         isError={pricesQuery.isError}
         onChoose={setSelectedService}
       />
       <PublicFormatsSection
-        items={prices}
+        items={displayPrices}
         isLoading={pricesQuery.isPending}
         isError={pricesQuery.isError}
         onChoose={setSelectedService}
