@@ -1996,6 +1996,36 @@ body:has(.workspace-shell) {
 .public-header-phone svg {
   width: 16px;
   height: 16px;
+  transform-origin: center;
+  animation: public-phone-nudge 4.8s ease-in-out infinite;
+}
+
+@keyframes public-phone-nudge {
+  0%,
+  92%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  93% {
+    transform: rotate(-8deg);
+  }
+
+  94% {
+    transform: rotate(7deg);
+  }
+
+  95% {
+    transform: rotate(-5deg);
+  }
+
+  96% {
+    transform: rotate(3deg);
+  }
+
+  97% {
+    transform: rotate(0deg);
+  }
 }
 
 .public-hero-content {
