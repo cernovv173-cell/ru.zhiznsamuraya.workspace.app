@@ -1066,6 +1066,11 @@ export const revokeProjectPortal = async (projectId: string) => {
   })
 }
 
+export type PublicProjectPortalHoliday = {
+  bannerText: string
+  faqItems: Array<{ id: string; question: string; answer: string }>
+}
+
 export type PublicProjectPortal = {
   title: string
   status: WorkspaceProject["status"]
@@ -1128,10 +1133,15 @@ export const getPublicProjectPortal = async (
   signal?: AbortSignal
 ) =>
   requireData(
-    await fetchJson<{ project: PublicProjectPortal; expiresAt: string }>(
-      "/api/public/portals/lookup",
-      { method: "POST", body: { token }, signal }
-    )
+    await fetchJson<{
+      project: PublicProjectPortal
+      expiresAt: string
+      holiday: PublicProjectPortalHoliday | null
+    }>("/api/public/portals/lookup", {
+      method: "POST",
+      body: { token },
+      signal,
+    })
   )
 
 export const downloadPublicPortalFile = (token: string, fileId: string) =>

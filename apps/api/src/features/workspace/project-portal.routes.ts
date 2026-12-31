@@ -6,6 +6,7 @@ import type { AppConfig } from "../../lib/config.js";
 import type { DatabaseClient } from "../../lib/database/database.js";
 import { HttpError } from "../../lib/http/http-error.js";
 import { validateRequest } from "../../lib/http/validate-request.js";
+import { getActiveHolidayPortalPresentation } from "./homepage-announcement.routes.js";
 import { getProjectOperationsDatabase } from "./project-operations.shared.js";
 
 const projectParamsSchema = z.object({ projectId: z.uuid() });
@@ -124,10 +125,12 @@ export const createPublicProjectPortalRouter = ({
   database,
   storage,
   fetcher = fetch,
+  now = () => new Date(),
 }: {
   readonly database?: DatabaseClient;
   readonly storage: AppConfig["storage"];
   readonly fetcher?: typeof fetch;
+  readonly now?: () => Date;
 }): Router => {
   const router = Router();
   router.use(addPublicSecurityHeaders);
@@ -139,14 +142,14 @@ export const createPublicProjectPortalRouter = ({
       const { token } = response.locals.input.body as z.infer<
         typeof lookupSchema
       >;
-      const now = new Date();
+      const currentTime = now();
       const share = await getProjectOperationsDatabase(
         database,
       ).workspaceProjectPortalShare.findFirst({
         where: {
           tokenHash: hashToken(token),
           revokedAt: null,
-          expiresAt: { gt: now },
+          expiresAt: { gt: currentTime },
         },
         select: {
           project: {
@@ -264,7 +267,12 @@ export const createPublicProjectPortalRouter = ({
         (sum, payment) => sum + payment.amountKopecks,
         0n,
       );
+      const holiday = await getActiveHolidayPortalPresentation(
+        database,
+        currentTime,
+      );
       response.json({
+        holiday,
         project: {
           title: share.project.title,
           status: share.project.status,

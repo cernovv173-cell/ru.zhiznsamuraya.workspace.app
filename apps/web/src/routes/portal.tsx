@@ -14,12 +14,14 @@ import {
 import { BrandMark } from "@/components/BrandMark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { PortalHolidaySection } from "@/features/workspace/PortalHolidaySection"
 import {
   downloadPublicPortalFile,
   formatDate,
   formatDateTime,
   getPublicProjectPortal,
   type PublicProjectPortal,
+  type PublicProjectPortalHoliday,
 } from "@/features/workspace/workspace.api"
 
 const statusLabels: Record<PublicProjectPortal["status"], string> = {
@@ -64,6 +66,9 @@ const PortalPage = () => {
     typeof window === "undefined" ? "" : window.location.hash.slice(1)
   )
   const [project, setProject] = useState<PublicProjectPortal | null>(null)
+  const [holiday, setHoliday] = useState<PublicProjectPortalHoliday | null>(
+    null
+  )
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
   const [loading, setLoading] = useState(Boolean(token))
   const [error, setError] = useState<string | null>(null)
@@ -83,6 +88,7 @@ const PortalPage = () => {
     getPublicProjectPortal(token, controller.signal)
       .then((result) => {
         setProject(result.project)
+        setHoliday(result.holiday)
         setExpiresAt(result.expiresAt)
       })
       .catch((reason: unknown) => {
@@ -190,6 +196,9 @@ const PortalPage = () => {
             )}
             {project && !loading && !error && (
               <>
+                {holiday && (
+                  <PortalHolidaySection project={project} holiday={holiday} />
+                )}
                 <section
                   className="grid gap-3 sm:grid-cols-2"
                   aria-label="Сведения о проекте"

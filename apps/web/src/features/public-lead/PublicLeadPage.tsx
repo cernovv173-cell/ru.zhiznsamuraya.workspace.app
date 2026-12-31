@@ -4,6 +4,7 @@ import { useState } from "react"
 import { PublicLeadForm } from "@/features/public-lead/PublicLeadForm"
 import { getPublicHomepageAnnouncement } from "@/features/homepage-announcement/homepage-announcement.api"
 import { HomepagePromotion } from "@/features/public-site/HomepagePromotion"
+import { PublicSeasonalShowcase } from "@/features/public-site/PublicSeasonalShowcase"
 import {
   PublicArticlesSection,
   PublicReviewsSection,
@@ -56,6 +57,16 @@ export const PublicLeadPage = () => {
         items={displayPrices}
         isLoading={pricesQuery.isPending}
         isError={pricesQuery.isError}
+      />
+      <PublicSeasonalShowcase
+        holidayActive={Boolean(announcementQuery.data?.holiday)}
+        services={prices}
+        servicesLoading={pricesQuery.isPending}
+        servicesError={pricesQuery.isError}
+        portfolio={portfolioItems}
+        portfolioLoading={portfolioQuery.isPending}
+        portfolioError={portfolioQuery.isError}
+        onChooseService={setSelectedService}
       />
       <PublicServicePrices
         items={displayPrices}

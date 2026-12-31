@@ -9,12 +9,18 @@ import {
   MonitorSmartphone,
   PanelsTopLeft,
   Phone,
+  Snowflake,
   Sparkles,
 } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
 
 import { BrandMark } from "@/components/BrandMark"
 import { PublicHomepageAnnouncement } from "@/features/homepage-announcement/PublicHomepageAnnouncement"
-import type { PublicHomepageAnnouncement as Announcement } from "@/features/homepage-announcement/homepage-announcement.api"
+import {
+  getPublicHomepageAnnouncement,
+  type PublicHomepageAnnouncement as Announcement,
+  type PublicHomepageHolidayPresentation,
+} from "@/features/homepage-announcement/homepage-announcement.api"
 import { SakuraBackground } from "@/components/SakuraBackground"
 import {
   Accordion,
@@ -82,29 +88,76 @@ const SectionIntro = ({
   </ScrollReveal>
 )
 
-export const PublicHeader = () => (
-  <header className="public-header">
-    <a className="public-brand" href="#top" aria-label="Жизнь самурая — наверх">
-      <BrandMark className="brand-symbol-small" />
-      <span>
-        <strong>Жизнь самурая</strong>
-        <small>Создание сайтов</small>
-      </span>
-    </a>
-    <nav className="public-nav" aria-label="Основная навигация">
-      <a href="#services">Услуги и цены</a>
-      <a href="#formats">Форматы</a>
-      <a href="#portfolio">Примеры работ</a>
-      <a href="#reviews">Отзывы</a>
-      <a href="#process">Как работаем</a>
-      <a href="#articles">Статьи</a>
-      <a href="#faq">Вопросы</a>
-    </nav>
-    <a className="public-header-phone" href={`tel:${publicPhoneNumber}`}>
-      <Phone aria-hidden="true" />
-      <span>{publicPhoneDisplay}</span>
-    </a>
-  </header>
+export const PublicHeader = () => {
+  const holidayQuery = useQuery({
+    queryKey: ["public-homepage-announcement"],
+    queryFn: getPublicHomepageAnnouncement,
+    staleTime: 30_000,
+    retry: 1,
+  })
+  const holiday = holidayQuery.data?.holiday ?? null
+
+  return (
+    <>
+      <header
+        className={`public-header ${holiday ? "public-header--holiday" : ""}`}
+      >
+        <a
+          className="public-brand"
+          href="#top"
+          aria-label="Жизнь самурая — наверх"
+        >
+          <BrandMark className="brand-symbol-small" />
+          <span>
+            <strong>Жизнь самурая</strong>
+            <small>Создание сайтов</small>
+          </span>
+        </a>
+        <nav className="public-nav" aria-label="Основная навигация">
+          <a href="#services">Услуги и цены</a>
+          <a href="#formats">Форматы</a>
+          <a href="#portfolio">Примеры работ</a>
+          <a href="#reviews">Отзывы</a>
+          <a href="#process">Как работаем</a>
+          <a href="#articles">Статьи</a>
+          <a href="#faq">Вопросы</a>
+        </nav>
+        <a className="public-header-phone" href={`tel:${publicPhoneNumber}`}>
+          <Phone aria-hidden="true" />
+          <span>{publicPhoneDisplay}</span>
+        </a>
+        {holiday ? (
+          <Sparkles
+            className="public-header-holiday-sparkle"
+            aria-hidden="true"
+          />
+        ) : null}
+      </header>
+      {holiday ? <PublicHolidayBanner holiday={holiday} /> : null}
+    </>
+  )
+}
+
+const PublicHolidayBanner = ({
+  holiday,
+}: {
+  holiday: PublicHomepageHolidayPresentation
+}) => (
+  <aside className="public-holiday-banner" aria-label="Новогоднее объявление">
+    <div className="public-holiday-banner-message">
+      <Snowflake aria-hidden="true" />
+      <p>{holiday.bannerText}</p>
+    </div>
+    {holiday.workScheduleText ? (
+      <div className="public-holiday-banner-schedule">
+        <Clock3 aria-hidden="true" />
+        <p>
+          <strong>График работы</strong>
+          <span>{holiday.workScheduleText}</span>
+        </p>
+      </div>
+    ) : null}
+  </aside>
 )
 
 export const PublicHero = () => (

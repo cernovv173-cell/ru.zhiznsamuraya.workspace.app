@@ -70,6 +70,7 @@ const createFixture = () => {
   const shares: Array<Record<string, any>> = [];
 
   const database = {
+    appSetting: { findUnique: async () => null },
     workspaceProject: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         where.id === projectId ? { id: projectId } : null,

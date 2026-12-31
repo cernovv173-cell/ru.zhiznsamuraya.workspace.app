@@ -7,6 +7,7 @@ import { validateRequest } from "../../lib/http/validate-request.js";
 import { getProjectOperationsDatabase } from "./project-operations.shared.js";
 
 const settingKey = "public-homepage-announcement";
+const holidaySettingKey = "public-holiday-presentation";
 const timeZone = "Europe/Moscow";
 const afterDeadlineSchema = z.enum(["show-complete", "hide"]);
 const announcementValueSchema = z.object({
@@ -18,6 +19,12 @@ const announcementValueSchema = z.object({
     .nullable(),
   afterDeadline: afterDeadlineSchema,
 });
+const holidayFaqItemSchema = z.object({
+  id: z.uuid(),
+  question: z.string().trim().min(1).max(180),
+  answer: z.string().trim().min(1).max(1500),
+});
+const holidayFaqItemsSchema = z.array(holidayFaqItemSchema).max(12).default([]);
 const updateBodySchema = z
   .object({
     enabled: z.boolean(),
@@ -45,8 +52,76 @@ const updateBodySchema = z
     }
   });
 
+const holidayPresentationValueSchema = z.object({
+  enabled: z.boolean(),
+  portalEnabled: z.boolean().default(true),
+  bannerText: z.string().trim().max(240),
+  workScheduleText: z.string().trim().max(1000),
+  faqItems: holidayFaqItemsSchema,
+  startsAt: z
+    .string()
+    .refine((value) => Number.isFinite(Date.parse(value)))
+    .nullable(),
+  endsAt: z
+    .string()
+    .refine((value) => Number.isFinite(Date.parse(value)))
+    .nullable(),
+});
+const holidayPresentationUpdateSchema = z
+  .object({
+    enabled: z.boolean(),
+    portalEnabled: z.boolean().default(true),
+    bannerText: z.string().trim().max(240),
+    workScheduleText: z.string().trim().max(1000),
+    faqItems: holidayFaqItemsSchema,
+    startsLocal: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u)
+      .nullable(),
+    endsLocal: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u)
+      .nullable(),
+  })
+  .superRefine((input, context) => {
+    if (input.enabled && !input.bannerText) {
+      context.addIssue({
+        code: "custom",
+        path: ["bannerText"],
+        message: "Введите текст праздничной плашки.",
+      });
+    }
+    if (input.enabled && !input.startsLocal) {
+      context.addIssue({
+        code: "custom",
+        path: ["startsLocal"],
+        message: "Укажите дату начала показа.",
+      });
+    }
+    if (input.enabled && !input.endsLocal) {
+      context.addIssue({
+        code: "custom",
+        path: ["endsLocal"],
+        message: "Укажите дату отключения.",
+      });
+    }
+    if (
+      input.enabled &&
+      input.startsLocal &&
+      input.endsLocal &&
+      input.startsLocal >= input.endsLocal
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["endsLocal"],
+        message: "Дата отключения должна быть позже даты начала.",
+      });
+    }
+  });
+
 type AnnouncementValue = z.infer<typeof announcementValueSchema>;
 type AfterDeadline = z.infer<typeof afterDeadlineSchema>;
+type HolidayPresentationValue = z.infer<typeof holidayPresentationValueSchema>;
 
 const defaultAnnouncement: AnnouncementValue = {
   enabled: false,
@@ -131,6 +206,57 @@ export const moscowLocalDateTimeToIso = (value: string) => {
   return new Date(timestamp).toISOString();
 };
 
+const defaultHolidayPresentation: HolidayPresentationValue = {
+  enabled: true,
+  portalEnabled: true,
+  bannerText: "С Новым годом!",
+  workScheduleText: "",
+  faqItems: [],
+  startsAt: "2026-12-30T21:00:00.000Z",
+  endsAt: "2027-01-14T21:00:00.000Z",
+};
+
+const readHolidayPresentation = async (database?: DatabaseClient) => {
+  const client = getProjectOperationsDatabase(database);
+  const setting = await client.appSetting.findUnique({
+    where: { key: holidaySettingKey },
+    select: { value: true, updatedAt: true },
+  });
+  if (!setting) return { holiday: defaultHolidayPresentation, updatedAt: null };
+
+  const parsed = holidayPresentationValueSchema.safeParse(setting.value);
+  if (!parsed.success) {
+    throw new HttpError(
+      500,
+      "INVALID_STORED_HOLIDAY_PRESENTATION",
+      "Не удалось прочитать праздничные настройки сайта.",
+    );
+  }
+  return { holiday: parsed.data, updatedAt: setting.updatedAt.toISOString() };
+};
+
+export const getActiveHolidayPortalPresentation = async (
+  database?: DatabaseClient,
+  now = new Date(),
+) => {
+  const { holiday } = await readHolidayPresentation(database);
+  const currentTime = now.getTime();
+  const holidayIsActive =
+    holiday.portalEnabled &&
+    holiday.enabled &&
+    Boolean(holiday.bannerText) &&
+    Boolean(holiday.startsAt) &&
+    Boolean(holiday.endsAt) &&
+    Date.parse(holiday.startsAt ?? "") <= currentTime &&
+    currentTime < Date.parse(holiday.endsAt ?? "");
+
+  if (!holidayIsActive) return null;
+  return {
+    bannerText: holiday.bannerText,
+    faqItems: holiday.faqItems,
+  };
+};
+
 const readAnnouncement = async (database?: DatabaseClient) => {
   const client = getProjectOperationsDatabase(database);
   const setting = await client.appSetting.findUnique({
@@ -169,25 +295,45 @@ export const createPublicHomepageAnnouncementRouter = ({
   });
 
   router.get("/", async (_request, response) => {
-    const { announcement } = await readAnnouncement(database);
-    if (!announcement.enabled || !announcement.text || !announcement.targetAt) {
-      response.json({ announcement: null });
-      return;
-    }
-
-    const completed = Date.parse(announcement.targetAt) <= now().getTime();
-    if (completed && announcement.afterDeadline === "hide") {
-      response.json({ announcement: null });
-      return;
-    }
+    const [{ announcement }, { holiday }] = await Promise.all([
+      readAnnouncement(database),
+      readHolidayPresentation(database),
+    ]);
+    const announcementIsComplete =
+      announcement.enabled &&
+      Boolean(announcement.text) &&
+      Boolean(announcement.targetAt) &&
+      Date.parse(announcement.targetAt ?? "") <= now().getTime();
+    const publicAnnouncement =
+      !announcement.enabled || !announcement.text || !announcement.targetAt
+        ? null
+        : announcementIsComplete && announcement.afterDeadline === "hide"
+          ? null
+          : {
+              text: announcement.text,
+              targetAt: announcement.targetAt,
+              completed: announcementIsComplete,
+              hideAfterDeadline: announcement.afterDeadline === "hide",
+            };
+    const currentTime = now().getTime();
+    const holidayIsActive =
+      holiday.enabled &&
+      Boolean(holiday.bannerText) &&
+      Boolean(holiday.startsAt) &&
+      Boolean(holiday.endsAt) &&
+      Date.parse(holiday.startsAt ?? "") <= currentTime &&
+      currentTime < Date.parse(holiday.endsAt ?? "");
 
     response.json({
-      announcement: {
-        text: announcement.text,
-        targetAt: announcement.targetAt,
-        completed,
-        hideAfterDeadline: announcement.afterDeadline === "hide",
-      },
+      announcement: publicAnnouncement,
+      holiday: holidayIsActive
+        ? {
+            bannerText: holiday.bannerText,
+            workScheduleText: holiday.workScheduleText,
+            startsAt: holiday.startsAt,
+            endsAt: holiday.endsAt,
+          }
+        : null,
     });
   });
 
@@ -204,6 +350,52 @@ export const createHomepageAnnouncementAdminRouter = ({
   router.get("/homepage-announcement", async (_request, response) => {
     response.json(await readAnnouncement(database));
   });
+
+  router.get("/homepage-holiday-presentation", async (_request, response) => {
+    response.json(await readHolidayPresentation(database));
+  });
+
+  router.put(
+    "/homepage-holiday-presentation",
+    validateRequest({ body: holidayPresentationUpdateSchema }),
+    async (_request, response) => {
+      const input = response.locals.input.body as z.infer<
+        typeof holidayPresentationUpdateSchema
+      >;
+      const value: HolidayPresentationValue = {
+        enabled: input.enabled,
+        portalEnabled: input.portalEnabled,
+        bannerText: input.bannerText,
+        workScheduleText: input.workScheduleText,
+        faqItems: input.faqItems,
+        startsAt: input.startsLocal
+          ? moscowLocalDateTimeToIso(input.startsLocal)
+          : null,
+        endsAt: input.endsLocal
+          ? moscowLocalDateTimeToIso(input.endsLocal)
+          : null,
+      };
+      const client = getProjectOperationsDatabase(database);
+      const setting = await client.appSetting.upsert({
+        where: { key: holidaySettingKey },
+        create: { key: holidaySettingKey, value },
+        update: { value },
+        select: { value: true, updatedAt: true },
+      });
+      const parsed = holidayPresentationValueSchema.safeParse(setting.value);
+      if (!parsed.success) {
+        throw new HttpError(
+          500,
+          "INVALID_STORED_HOLIDAY_PRESENTATION",
+          "Не удалось сохранить праздничные настройки сайта.",
+        );
+      }
+      response.json({
+        holiday: parsed.data,
+        updatedAt: setting.updatedAt.toISOString(),
+      });
+    },
+  );
 
   router.put(
     "/homepage-announcement",

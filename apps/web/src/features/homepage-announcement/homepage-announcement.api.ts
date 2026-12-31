@@ -9,6 +9,13 @@ export type PublicHomepageAnnouncement = {
   hideAfterDeadline: boolean
 }
 
+export type PublicHomepageHolidayPresentation = {
+  bannerText: string
+  workScheduleText: string
+  startsAt: string
+  endsAt: string
+}
+
 export type HomepageAnnouncementSettings = {
   enabled: boolean
   text: string
@@ -28,10 +35,42 @@ export type HomepageAnnouncementInput = {
   afterDeadline: HomepageAnnouncementAfterDeadline
 }
 
+export type HomepageHolidayFaqItem = {
+  id: string
+  question: string
+  answer: string
+}
+
+export type HomepageHolidayPresentationSettings = {
+  enabled: boolean
+  portalEnabled: boolean
+  bannerText: string
+  workScheduleText: string
+  faqItems: HomepageHolidayFaqItem[]
+  startsAt: string | null
+  endsAt: string | null
+}
+
+export type HomepageHolidayPresentationResponse = {
+  holiday: HomepageHolidayPresentationSettings
+  updatedAt: string | null
+}
+
+export type HomepageHolidayPresentationInput = {
+  enabled: boolean
+  portalEnabled: boolean
+  bannerText: string
+  workScheduleText: string
+  faqItems: HomepageHolidayFaqItem[]
+  startsLocal: string | null
+  endsLocal: string | null
+}
+
 export const getPublicHomepageAnnouncement = () =>
-  fetchJson<{ announcement: PublicHomepageAnnouncement | null }>(
-    "/api/public/homepage-announcement"
-  )
+  fetchJson<{
+    announcement: PublicHomepageAnnouncement | null
+    holiday: PublicHomepageHolidayPresentation | null
+  }>("/api/public/homepage-announcement")
 
 export const getHomepageAnnouncementSettings = () =>
   fetchJson<HomepageAnnouncementSettingsResponse>(
@@ -43,5 +82,18 @@ export const saveHomepageAnnouncementSettings = (
 ) =>
   fetchJson<HomepageAnnouncementSettingsResponse>(
     "/api/workspace/homepage-announcement",
+    { method: "PUT", body: input }
+  )
+
+export const getHomepageHolidayPresentationSettings = () =>
+  fetchJson<HomepageHolidayPresentationResponse>(
+    "/api/workspace/homepage-holiday-presentation"
+  )
+
+export const saveHomepageHolidayPresentationSettings = (
+  input: HomepageHolidayPresentationInput
+) =>
+  fetchJson<HomepageHolidayPresentationResponse>(
+    "/api/workspace/homepage-holiday-presentation",
     { method: "PUT", body: input }
   )
