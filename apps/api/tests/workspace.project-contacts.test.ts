@@ -70,6 +70,7 @@ const createMemoryDatabase = () => {
     close: async () => undefined,
     client: {
       workspaceClient: { findMany: async () => [] },
+      workspaceAuditEvent: { create: async () => ({}) },
       workspaceProject: {
         findMany: async () => [
           {

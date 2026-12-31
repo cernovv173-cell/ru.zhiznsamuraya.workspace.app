@@ -4,6 +4,15 @@ export type PublicLeadInput = {
   name: string
   phone: string
   task: string
+  servicePriceItemId: string | null
+  brief: {
+    pageCount: number
+    featureCount: number
+    integrationCount: number
+    business: string
+    materials: string
+    requestedTimeline: string
+  }
   consent: true
   website: string
   utmSource?: "vk" | "max"

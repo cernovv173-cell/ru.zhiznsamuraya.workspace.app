@@ -4,6 +4,7 @@ import type { DatabaseClient } from "../../lib/database/database.js";
 import { getProjectOperationsDatabase } from "./project-operations.shared.js";
 
 const publicItemSelect = {
+  id: true,
   title: true,
   category: true,
   description: true,
@@ -61,6 +62,7 @@ export const createPublicServicePricesRouter = ({
           item.promotionPriceKopecks !== null &&
           isPromotionActive(item.promotionEndsOn);
         return {
+          id: item.id,
           title: item.title,
           category: item.category,
           description: item.description,

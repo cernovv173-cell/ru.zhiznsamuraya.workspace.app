@@ -10,7 +10,9 @@ import { requireAdmin, requireWorkspaceRole } from "../auth/auth.security.js";
 import { createAndroidUpdatesRouter } from "./android-updates.routes.js";
 import { createAuditLogger, createAuditRouter } from "./audit.routes.js";
 import { normalizePhoneKey } from "./client-identity.js";
+import { createDashboardSummaryRouter } from "./dashboard-summary.routes.js";
 import { createHomepageAnnouncementAdminRouter } from "./homepage-announcement.routes.js";
+import { createLeadEstimateAdminRouter } from "./lead-estimate.routes.js";
 import { createOfflineSnapshotRouter } from "./offline.routes.js";
 import { createOrderTrackingAdminRouter } from "./order-tracking.routes.js";
 import { createPortfolioRouter } from "./portfolio.routes.js";
@@ -73,6 +75,7 @@ const clientBodySchema = z.object({
   contactPreference: contactPreferenceSchema.default("PHONE"),
   status: clientStatusSchema.default("LEAD"),
   notes: z.string().trim().max(3000).default(""),
+  assignedTo: z.string().trim().min(1).max(64).nullable().default(null),
   nextContactAction: z.string().trim().max(500).default(""),
   nextContactAt: isoDateSchema.nullable().default(null),
 });
@@ -103,6 +106,7 @@ const clientInteractionBodySchema = z.object({
   channel: clientInteractionChannelSchema,
   summary: z.string().trim().min(1).max(2000),
   occurredAt: isoDateSchema,
+  clientMutationId: z.uuid().optional(),
 });
 const clientInteractionSelect = {
   id: true,
@@ -110,6 +114,12 @@ const clientInteractionSelect = {
   type: true,
   channel: true,
   summary: true,
+  servicePriceItemId: true,
+  serviceTitleSnapshot: true,
+  brief: true,
+  preliminaryAmountKopecks: true,
+  preliminaryWorkDays: true,
+  clientMutationId: true,
   occurredAt: true,
   createdAt: true,
 } as const;
@@ -125,11 +135,30 @@ const clientSelect = {
   contactPreference: true,
   status: true,
   notes: true,
+  assignedTo: true,
   nextContactAction: true,
   nextContactAt: true,
   createdAt: true,
   updatedAt: true,
 } as const;
+
+const clientSummarySelect = {
+  ...clientSelect,
+  interactions: {
+    where: { serviceTitleSnapshot: { not: null } },
+    orderBy: { occurredAt: "desc" },
+    take: 1,
+    select: { serviceTitleSnapshot: true },
+  },
+} as const;
+
+const serializeClientInteraction = <
+  T extends { preliminaryAmountKopecks: bigint | null },
+>(interaction: T) => ({
+  ...interaction,
+  preliminaryAmountKopecks:
+    interaction.preliminaryAmountKopecks?.toString() ?? null,
+});
 
 const projectBodySchema = z.object({
   clientId: z.uuid(),
@@ -333,7 +362,7 @@ export const createWorkspaceRouter = ({
     const client = getDatabase(database);
     const [clients, projects] = await Promise.all([
       client.workspaceClient.findMany({
-        select: clientSelect,
+        select: clientSummarySelect,
         orderBy: [{ updatedAt: "desc" }, { name: "asc" }],
       }),
       client.workspaceProject.findMany({
@@ -397,7 +426,10 @@ export const createWorkspaceRouter = ({
     ]);
 
     response.json({
-      clients,
+      clients: clients.map(({ interactions, ...clientRecord }) => ({
+        ...clientRecord,
+        lastRequestedService: interactions[0]?.serviceTitleSnapshot ?? null,
+      })),
       projects: projects.map((project) => {
         const { client: relatedClient, portalShare, ...projectData } = project;
         const files = (project.files ?? []).map((file) => ({
@@ -480,6 +512,25 @@ export const createWorkspaceRouter = ({
         typeof clientBodySchema
       >;
       const phoneKey = normalizePhoneKey(input.phone);
+      if (
+        input.assignedTo &&
+        input.assignedTo.toLowerCase() !== auth.username.toLowerCase()
+      ) {
+        const assignee = await getDatabase(database).workspaceAdminUser.findUnique({
+          where: { username: input.assignedTo },
+          select: { active: true },
+        });
+        if (!assignee?.active) {
+          next(
+            new HttpError(
+              400,
+              "INVALID_CLIENT_ASSIGNEE",
+              "Выберите активного пользователя команды.",
+            ),
+          );
+          return;
+        }
+      }
       if (phoneKey.replace(/\D/gu, "").length < 4) {
         next(
           new HttpError(
@@ -530,6 +581,25 @@ export const createWorkspaceRouter = ({
       >;
       const phoneKey =
         input.phone === undefined ? undefined : normalizePhoneKey(input.phone);
+      if (
+        input.assignedTo &&
+        input.assignedTo.toLowerCase() !== auth.username.toLowerCase()
+      ) {
+        const assignee = await getDatabase(database).workspaceAdminUser.findUnique({
+          where: { username: input.assignedTo },
+          select: { active: true },
+        });
+        if (!assignee?.active) {
+          next(
+            new HttpError(
+              400,
+              "INVALID_CLIENT_ASSIGNEE",
+              "Выберите активного пользователя команды.",
+            ),
+          );
+          return;
+        }
+      }
       if (phoneKey && phoneKey.replace(/\D/gu, "").length < 4) {
         next(
           new HttpError(
@@ -603,7 +673,7 @@ export const createWorkspaceRouter = ({
         orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
         select: clientInteractionSelect,
       });
-      response.json({ interactions });
+      response.json({ interactions: interactions.map(serializeClientInteraction) });
     },
   );
 
@@ -629,15 +699,49 @@ export const createWorkspaceRouter = ({
         next(new HttpError(404, "CLIENT_NOT_FOUND", "Клиент не найден."));
         return;
       }
-      const interaction = await client.workspaceClientInteraction.create({
-        data: {
-          clientId,
-          ...input,
-          occurredAt: new Date(input.occurredAt),
-        },
-        select: clientInteractionSelect,
-      });
-      response.status(201).json({ interaction });
+      if (input.clientMutationId) {
+        const previous = await client.workspaceClientInteraction.findUnique({
+          where: { clientMutationId: input.clientMutationId },
+          select: clientInteractionSelect,
+        });
+        if (previous) {
+          if (previous.clientId !== clientId) {
+            next(
+              new HttpError(
+                409,
+                "CLIENT_MUTATION_ID_CONFLICT",
+                "Этот офлайн-черновик уже привязан к другой карточке.",
+              ),
+            );
+            return;
+          }
+          response.json({ interaction: serializeClientInteraction(previous) });
+          return;
+        }
+      }
+      try {
+        const interaction = await client.workspaceClientInteraction.create({
+          data: {
+            clientId,
+            ...input,
+            occurredAt: new Date(input.occurredAt),
+          },
+          select: clientInteractionSelect,
+        });
+        response.status(201).json({ interaction: serializeClientInteraction(interaction) });
+      } catch (error) {
+        if (hasUniqueError(error) && input.clientMutationId) {
+          const previous = await client.workspaceClientInteraction.findUnique({
+            where: { clientMutationId: input.clientMutationId },
+            select: clientInteractionSelect,
+          });
+          if (previous?.clientId === clientId) {
+            response.json({ interaction: serializeClientInteraction(previous) });
+            return;
+          }
+        }
+        next(error);
+      }
     },
   );
 
@@ -1343,6 +1447,8 @@ export const createWorkspaceRouter = ({
   );
 
   router.use(createTeamRouter({ database, ownerUsername: auth.username }));
+  router.use(createDashboardSummaryRouter({ database }));
+  router.use(createLeadEstimateAdminRouter({ database }));
   router.use(createSearchRouter({ database }));
   router.use(createOfflineSnapshotRouter({ database }));
   router.use(createProjectWorkflowRouter({ database }));

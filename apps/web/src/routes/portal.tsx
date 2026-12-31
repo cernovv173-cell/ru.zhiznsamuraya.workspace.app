@@ -221,6 +221,25 @@ const PortalPage = () => {
                   </div>
                 </section>
 
+                {project.stages.length > 0 && (
+                  <section className="grid gap-3 rounded-xl border border-border/70 bg-muted/10 p-4" aria-labelledby="portal-stages">
+                    <h2 id="portal-stages" className="font-semibold">Этапы проекта</h2>
+                    <ol className="grid gap-2">
+                      {project.stages.map((stage, index) => (
+                        <li key={stage.id} className="flex items-center gap-3 rounded-lg bg-background/70 px-3 py-2.5">
+                          <span className={stage.status === "DONE" ? "grid size-7 place-items-center rounded-full bg-emerald-100 text-emerald-700" : "grid size-7 place-items-center rounded-full bg-muted text-muted-foreground"}>
+                            {stage.status === "DONE" ? <CheckCircle2 size={16} aria-hidden="true" /> : index + 1}
+                          </span>
+                          <span className="min-w-0 flex-1 text-sm font-medium">{stage.title}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {stage.status === "DONE" ? "Готово" : stage.status === "IN_PROGRESS" ? "В работе" : "Дальше"}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
+
                 {project.nextAction && (
                   <section className="grid gap-1 rounded-xl border border-primary/15 bg-primary/5 p-4">
                     <h2 className="font-semibold">Следующий шаг</h2>

@@ -92,6 +92,7 @@ test("public service prices expose only active catalog fields without authentica
     assert.deepEqual(fixture.getFindManyArgs(), {
       where: { active: true },
       select: {
+        id: true,
         title: true,
         category: true,
         description: true,
@@ -105,6 +106,7 @@ test("public service prices expose only active catalog fields without authentica
     assert.deepEqual(await response.json(), {
       items: [
         {
+          id: activeItem.id,
           title: activeItem.title,
           category: activeItem.category,
           description: activeItem.description,

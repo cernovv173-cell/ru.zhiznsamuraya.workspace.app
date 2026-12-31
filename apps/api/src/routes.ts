@@ -3,6 +3,7 @@ import { Router } from "express";
 import { createAuthRouter } from "./features/auth/auth.routes.js";
 import { createSystemRouter } from "./features/system/system.routes.js";
 import { createPublicHomepageAnnouncementRouter } from "./features/workspace/homepage-announcement.routes.js";
+import { createPublicLeadEstimateRouter } from "./features/workspace/lead-estimate.routes.js";
 import { createPublicPortfolioRouter } from "./features/workspace/portfolio.routes.js";
 import {
   createProjectPortalMaxAdminRouter,
@@ -55,6 +56,10 @@ export const createApiRouter = ({
   router.use(
     "/public/leads",
     createPublicLeadRouter({ database: database?.client }),
+  );
+  router.use(
+    "/public/lead-estimate-rules",
+    createPublicLeadEstimateRouter({ database: database?.client }),
   );
   router.use(
     "/public/order-tracking",

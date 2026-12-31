@@ -45,6 +45,7 @@ import {
   formatPromotionEndDate,
   isServicePromotionActive,
 } from "@/lib/servicePricing"
+import { LeadEstimateSettings } from "@/features/workspace/LeadEstimateSettings"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 
 type PriceDraft = Omit<
@@ -469,6 +470,8 @@ const PriceListPage = () => {
         ) : undefined
       }
     >
+      <LeadEstimateSettings />
+
       <Card className="workspace-panel border-primary/20">
         <CardContent className="p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-muted-foreground">

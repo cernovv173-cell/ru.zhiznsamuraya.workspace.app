@@ -64,6 +64,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -614,8 +617,30 @@ public final class NativeAdminActivity extends FragmentActivity {
             if (taskRows.isEmpty()) page.addView(emptyText("Нет задач с такими фильтрами."), matchWrap());
             else for (JSONObject[] row : taskRows) addTaskCard(page, row[0], row[1]);
         } else if ("clients".equals(section)) {
+            if (data.optBoolean("_offline")) {
+                page.addView(label("Открыта защищённая копия с устройства. Изменения сохранятся в очереди и отправятся после восстановления сети.", 13, palette.muted, false), topMargin(matchWrap(), 5));
+            }
             if (canEdit()) addAction(page, "＋ Новый клиент", this::showCreateClientDialog);
-            for (int i = 0; i < clients.length(); i++) addClientCard(page, clients.optJSONObject(i));
+            JSONArray recentIds = offlineStore == null ? new JSONArray() : offlineStore.recentClientIds();
+            Set<String> renderedRecentIds = new HashSet<>();
+            if (recentIds.length() > 0) {
+                addSectionLabel(page, "Недавно открытые заявки · доступны из локальной копии");
+                for (int i = 0; i < recentIds.length(); i++) {
+                    String recentId = recentIds.optString(i, "");
+                    JSONObject recentClient = findClientById(clients, recentId);
+                    if (recentClient != null) {
+                        renderedRecentIds.add(recentId);
+                        addClientCard(page, recentClient);
+                    }
+                }
+            }
+            if (clients.length() > renderedRecentIds.size()) {
+                addSectionLabel(page, renderedRecentIds.isEmpty() ? "Заявки и клиенты" : "Все заявки и клиенты");
+                for (int i = 0; i < clients.length(); i++) {
+                    JSONObject client = clients.optJSONObject(i);
+                    if (client != null && !renderedRecentIds.contains(client.optString("id", ""))) addClientCard(page, client);
+                }
+            }
             if (clients.length() == 0) page.addView(emptyText("Клиентов пока нет."), matchWrap());
         } else if ("finance".equals(section)) {
             BigInteger incoming = BigInteger.ZERO;
@@ -1030,6 +1055,15 @@ public final class NativeAdminActivity extends FragmentActivity {
         page.addView(card, matchWrap());
     }
 
+    private JSONObject findClientById(JSONArray clients, String clientId) {
+        if (clients == null || clientId == null || clientId.isEmpty()) return null;
+        for (int i = 0; i < clients.length(); i++) {
+            JSONObject client = clients.optJSONObject(i);
+            if (client != null && clientId.equals(client.optString("id", ""))) return client;
+        }
+        return null;
+    }
+
     private void addClientCard(LinearLayout page, JSONObject client) {
         if (client == null) return;
         LinearLayout card = cardBox();
@@ -1056,20 +1090,58 @@ public final class NativeAdminActivity extends FragmentActivity {
             mail.setOnClickListener(view -> openContactIntent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(email))));
         }
         if (contact.getChildCount() > 0) card.addView(contact, topMargin(matchWrap(), 9));
+        Button open = button("Открыть заявку · доступно из локальной копии", palette.raised, false);
+        open.setTextColor(palette.text);
+        open.setOnClickListener(view -> showClientDetails(client));
+        card.addView(open, topMargin(matchWrap(), 9));
         LinearLayout actions = horizontal();
         if (canEdit()) {
             Button edit = button("Изменить", palette.raised, false);
             edit.setTextColor(palette.text);
-            actions.addView(edit, new LinearLayout.LayoutParams(0, dp(44), 1f));
+            LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            editParams.leftMargin = dp(6);
+            actions.addView(edit, editParams);
             edit.setOnClickListener(view -> showEditClientDialog(client));
         }
         Button interaction = button("＋ Записать контакт", palette.accent, true);
         LinearLayout.LayoutParams interactionParams = new LinearLayout.LayoutParams(0, dp(44), 1f);
-        if (actions.getChildCount() > 0) interactionParams.leftMargin = dp(8);
+        interactionParams.leftMargin = dp(6);
         actions.addView(interaction, interactionParams);
         interaction.setOnClickListener(view -> showInteractionDialog(client));
         card.addView(actions, topMargin(matchWrap(), 10));
         page.addView(card, matchWrap());
+    }
+
+    private void showClientDetails(JSONObject client) {
+        String clientId = client.optString("id", "");
+        if (offlineStore != null) {
+            try { offlineStore.markClientOpened(clientId); }
+            catch (RuntimeException exception) { toast(errorMessage(exception)); }
+        }
+        List<String> details = new ArrayList<>();
+        addClientDetail(details, "Телефон", client.optString("phone", ""));
+        addClientDetail(details, "Компания", client.optString("company", ""));
+        addClientDetail(details, "Статус", clientStatusLabel(client.optString("status", "LEAD")));
+        addClientDetail(details, "Последняя услуга", client.optString("lastRequestedService", ""));
+        addClientDetail(details, "Следующий шаг", client.optString("nextContactAction", ""));
+        addClientDetail(details, "Заметки", client.optString("notes", ""));
+        StringBuilder messageBuilder = new StringBuilder();
+        for (String detail : details) {
+            if (messageBuilder.length() > 0) messageBuilder.append("\n\n");
+            messageBuilder.append(detail);
+        }
+        String message = messageBuilder.toString();
+        if (message.isEmpty()) message = "В карточке пока нет дополнительных сведений.";
+        new AlertDialog.Builder(this).setTitle(client.optString("name", "Заявка"))
+            .setMessage(message)
+            .setPositiveButton("Записать контакт", (dialog, which) -> showInteractionDialog(client))
+            .setNegativeButton("Закрыть", null)
+            .show();
+    }
+
+    private void addClientDetail(List<String> details, String label, String value) {
+        if (value == null || value.trim().isEmpty() || "null".equals(value)) return;
+        details.add(label + ": " + value.trim());
     }
 
     private void openContactIntent(String action, Uri uri) {
@@ -2073,8 +2145,13 @@ public final class NativeAdminActivity extends FragmentActivity {
         EditText summary = field("Что обсудили?", true);
         showForm("Записать контакт", draftKey("contact", client.optString("id")), Arrays.asList(summary), Collections.emptyList(), () -> {
             JSONObject body = new JSONObject();
-            try { body.put("type", "MESSAGE"); body.put("channel", "OTHER"); body.put("summary", value(summary)); body.put("occurredAt", Instant.now().toString()); }
-            catch (JSONException ignored) { }
+            try {
+                body.put("type", "MESSAGE");
+                body.put("channel", "OTHER");
+                body.put("summary", value(summary));
+                body.put("occurredAt", Instant.now().toString());
+                body.put("clientMutationId", UUID.randomUUID().toString());
+            } catch (JSONException ignored) { }
             runMutation(() -> api.post("/api/workspace/clients/" + client.optString("id") + "/interactions", body), "Контакт добавлен.", () -> showSection("clients"));
         });
     }

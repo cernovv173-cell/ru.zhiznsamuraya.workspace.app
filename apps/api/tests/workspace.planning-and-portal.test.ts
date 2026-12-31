@@ -243,6 +243,7 @@ const createFixture = () => {
             ...project,
             payments: [],
             paymentStages: [],
+            stages: [],
             estimateItems: estimateItems.map(
               ({ id, title, amountKopecks }) => ({
                 id,
@@ -497,6 +498,7 @@ test("estimate rows persist privately and portal links reveal only approved proj
       "paidKopecks",
       "paymentStages",
       "payments",
+      "stages",
       "status",
       "title",
       "totalKopecks",

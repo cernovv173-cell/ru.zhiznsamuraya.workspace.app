@@ -92,6 +92,7 @@ const createMemoryDatabase = () => {
     id: templateId,
     taskTitles: ["Подготовить тексты", "Согласовать первый экран"],
     checkTitles: ["Проверить тексты", "Проверить мобильную версию"],
+    stageTitles: [],
   };
   const checks: StoredCheck[] = defaultCheckTitles.map((title, position) => ({
     id: randomUUID(),
@@ -108,6 +109,7 @@ const createMemoryDatabase = () => {
     check: async () => undefined,
     close: async () => undefined,
     client: {
+      workspaceAuditEvent: { create: async () => ({}) },
       workspaceClient: {
         findMany: async () => [],
         findUnique: async ({ where }: { where: { id: string } }) =>

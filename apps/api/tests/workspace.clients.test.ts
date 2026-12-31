@@ -57,6 +57,7 @@ type StoredInteraction = {
   channel: "PHONE" | "EMAIL" | "TELEGRAM" | "WHATSAPP" | "IN_PERSON" | "OTHER";
   summary: string;
   occurredAt: Date;
+  clientMutationId?: string | null;
   createdAt: Date;
 };
 
@@ -122,6 +123,15 @@ const createMemoryDatabase = () => {
         },
       },
       workspaceClientInteraction: {
+        findUnique: async ({
+          where,
+        }: {
+          where: { clientMutationId: string };
+        }) =>
+          interactions.find(
+            (interaction) =>
+              interaction.clientMutationId === where.clientMutationId,
+          ) ?? null,
         create: async ({
           data,
         }: {
@@ -144,6 +154,7 @@ const createMemoryDatabase = () => {
             ),
       },
       workspaceProject: { findMany: async () => [] },
+      workspaceAuditEvent: { create: async () => ({}) },
     },
   } as unknown as Database;
 
@@ -277,17 +288,20 @@ test("client profile routes validate, persist, update and remain admin-only", as
     assert.equal(invalidInteraction.status, 400);
     assert.equal(interactions.length, 0);
 
+    const clientMutationId = randomUUID();
+    const interactionBody = {
+      type: "CALL",
+      channel: "PHONE",
+      summary: "Согласовали вводные и сроки.",
+      occurredAt: "2026-12-25T12:30:00.000Z",
+      clientMutationId,
+    };
     const interactionResponse = await fetch(
       `${baseUrl}/api/workspace/clients/${created.client.id}/interactions`,
       {
         method: "POST",
         headers: { Cookie: cookie, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "CALL",
-          channel: "PHONE",
-          summary: "Согласовали вводные и сроки.",
-          occurredAt: "2026-12-25T12:30:00.000Z",
-        }),
+        body: JSON.stringify(interactionBody),
       },
     );
     assert.equal(interactionResponse.status, 201);
@@ -300,6 +314,24 @@ test("client profile routes validate, persist, update and remain admin-only", as
       interaction.interaction.summary,
       "Согласовали вводные и сроки.",
     );
+
+    const replayedInteractionResponse = await fetch(
+      `${baseUrl}/api/workspace/clients/${created.client.id}/interactions`,
+      {
+        method: "POST",
+        headers: { Cookie: cookie, "Content-Type": "application/json" },
+        body: JSON.stringify(interactionBody),
+      },
+    );
+    assert.equal(replayedInteractionResponse.status, 200);
+    const replayedInteraction = (await replayedInteractionResponse.json()) as {
+      interaction: StoredInteraction;
+    };
+    assert.equal(
+      replayedInteraction.interaction.id,
+      interaction.interaction.id,
+    );
+    assert.equal(interactions.length, 1);
 
     const historyResponse = await fetch(
       `${baseUrl}/api/workspace/clients/${created.client.id}/interactions`,

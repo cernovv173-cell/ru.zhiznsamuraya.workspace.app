@@ -19,6 +19,8 @@ export type WorkspaceClient = {
   contactPreference: ContactPreference
   status: ClientStatus
   notes: string
+  assignedTo: string | null
+  lastRequestedService?: string | null
   nextContactAction: string
   nextContactAt: string | null
   createdAt: string
@@ -333,6 +335,7 @@ export type ClientInput = Pick<
   | "contactPreference"
   | "status"
   | "notes"
+  | "assignedTo"
   | "nextContactAction"
   | "nextContactAt"
 >
@@ -344,6 +347,7 @@ export type NewClientInteraction = {
   channel: ClientInteractionChannel
   summary: string
   occurredAt: string
+  clientMutationId?: string
 }
 
 export type NewProject = {
@@ -1077,6 +1081,11 @@ export type PublicProjectPortal = {
   deadlineAt: string | null
   nextAction: string
   nextActionAt: string | null
+  stages: Array<{
+    id: string
+    title: string
+    status: "TODO" | "IN_PROGRESS" | "DONE"
+  }>
   totalKopecks: string
   paidKopecks: string
   balanceKopecks: string

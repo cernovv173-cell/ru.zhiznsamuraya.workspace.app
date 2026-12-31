@@ -20,14 +20,21 @@ import {
 } from "@/features/public-site/public-site.constants"
 import { ScrollReveal } from "@/features/public-site/ScrollReveal"
 import { submitPublicLead } from "@/features/public-lead.api"
+import type { PublicServicePrice } from "@/features/public-site/public-service-prices.api"
+import {
+  calculateLeadEstimate,
+  type PublicLeadEstimateRules,
+} from "@/features/workspace/lead-estimate.api"
 
 export const PublicLeadForm = ({
   selectedService,
   serviceOptions,
+  estimateRules,
   onSelectService,
 }: {
   selectedService: string
-  serviceOptions: string[]
+  serviceOptions: PublicServicePrice[]
+  estimateRules?: PublicLeadEstimateRules | null
   onSelectService: (service: string) => void
 }) => {
   const [name, setName] = useState("")
@@ -36,12 +43,24 @@ export const PublicLeadForm = ({
   const [business, setBusiness] = useState("")
   const [materials, setMaterials] = useState("")
   const [requestedTimeline, setRequestedTimeline] = useState("")
+  const [pageCount, setPageCount] = useState("0")
+  const [featureCount, setFeatureCount] = useState("0")
+  const [integrationCount, setIntegrationCount] = useState("0")
   const [website, setWebsite] = useState("")
   const [consent, setConsent] = useState(false)
   const [consentError, setConsentError] = useState(false)
   const [pending, setPending] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const selectedServiceItem = serviceOptions.find((service) => service.title === selectedService)
+  const selectedServicePrice = selectedServiceItem?.promotionPriceKopecks ?? selectedServiceItem?.priceKopecks ?? null
+  const estimate = calculateLeadEstimate({
+    rules: estimateRules,
+    servicePriceKopecks: selectedServicePrice,
+    pageCount: Number(pageCount) || 0,
+    featureCount: Number(featureCount) || 0,
+    integrationCount: Number(integrationCount) || 0,
+  })
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -77,6 +96,15 @@ export const PublicLeadForm = ({
         name,
         phone,
         task: fullTask,
+        servicePriceItemId: selectedServiceItem?.id ?? null,
+        brief: {
+          pageCount: Number(pageCount) || 0,
+          featureCount: Number(featureCount) || 0,
+          integrationCount: Number(integrationCount) || 0,
+          business: business.trim(),
+          materials,
+          requestedTimeline,
+        },
         consent: true,
         website,
         ...(normalizedUtmSource ? { utmSource: normalizedUtmSource } : {}),
@@ -101,6 +129,9 @@ export const PublicLeadForm = ({
     setBusiness("")
     setMaterials("")
     setRequestedTimeline("")
+    setPageCount("0")
+    setFeatureCount("0")
+    setIntegrationCount("0")
     setWebsite("")
     setConsent(false)
     setConsentError(false)
@@ -243,8 +274,8 @@ export const PublicLeadForm = ({
                           Пока не выбрал(-а)
                         </NativeSelectOption>
                         {serviceOptions.map((service) => (
-                          <NativeSelectOption key={service} value={service}>
-                            {service}
+                          <NativeSelectOption key={service.id} value={service.title}>
+                            {service.title}
                           </NativeSelectOption>
                         ))}
                       </NativeSelect>
@@ -271,6 +302,20 @@ export const PublicLeadForm = ({
                         Добавить детали для точной оценки (необязательно)
                       </summary>
                       <div className="public-request-details-content">
+                        <FieldGroup className="grid gap-3 sm:grid-cols-3">
+                          <Field>
+                            <FieldLabel htmlFor="request-page-count">Страниц</FieldLabel>
+                            <Input id="request-page-count" type="number" min={0} max={50} value={pageCount} onChange={(event) => setPageCount(event.target.value)} />
+                          </Field>
+                          <Field>
+                            <FieldLabel htmlFor="request-feature-count">Дополнительных функций</FieldLabel>
+                            <Input id="request-feature-count" type="number" min={0} max={30} value={featureCount} onChange={(event) => setFeatureCount(event.target.value)} />
+                          </Field>
+                          <Field>
+                            <FieldLabel htmlFor="request-integration-count">Интеграций</FieldLabel>
+                            <Input id="request-integration-count" type="number" min={0} max={20} value={integrationCount} onChange={(event) => setIntegrationCount(event.target.value)} />
+                          </Field>
+                        </FieldGroup>
                         <Field>
                           <FieldLabel htmlFor="request-business">
                             Чем занимается ваш бизнес?
@@ -342,6 +387,14 @@ export const PublicLeadForm = ({
                         </Field>
                       </div>
                     </details>
+
+                    {estimate && estimateRules?.enabled && (
+                      <aside className="rounded-xl border border-primary/20 bg-primary/5 p-4" aria-live="polite">
+                        <p className="text-sm font-semibold">Предварительный ориентир</p>
+                        <p className="mt-1 text-sm">Около {new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 2 }).format(Number(estimate.amountKopecks) / 100)} · примерно {estimate.workDays} раб. дн.</p>
+                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{estimateRules.disclaimer}</p>
+                      </aside>
+                    )}
 
                     <Field
                       orientation="horizontal"

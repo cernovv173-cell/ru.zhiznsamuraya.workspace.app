@@ -219,7 +219,7 @@ const ClientCard = ({
   }, 0n)
 
   return (
-    <Card className="workspace-panel record-card">
+    <Card id={`client-${client.id}`} className="workspace-panel record-card">
       <CardContent className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
@@ -276,6 +276,10 @@ const ClientCard = ({
           )}
           {client.address && <p>{client.address}</p>}
           {client.source && <p>Источник: {client.source}</p>}
+          {client.assignedTo && <p>Ответственный: {client.assignedTo}</p>}
+          {client.lastRequestedService && (
+            <p>Последняя услуга: {client.lastRequestedService}</p>
+          )}
           <p>
             Удобная связь: {contactPreferenceLabels[client.contactPreference]}
           </p>
@@ -336,6 +340,10 @@ const ClientsPage = () => {
   const query = useQuery({ queryKey: ["workspace"], queryFn: getWorkspace })
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<ClientStatus | "ALL">("ALL")
+  const [serviceFilter, setServiceFilter] = useState("ALL")
+  const [deadlineFilter, setDeadlineFilter] = useState<
+    "ALL" | "OVERDUE" | "TODAY" | "UPCOMING" | "NONE"
+  >("ALL")
   const [showForm, setShowForm] = useState(false)
   const [editingClient, setEditingClient] = useState<WorkspaceClient | null>(
     null
@@ -345,20 +353,32 @@ const ClientsPage = () => {
     [query.data?.clients]
   )
   const projects = query.data?.projects ?? []
+  const serviceOptions = useMemo(
+    () =>
+      [...new Set(clients.map((client) => client.lastRequestedService).filter((service): service is string => Boolean(service)))].sort((a, b) => a.localeCompare(b, "ru")),
+    [clients]
+  )
   const visibleClients = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase("ru")
     return clients.filter((client) => {
       const matchesSearch =
         !needle ||
-        `${client.name} ${client.company} ${client.phone} ${client.email} ${client.website} ${client.address} ${client.source} ${client.notes}`
+        `${client.name} ${client.company} ${client.phone} ${client.email} ${client.website} ${client.address} ${client.source} ${client.notes} ${client.lastRequestedService ?? ""}`
           .toLocaleLowerCase("ru")
           .includes(needle)
+      const followUpStatus = getClientFollowUpStatus(client.nextContactAt)
+      const matchesDeadline =
+        deadlineFilter === "ALL" ||
+        (deadlineFilter === "NONE" && !client.nextContactAt) ||
+        (deadlineFilter !== "NONE" && followUpStatus === deadlineFilter)
       return (
         matchesSearch &&
-        (statusFilter === "ALL" || client.status === statusFilter)
+        (statusFilter === "ALL" || client.status === statusFilter) &&
+        (serviceFilter === "ALL" || client.lastRequestedService === serviceFilter) &&
+        matchesDeadline
       )
     })
-  }, [clients, search, statusFilter])
+  }, [clients, deadlineFilter, search, serviceFilter, statusFilter])
 
   const closeEditor = () => {
     setShowForm(false)
@@ -426,7 +446,7 @@ const ClientsPage = () => {
             )}
           </p>
         </div>
-        <div className="flex w-full gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
@@ -455,6 +475,33 @@ const ClientsPage = () => {
                 {label}
               </NativeSelectOption>
             ))}
+          </NativeSelect>
+          <NativeSelect
+            aria-label="Фильтр по услуге"
+            className="w-40 shrink-0"
+            value={serviceFilter}
+            onChange={(event) => setServiceFilter(event.target.value)}
+          >
+            <NativeSelectOption value="ALL">Все услуги</NativeSelectOption>
+            {serviceOptions.map((service) => (
+              <NativeSelectOption key={service} value={service}>
+                {service}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <NativeSelect
+            aria-label="Фильтр по сроку следующего контакта"
+            className="w-44 shrink-0"
+            value={deadlineFilter}
+            onChange={(event) =>
+              setDeadlineFilter(event.target.value as typeof deadlineFilter)
+            }
+          >
+            <NativeSelectOption value="ALL">Любой срок</NativeSelectOption>
+            <NativeSelectOption value="OVERDUE">Просрочен</NativeSelectOption>
+            <NativeSelectOption value="TODAY">Сегодня</NativeSelectOption>
+            <NativeSelectOption value="UPCOMING">Предстоит</NativeSelectOption>
+            <NativeSelectOption value="NONE">Без срока</NativeSelectOption>
           </NativeSelect>
         </div>
       </div>

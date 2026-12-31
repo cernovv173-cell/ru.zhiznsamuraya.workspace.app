@@ -46,6 +46,36 @@ final class WorkspaceOfflineStore {
         return object(readDocument().optJSONObject("cache"), path).optJSONObject("data") != null;
     }
 
+    synchronized JSONArray recentClientIds() {
+        JSONArray source = readDocument().optJSONArray("recentClientIds");
+        JSONArray copy = new JSONArray();
+        if (source == null) return copy;
+        for (int i = 0; i < source.length(); i++) {
+            String id = source.optString(i, "").trim();
+            if (!id.isEmpty()) copy.put(id);
+        }
+        return copy;
+    }
+
+    synchronized void markClientOpened(String clientId) {
+        if (clientId == null || clientId.trim().isEmpty()) return;
+        String normalizedId = clientId.trim();
+        JSONArray recent = recentClientIds();
+        JSONArray updated = new JSONArray();
+        updated.put(normalizedId);
+        for (int i = 0; i < recent.length() && updated.length() < 8; i++) {
+            String id = recent.optString(i, "");
+            if (!normalizedId.equals(id)) updated.put(id);
+        }
+        JSONObject document = readDocument();
+        try {
+            document.put("recentClientIds", updated);
+            writeDocument(document);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Не удалось сохранить список недавно открытых заявок.", exception);
+        }
+    }
+
     synchronized void cache(String path, JSONObject data) {
         if (path == null || data == null || data.optBoolean("_offline")) return;
         JSONObject document = readDocument();

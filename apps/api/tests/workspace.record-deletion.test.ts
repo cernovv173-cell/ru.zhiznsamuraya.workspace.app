@@ -107,6 +107,7 @@ const createDatabase = ({
   };
   const client = {
     ...tx,
+    workspaceAuditEvent: { create: async () => ({}) },
     $transaction: async (
       callback: (transaction: unknown) => Promise<unknown>,
     ) => callback(tx),

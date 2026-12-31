@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
 import { toast } from "sonner"
 
@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   createClient,
   fromDateTimeLocalValue,
+  getTeamUsers,
   toDateTimeLocalValue,
   updateClient,
   type ClientInput,
@@ -32,8 +33,9 @@ const contactPreferences = [
   { value: "OTHER", label: "Другое" },
 ] as const
 
-type ClientForm = Omit<ClientInput, "nextContactAt"> & {
+type ClientForm = Omit<ClientInput, "nextContactAt" | "assignedTo"> & {
   nextContactAt: string
+  assignedTo: string
 }
 
 const emptyClient: ClientForm = {
@@ -47,6 +49,7 @@ const emptyClient: ClientForm = {
   contactPreference: "PHONE",
   status: "LEAD",
   notes: "",
+  assignedTo: "",
   nextContactAction: "",
   nextContactAt: "",
 }
@@ -59,6 +62,11 @@ export const ClientEditor = ({
   onDone: () => void
 }) => {
   const queryClient = useQueryClient()
+  const teamQuery = useQuery({
+    queryKey: ["workspace-team-users"],
+    queryFn: getTeamUsers,
+  })
+  const activeTeamUsers = teamQuery.data?.users.filter((user) => user.active) ?? []
   const [form, setForm] = useState<ClientForm>(() =>
     client
       ? {
@@ -72,6 +80,7 @@ export const ClientEditor = ({
           contactPreference: client.contactPreference,
           status: client.status,
           notes: client.notes,
+          assignedTo: client.assignedTo ?? "",
           nextContactAction: client.nextContactAction,
           nextContactAt: toDateTimeLocalValue(client.nextContactAt),
         }
@@ -111,6 +120,7 @@ export const ClientEditor = ({
         website && !/^https?:\/\//iu.test(website)
           ? `https://${website}`
           : website,
+      assignedTo: form.assignedTo || null,
       nextContactAction: form.nextContactAction.trim(),
       nextContactAt: fromDateTimeLocalValue(form.nextContactAt),
     })
@@ -256,6 +266,22 @@ export const ClientEditor = ({
                 {clientStatuses.map((status) => (
                   <NativeSelectOption key={status.value} value={status.value}>
                     {status.label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="client-assigned-to">Ответственный</FieldLabel>
+              <NativeSelect
+                id="client-assigned-to"
+                className="w-full"
+                value={form.assignedTo}
+                onChange={(event) => setField("assignedTo", event.target.value)}
+              >
+                <NativeSelectOption value="">Не назначен</NativeSelectOption>
+                {activeTeamUsers.map((user) => (
+                  <NativeSelectOption key={user.id} value={user.username}>
+                    {user.username}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>

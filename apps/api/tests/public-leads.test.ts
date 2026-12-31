@@ -34,6 +34,12 @@ type StoredInteraction = {
   channel: "PHONE" | "EMAIL" | "TELEGRAM" | "WHATSAPP" | "IN_PERSON" | "OTHER";
   summary: string;
   occurredAt: Date;
+  servicePriceItemId: string | null;
+  serviceTitleSnapshot: string | null;
+  brief: Record<string, unknown>;
+  preliminaryAmountKopecks: bigint | null;
+  preliminaryWorkDays: number | null;
+  clientMutationId?: string | null;
   createdAt: Date;
 };
 
@@ -109,7 +115,14 @@ const createMemoryDatabase = (seed: StoredClient[] = []) => {
         return { id: client.id };
       },
     },
+    appSetting: {
+      findUnique: async () => null,
+    },
+    workspaceServicePriceItem: {
+      findFirst: async () => null,
+    },
     workspaceClientInteraction: {
+      findUnique: async () => null,
       create: async ({
         data,
       }: {
@@ -169,7 +182,7 @@ const makeBody = (overrides: Record<string, unknown> = {}) => ({
 });
 
 test("public inquiry creates a website-sourced lead without admin auth and returns no client data", async () => {
-  const { database, clients } = createMemoryDatabase();
+  const { database, clients, interactions } = createMemoryDatabase();
 
   await withServer(database, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/api/public/leads`, {
@@ -191,6 +204,12 @@ test("public inquiry creates a website-sourced lead without admin auth and retur
     assert.match(clients[0]?.notes ?? "", /согласие на связь отмечено/u);
     assert.equal(clients[0]?.nextContactAction, "Ответить на заявку с сайта");
     assert.ok(clients[0]?.nextContactAt instanceof Date);
+    assert.equal(interactions.length, 1);
+    assert.equal(interactions[0]?.clientId, clients[0]?.id);
+    assert.equal(interactions[0]?.serviceTitleSnapshot, null);
+    assert.equal(interactions[0]?.preliminaryAmountKopecks, null);
+    assert.equal(interactions[0]?.preliminaryWorkDays, null);
+    assert.equal(interactions[0]?.brief.task, "Нужен сайт-визитка для моей студии.");
   });
 });
 

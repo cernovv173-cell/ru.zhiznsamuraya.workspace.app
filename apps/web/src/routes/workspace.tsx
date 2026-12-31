@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router"
 import {
   ArrowRight,
   Banknote,
+  ChartNoAxesCombined,
   BriefcaseBusiness,
   CalendarClock,
   CalendarDays,
@@ -25,6 +26,7 @@ import {
   AnimatedNumber,
 } from "@/features/workspace/AnimatedNumber"
 import { ProjectReminders } from "@/features/workspace/ProjectReminders"
+import { getDashboardSummary } from "@/features/workspace/dashboard-summary.api"
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout"
 import {
   formatDate,
@@ -43,6 +45,11 @@ const statusLabels: Record<WorkspaceProject["status"], string> = {
 
 const DashboardPage = () => {
   const query = useQuery({ queryKey: ["workspace"], queryFn: getWorkspace })
+  const summaryQuery = useQuery({
+    queryKey: ["dashboard-summary"],
+    queryFn: getDashboardSummary,
+    staleTime: 30_000,
+  })
 
   if (query.isPending) {
     return (
@@ -181,6 +188,44 @@ const DashboardPage = () => {
           />
         </Link>
       </section>
+
+      <Card className="workspace-panel">
+        <CardHeader className="flex flex-row items-center gap-3 border-b border-border/70 px-5 py-4">
+          <span className="list-marker list-marker-blue">
+            <ChartNoAxesCombined size={17} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="eyebrow">ТОЛЬКО СОХРАНЁННЫЕ ДАННЫЕ</p>
+            <CardTitle className="mt-1 text-lg">Заявки и популярные услуги</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_2fr]">
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground">НОВЫЕ ЗАЯВКИ</p>
+            <p className="mt-1 text-2xl font-bold">
+              {summaryQuery.data ? <AnimatedNumber value={summaryQuery.data.leadCount} /> : summaryQuery.isPending ? "…" : "—"}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Счётчик ведётся по карточкам со статусом «Новый».</p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground">ЧАЩЕ ЗАПРАШИВАЮТ</p>
+            {summaryQuery.data && summaryQuery.data.servicePopularity.length > 0 ? (
+              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                {summaryQuery.data.servicePopularity.map((service) => (
+                  <li key={service.title} className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2 text-sm">
+                    <span className="truncate">{service.title}</span>
+                    <span className="shrink-0 font-semibold">{service.requests}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {summaryQuery.isPending ? "Загружаем данные…" : summaryQuery.isError ? "Сводка временно недоступна." : "Заявок с выбранной услугой пока нет."}
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       <section className="dashboard-columns">
         <Card className="workspace-panel">
@@ -349,24 +394,26 @@ const DashboardPage = () => {
                       ? "secondary"
                       : "outline"
                 return (
-                  <li key={client.id} className="workspace-list-row">
-                    <span className="list-marker list-marker-red">
-                      <PhoneCall size={16} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{client.name}</p>
-                      <p className="mt-1 truncate text-sm text-muted-foreground">
-                        {client.nextContactAction || "Связаться с клиентом"}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <Badge variant={variant}>{label}</Badge>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {client.nextContactAt
-                          ? formatDateTime(client.nextContactAt)
-                          : client.phone}
-                      </p>
-                    </div>
+                  <li key={client.id}>
+                    <a href={`/clients#client-${client.id}`} className="workspace-list-row rounded-none transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                      <span className="list-marker list-marker-red">
+                        <PhoneCall size={16} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{client.name}</span>
+                        <span className="mt-1 block truncate text-sm text-muted-foreground">
+                          {client.nextContactAction || "Связаться с клиентом"}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <Badge variant={variant}>{label}</Badge>
+                        <span className="mt-2 block text-xs text-muted-foreground">
+                          {client.nextContactAt
+                            ? formatDateTime(client.nextContactAt)
+                            : client.phone}
+                        </span>
+                      </span>
+                    </a>
                   </li>
                 )
               })}

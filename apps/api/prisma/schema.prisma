@@ -230,6 +230,7 @@ model WorkspaceClient {
   contactPreference ContactPreference            @default(PHONE) @map("contact_preference")
   status            ClientStatus                 @default(LEAD)
   notes             String                       @default("") @db.VarChar(3000)
+  assignedTo        String?                      @map("assigned_to") @db.VarChar(64)
   nextContactAction String                       @default("") @map("next_contact_action") @db.VarChar(500)
   nextContactAt     DateTime?                    @map("next_contact_at") @db.Timestamptz(3)
   createdAt         DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -238,6 +239,7 @@ model WorkspaceClient {
   interactions      WorkspaceClientInteraction[]
 
   @@index([nextContactAt])
+  @@index([assignedTo])
   @@index([updatedAt])
   @@map("workspace_clients")
 }
@@ -247,12 +249,21 @@ model WorkspaceClientInteraction {
   clientId   String                   @map("client_id") @db.Uuid
   type       ClientInteractionType
   channel    ClientInteractionChannel
-  summary    String                   @db.VarChar(2000)
-  occurredAt DateTime                 @default(now()) @map("occurred_at") @db.Timestamptz(3)
-  createdAt  DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  client     WorkspaceClient          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  summary                  String                   @db.VarChar(2000)
+  servicePriceItemId       String?                  @map("service_price_item_id") @db.Uuid
+  serviceTitleSnapshot     String?                  @map("service_title_snapshot") @db.VarChar(160)
+  brief                    Json?                    @db.JsonB
+  preliminaryAmountKopecks BigInt?                  @map("preliminary_amount_kopecks")
+  preliminaryWorkDays      Int?                     @map("preliminary_work_days")
+  clientMutationId         String?                  @unique @map("client_mutation_id") @db.VarChar(64)
+  occurredAt               DateTime                 @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  createdAt                DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  client                   WorkspaceClient          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  servicePriceItem         WorkspaceServicePriceItem? @relation(fields: [servicePriceItemId], references: [id], onDelete: SetNull)
 
   @@index([clientId, occurredAt])
+  @@index([servicePriceItemId])
+  @@index([serviceTitleSnapshot, occurredAt])
   @@map("workspace_client_interactions")
 }
 
@@ -619,6 +630,7 @@ model WorkspaceServicePriceItem {
   position              Int       @default(0)
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  clientInteractions    WorkspaceClientInteraction[]
 
   @@index([active, category, position])
   @@map("workspace_service_price_items")

@@ -159,6 +159,10 @@ export const createPublicProjectPortalRouter = ({
               deadlineAt: true,
               nextAction: true,
               nextActionAt: true,
+              stages: {
+                select: { id: true, title: true, position: true, status: true },
+                orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+              },
               totalKopecks: true,
               payments: {
                 select: {
@@ -279,6 +283,11 @@ export const createPublicProjectPortalRouter = ({
           deadlineAt: share.project.deadlineAt,
           nextAction: share.project.nextAction,
           nextActionAt: share.project.nextActionAt,
+          stages: share.project.stages.map((stage) => ({
+            id: stage.id,
+            title: stage.title,
+            status: stage.status,
+          })),
           totalKopecks: totalKopecks.toString(),
           paidKopecks: paidKopecks.toString(),
           balanceKopecks: (totalKopecks - paidKopecks > 0n

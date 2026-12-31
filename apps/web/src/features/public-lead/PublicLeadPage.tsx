@@ -25,6 +25,7 @@ import {
 } from "@/features/public-site/PublicLandingSections"
 import { getPublicPortfolio } from "@/features/public-site/public-portfolio.api"
 import { getPublicServicePrices } from "@/features/public-site/public-service-prices.api"
+import { getPublicLeadEstimateRules } from "@/features/workspace/lead-estimate.api"
 
 export const PublicLeadPage = () => {
   const [selectedService, setSelectedService] = useState("")
@@ -43,6 +44,12 @@ export const PublicLeadPage = () => {
   const announcementQuery = useQuery({
     queryKey: ["public-homepage-announcement"],
     queryFn: getPublicHomepageAnnouncement,
+    staleTime: 30_000,
+    retry: 1,
+  })
+  const estimateRulesQuery = useQuery({
+    queryKey: ["public-lead-estimate-rules"],
+    queryFn: getPublicLeadEstimateRules,
     staleTime: 30_000,
     retry: 1,
   })
@@ -92,7 +99,8 @@ export const PublicLeadPage = () => {
       <PublicFaqSection />
       <PublicLeadForm
         selectedService={selectedService}
-        serviceOptions={prices.map((item) => item.title)}
+        serviceOptions={prices}
+        estimateRules={estimateRulesQuery.data}
         onSelectService={setSelectedService}
       />
       <PublicSiteFooter />

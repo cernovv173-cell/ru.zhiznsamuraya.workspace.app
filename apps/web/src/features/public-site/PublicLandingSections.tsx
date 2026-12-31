@@ -9,10 +9,12 @@ import {
   MonitorSmartphone,
   PanelsTopLeft,
   Phone,
+  Search,
   Snowflake,
   Sparkles,
 } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
+import { useState } from "react"
 
 import { BrandMark } from "@/components/BrandMark"
 import { PublicHomepageAnnouncement } from "@/features/homepage-announcement/PublicHomepageAnnouncement"
@@ -508,115 +510,171 @@ export const PublicPortfolioSection = ({
   items: PublicPortfolioItem[]
   isLoading: boolean
   isError: boolean
-}) => (
-  <section
-    className="public-section public-portfolio-section"
-    id="portfolio"
-    aria-labelledby="portfolio-title"
-  >
-    <div className="public-section-inner">
-      <SectionIntro
-        id="portfolio-title"
-        eyebrow="ПРИМЕРЫ РАБОТ"
-        title="Примеры сайтов и проектов"
-        description="В карточках указаны задача, сделанные элементы и особенности проекта — если эти сведения добавлены. Собственные демонстрационные работы отдельно помечены, чтобы их не путать с заказами клиентов."
-        preset="bloom"
-      />
-      {isLoading ? (
-        <p className="public-catalog-state" role="status">
-          Загружаю примеры работ…
-        </p>
-      ) : isError ? (
-        <p className="public-catalog-state" role="status">
-          Не удалось загрузить примеры работ. Попробуйте обновить страницу или
-          свяжитесь со мной по телефону.
-        </p>
-      ) : items.length > 0 ? (
-        <div className="public-portfolio-list">
-          {items.map((item, index) => {
-            const portfolioUrl = findPortfolioUrl(item.description)
+}) => {
+  const [search, setSearch] = useState("")
+  const [selectedBadge, setSelectedBadge] = useState("")
+  const badges = Array.from(
+    new Set(items.map((item) => item.badge.trim()).filter(Boolean))
+  ).sort((left, right) => left.localeCompare(right, "ru"))
+  const normalizedSearch = search.trim().toLocaleLowerCase("ru-RU")
+  const filteredItems = items.filter((item) => {
+    const matchesBadge = !selectedBadge || item.badge === selectedBadge
+    const searchableText = [
+      item.title,
+      item.badge,
+      item.description,
+      ...item.highlights,
+    ]
+      .join(" ")
+      .toLocaleLowerCase("ru-RU")
+    return matchesBadge && searchableText.includes(normalizedSearch)
+  })
 
-            return (
-              <ScrollReveal
-                className="public-reveal"
-                key={item.id}
-                preset={index % 2 === 0 ? "drift-left" : "drift-right"}
-                delay={index * 0.14}
-              >
-                <article className="public-portfolio-card">
-                  <div className="public-portfolio-image-wrap">
-                    {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={`${item.title} — ${item.badge}`}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <div className="public-portfolio-image-placeholder">
-                        <MonitorSmartphone aria-hidden="true" />
-                        <span>Изображение добавляется</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="public-portfolio-copy">
-                    <span className="public-portfolio-badge">
-                      <Sparkles aria-hidden="true" />
-                      {item.badge}
-                    </span>
-                    <h3>{item.title}</h3>
-                    <p className="public-portfolio-description">
-                      {item.description}
-                    </p>
-                    {item.highlights.length > 0 && (
-                      <ul className="public-portfolio-points">
-                        {item.highlights.map((highlight) => (
-                          <li key={highlight}>
-                            <Check aria-hidden="true" />
-                            {highlight}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <div className="public-portfolio-actions">
-                      {portfolioUrl && (
-                        <Button
-                          asChild
-                          variant="outline"
-                          className="h-11 rounded-xl px-5"
-                        >
-                          <a
-                            href={portfolioUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            Открыть сайт проекта
-                            <ArrowRight data-icon="inline-end" />
-                          </a>
-                        </Button>
-                      )}
-                      <Button asChild className="h-11 rounded-xl px-5">
-                        <a href="#contact">
-                          Обсудить ваш сайт
-                          <ArrowRight data-icon="inline-end" />
-                        </a>
-                      </Button>
-                    </div>
-                  </div>
-                </article>
-              </ScrollReveal>
-            )
-          })}
-        </div>
-      ) : (
-        <p className="public-catalog-state">
-          Новые примеры скоро появятся. Расскажите о своей задаче — подберём
-          подходящий формат.
-        </p>
-      )}
-    </div>
-  </section>
-)
+  return (
+    <section
+      className="public-section public-portfolio-section"
+      id="portfolio"
+      aria-labelledby="portfolio-title"
+    >
+      <div className="public-section-inner">
+        <SectionIntro
+          id="portfolio-title"
+          eyebrow="ПРИМЕРЫ РАБОТ"
+          title="Примеры сайтов и проектов"
+          description="В карточках указаны задача, сделанные элементы и особенности проекта — если эти сведения добавлены. Собственные демонстрационные работы отдельно помечены, чтобы их не путать с заказами клиентов."
+          preset="bloom"
+        />
+        {isLoading ? (
+          <p className="public-catalog-state" role="status">
+            Загружаю примеры работ…
+          </p>
+        ) : isError ? (
+          <p className="public-catalog-state" role="status">
+            Не удалось загрузить примеры работ. Попробуйте обновить страницу или
+            свяжитесь со мной по телефону.
+          </p>
+        ) : items.length > 0 ? (
+          <>
+            <div className="public-portfolio-filters" role="search">
+              <label className="public-portfolio-search">
+                <Search aria-hidden="true" />
+                <span className="sr-only">Поиск по примерам работ</span>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Найти работу по названию или описанию"
+                />
+              </label>
+              <label className="public-portfolio-category-filter">
+                <span className="sr-only">Тип проекта</span>
+                <select
+                  value={selectedBadge}
+                  onChange={(event) => setSelectedBadge(event.target.value)}
+                >
+                  <option value="">Все типы проектов</option>
+                  {badges.map((badge) => (
+                    <option key={badge} value={badge}>
+                      {badge}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {filteredItems.length > 0 ? (
+              <div className="public-portfolio-list" aria-live="polite">
+                {filteredItems.map((item, index) => {
+                  const portfolioUrl = findPortfolioUrl(item.description)
+
+                  return (
+                    <ScrollReveal
+                      className="public-reveal"
+                      key={item.id}
+                      preset={index % 2 === 0 ? "drift-left" : "drift-right"}
+                      delay={index * 0.14}
+                    >
+                      <article className="public-portfolio-card">
+                        <div className="public-portfolio-image-wrap">
+                          {item.imageUrl ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={`${item.title} — ${item.badge}`}
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            <div className="public-portfolio-image-placeholder">
+                              <MonitorSmartphone aria-hidden="true" />
+                              <span>Изображение добавляется</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="public-portfolio-copy">
+                          <span className="public-portfolio-badge">
+                            <Sparkles aria-hidden="true" />
+                            {item.badge}
+                          </span>
+                          <h3>{item.title}</h3>
+                          <p className="public-portfolio-description">
+                            {item.description}
+                          </p>
+                          {item.highlights.length > 0 && (
+                            <ul className="public-portfolio-points">
+                              {item.highlights.map((highlight) => (
+                                <li key={highlight}>
+                                  <Check aria-hidden="true" />
+                                  {highlight}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          <div className="public-portfolio-actions">
+                            {portfolioUrl && (
+                              <Button
+                                asChild
+                                variant="outline"
+                                className="h-11 rounded-xl px-5"
+                              >
+                                <a
+                                  href={portfolioUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  Открыть сайт проекта
+                                  <ArrowRight data-icon="inline-end" />
+                                </a>
+                              </Button>
+                            )}
+                            <Button asChild className="h-11 rounded-xl px-5">
+                              <a href="#contact">
+                                Обсудить ваш сайт
+                                <ArrowRight data-icon="inline-end" />
+                              </a>
+                            </Button>
+                          </div>
+                        </div>
+                      </article>
+                    </ScrollReveal>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="public-catalog-state" role="status">
+                По этим фильтрам работы не найдены. Измените запрос или выберите
+                «Все типы проектов».
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="public-catalog-state">
+            Новые примеры скоро появятся. Расскажите о своей задаче — подберём
+            подходящий формат.
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
 
 export const PublicProcessSection = () => (
   <section

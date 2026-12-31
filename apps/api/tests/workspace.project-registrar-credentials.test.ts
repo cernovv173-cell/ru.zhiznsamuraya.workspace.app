@@ -68,6 +68,7 @@ const createMemoryDatabase = () => {
     check: async () => undefined,
     close: async () => undefined,
     client: {
+      workspaceAuditEvent: { create: async () => ({}) },
       workspaceClient: { findMany: async () => [] },
       workspaceProject: {
         findUnique: async ({ where }: { where: { id: string } }) =>

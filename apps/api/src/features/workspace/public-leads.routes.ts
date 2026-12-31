@@ -5,6 +5,10 @@ import type { DatabaseClient } from "../../lib/database/database.js";
 import { HttpError } from "../../lib/http/http-error.js";
 import { validateRequest } from "../../lib/http/validate-request.js";
 import { normalizePhoneKey } from "./client-identity.js";
+import {
+  calculatePreliminaryLeadEstimate,
+  readLeadEstimateRules,
+} from "./lead-estimate.routes.js";
 import { getProjectOperationsDatabase } from "./project-operations.shared.js";
 
 const requestBodySchema = z
@@ -21,6 +25,24 @@ const requestBodySchema = z
         return digits.length >= 10 && digits.length <= 15;
       }, "Укажите номер телефона с кодом страны."),
     task: z.string().trim().min(3).max(1800),
+    servicePriceItemId: z.uuid().nullable().optional().default(null),
+    brief: z
+      .object({
+        pageCount: z.number().int().min(0).max(50).default(0),
+        featureCount: z.number().int().min(0).max(30).default(0),
+        integrationCount: z.number().int().min(0).max(20).default(0),
+        business: z.string().trim().max(100).default(""),
+        materials: z.string().trim().max(100).default(""),
+        requestedTimeline: z.string().trim().max(100).default(""),
+      })
+      .default({
+        pageCount: 0,
+        featureCount: 0,
+        integrationCount: 0,
+        business: "",
+        materials: "",
+        requestedTimeline: "",
+      }),
     consent: z.literal(true),
     website: z.string().trim().max(120).default(""),
     utmSource: z.enum(["vk", "max"]).optional(),
@@ -93,10 +115,28 @@ const isUniqueConstraintError = (error: unknown) =>
   "code" in error &&
   error.code === "P2002";
 
+type LeadInteractionData = {
+  summary: string;
+  occurredAt: Date;
+  servicePriceItemId: string | null;
+  serviceTitleSnapshot: string | null;
+  brief: {
+    pageCount: number;
+    featureCount: number;
+    integrationCount: number;
+    business: string;
+    materials: string;
+    requestedTimeline: string;
+    task: string;
+  };
+  preliminaryAmountKopecks: bigint | null;
+  preliminaryWorkDays: number | null;
+};
+
 const saveFollowUpForExistingClient = async (
   database: DatabaseClient,
   clientId: string,
-  summary: string,
+  interactionData: LeadInteractionData,
   now: Date,
 ) =>
   database.$transaction(async (transaction) => {
@@ -105,8 +145,7 @@ const saveFollowUpForExistingClient = async (
         clientId,
         type: "MESSAGE",
         channel: "OTHER",
-        summary,
-        occurredAt: now,
+        ...interactionData,
       },
     });
     await transaction.workspaceClient.update({
@@ -158,7 +197,55 @@ export const createPublicLeadRouter = ({
         ? `Сайт «Жизнь самурая» · ${platformName}`
         : "Сайт «Жизнь самурая»";
       const attribution = platformName ? ` Источник: ${platformName}.` : "";
-      const interactionSummary = `Заявка с сайта.${attribution} Имя: ${input.name}. Запрос: ${input.task}. Согласие на связь отмечено.`;
+      const selectedService = input.servicePriceItemId
+        ? await client.workspaceServicePriceItem.findFirst({
+            where: { id: input.servicePriceItemId, active: true },
+            select: {
+              id: true,
+              title: true,
+              priceKopecks: true,
+              promotionPriceKopecks: true,
+              promotionEndsOn: true,
+            },
+          })
+        : null;
+      if (input.servicePriceItemId && !selectedService) {
+        throw new HttpError(
+          400,
+          "PUBLIC_SERVICE_UNAVAILABLE",
+          "Выбранная услуга больше недоступна. Обновите страницу и выберите её снова.",
+        );
+      }
+
+      const today = new Date(`${now.toISOString().slice(0, 10)}T00:00:00.000Z`);
+      const promotionIsActive = Boolean(
+        selectedService?.promotionPriceKopecks !== null &&
+          selectedService?.promotionPriceKopecks !== undefined &&
+          selectedService.promotionEndsOn &&
+          selectedService.promotionEndsOn >= today,
+      );
+      const serviceBaseAmountKopecks = selectedService
+        ? promotionIsActive
+          ? selectedService.promotionPriceKopecks
+          : selectedService.priceKopecks
+        : null;
+      const estimate = calculatePreliminaryLeadEstimate({
+        rules: await readLeadEstimateRules(client),
+        serviceBaseAmountKopecks,
+        brief: input.brief,
+      });
+      const interactionSummary = `Заявка с сайта.${attribution} Имя: ${input.name}.${selectedService ? ` Услуга: ${selectedService.title}.` : ""} Запрос: ${input.task}. Согласие на связь отмечено.`;
+      const interactionData: LeadInteractionData = {
+        summary: interactionSummary,
+        occurredAt: now,
+        servicePriceItemId: selectedService?.id ?? null,
+        serviceTitleSnapshot: selectedService?.title ?? null,
+        brief: { ...input.brief, task: input.task },
+        preliminaryAmountKopecks: estimate
+          ? BigInt(estimate.amountKopecks)
+          : null,
+        preliminaryWorkDays: estimate?.workDays ?? null,
+      };
       const existing = await client.workspaceClient.findUnique({
         where: { phoneKey },
         select: { id: true },
@@ -168,7 +255,7 @@ export const createPublicLeadRouter = ({
         await saveFollowUpForExistingClient(
           client,
           existing.id,
-          interactionSummary,
+          interactionData,
           now,
         );
         response.status(202).json({ submitted: true });
@@ -176,23 +263,33 @@ export const createPublicLeadRouter = ({
       }
 
       try {
-        await client.workspaceClient.create({
-          data: {
-            name: input.name,
-            phone: input.phone,
-            phoneKey,
-            company: "",
-            email: "",
-            website: "",
-            address: "",
-            source: sourceLabel,
-            contactPreference: "PHONE",
-            status: "LEAD",
-            notes: `Запрос с сайта (согласие на связь отмечено):\n${input.task}`,
-            nextContactAction: "Ответить на заявку с сайта",
-            nextContactAt: now,
-          },
-          select: { id: true },
+        await client.$transaction(async (transaction) => {
+          const created = await transaction.workspaceClient.create({
+            data: {
+              name: input.name,
+              phone: input.phone,
+              phoneKey,
+              company: "",
+              email: "",
+              website: "",
+              address: "",
+              source: sourceLabel,
+              contactPreference: "PHONE",
+              status: "LEAD",
+              notes: `Запрос с сайта (согласие на связь отмечено):\n${input.task}`,
+              nextContactAction: "Ответить на заявку с сайта",
+              nextContactAt: now,
+            },
+            select: { id: true },
+          });
+          await transaction.workspaceClientInteraction.create({
+            data: {
+              clientId: created.id,
+              type: "MESSAGE",
+              channel: "OTHER",
+              ...interactionData,
+            },
+          });
         });
       } catch (error) {
         if (!isUniqueConstraintError(error)) {
@@ -211,7 +308,7 @@ export const createPublicLeadRouter = ({
         await saveFollowUpForExistingClient(
           client,
           racedClient.id,
-          interactionSummary,
+          interactionData,
           now,
         );
       }

@@ -1,6 +1,7 @@
 import { fetchJson } from "@/lib/fetchJson"
 
 export type PublicServicePrice = {
+  id: string
   title: string
   category: string
   description: string

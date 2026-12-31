@@ -66,6 +66,7 @@ test("auth routes expose only the login screen state and require a valid admin s
     assert.deepEqual(await login.json(), {
       authenticated: true,
       username: "operator",
+      role: "OWNER",
     });
     const setCookie = login.headers.get("set-cookie");
     assert.ok(setCookie?.includes("HttpOnly"));
@@ -80,6 +81,7 @@ test("auth routes expose only the login screen state and require a valid admin s
     assert.deepEqual(await authenticatedSession.json(), {
       authenticated: true,
       username: "operator",
+      role: "OWNER",
     });
 
     const privateDataWithCookie = await fetch(`${baseUrl}/api/workspace`, {
