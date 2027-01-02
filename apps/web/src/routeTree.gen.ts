@@ -21,6 +21,7 @@ import { Route as PortfolioRouteImport } from "./routes/portfolio"
 import { Route as PriceListRouteImport } from "./routes/price-list"
 import { Route as PrivacyRouteImport } from "./routes/privacy"
 import { Route as ProjectsRouteImport } from "./routes/projects"
+import { Route as PromotionsRouteImport } from "./routes/promotions"
 import { Route as RequestRouteImport } from "./routes/request"
 import { Route as ReviewsRouteImport } from "./routes/reviews"
 import { Route as TemplatesRouteImport } from "./routes/templates"
@@ -89,6 +90,11 @@ const ProjectsRoute = ProjectsRouteImport.update({
   path: "/projects",
   getParentRoute: () => rootRouteImport,
 } as any)
+const PromotionsRoute = PromotionsRouteImport.update({
+  id: "/promotions",
+  path: "/promotions",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RequestRoute = RequestRouteImport.update({
   id: "/request",
   path: "/request",
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   "/price-list": typeof PriceListRoute
   "/privacy": typeof PrivacyRoute
   "/projects": typeof ProjectsRouteWithChildren
+  "/promotions": typeof PromotionsRoute
   "/request": typeof RequestRoute
   "/reviews": typeof ReviewsRoute
   "/templates": typeof TemplatesRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   "/price-list": typeof PriceListRoute
   "/privacy": typeof PrivacyRoute
   "/projects": typeof ProjectsRouteWithChildren
+  "/promotions": typeof PromotionsRoute
   "/request": typeof RequestRoute
   "/reviews": typeof ReviewsRoute
   "/templates": typeof TemplatesRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   "/price-list": typeof PriceListRoute
   "/privacy": typeof PrivacyRoute
   "/projects": typeof ProjectsRouteWithChildren
+  "/promotions": typeof PromotionsRoute
   "/request": typeof RequestRoute
   "/reviews": typeof ReviewsRoute
   "/templates": typeof TemplatesRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | "/price-list"
     | "/privacy"
     | "/projects"
+    | "/promotions"
     | "/request"
     | "/reviews"
     | "/templates"
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | "/price-list"
     | "/privacy"
     | "/projects"
+    | "/promotions"
     | "/request"
     | "/reviews"
     | "/templates"
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | "/price-list"
     | "/privacy"
     | "/projects"
+    | "/promotions"
     | "/request"
     | "/reviews"
     | "/templates"
@@ -268,6 +280,7 @@ export interface RootRouteChildren {
   PriceListRoute: typeof PriceListRoute
   PrivacyRoute: typeof PrivacyRoute
   ProjectsRoute: typeof ProjectsRouteWithChildren
+  PromotionsRoute: typeof PromotionsRoute
   RequestRoute: typeof RequestRoute
   ReviewsRoute: typeof ReviewsRoute
   TemplatesRoute: typeof TemplatesRoute
@@ -362,6 +375,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/promotions": {
+      id: "/promotions"
+      path: "/promotions"
+      fullPath: "/promotions"
+      preLoaderRoute: typeof PromotionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/request": {
       id: "/request"
       path: "/request"
@@ -439,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   PriceListRoute: PriceListRoute,
   PrivacyRoute: PrivacyRoute,
   ProjectsRoute: ProjectsRouteWithChildren,
+  PromotionsRoute: PromotionsRoute,
   RequestRoute: RequestRoute,
   ReviewsRoute: ReviewsRoute,
   TemplatesRoute: TemplatesRoute,

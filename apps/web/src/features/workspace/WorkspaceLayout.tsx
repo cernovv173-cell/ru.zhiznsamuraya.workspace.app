@@ -7,6 +7,7 @@ import {
   ChevronDown,
   CircleDollarSign,
   Ellipsis,
+  Gift,
   Image as ImageIcon,
   LayoutDashboard,
   ListTodo,
@@ -64,6 +65,7 @@ const navigationSections = [
     label: "Сайт",
     items: [
       { to: "/portfolio", label: "Примеры работ", icon: ImageIcon },
+      { to: "/promotions", label: "Акции", icon: Gift },
       { to: "/reviews", label: "Отзывы", icon: MessageSquareQuote },
       { to: "/announcement", label: "Объявление и график", icon: Timer },
     ],

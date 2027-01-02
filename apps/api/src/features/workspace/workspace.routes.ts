@@ -29,6 +29,7 @@ import {
 import { createProjectStagesRouter } from "./project-stages.routes.js";
 import { createProjectTemplatesRouter } from "./project-templates.routes.js";
 import { createProjectWorkflowRouter } from "./project-workflow.routes.js";
+import { createWorkspacePromotionsRouter } from "./promotions.routes.js";
 import { createWorkspacePublicReviewsRouter } from "./public-reviews.routes.js";
 import { createWorkspaceRecordDeletionRouter } from "./record-deletion.routes.js";
 import { createSearchRouter } from "./search.routes.js";
@@ -1474,6 +1475,7 @@ export const createWorkspaceRouter = ({
     }),
   );
   router.use(createHomepageAnnouncementAdminRouter({ database }));
+  router.use(createWorkspacePromotionsRouter({ database }));
   router.use(createWorkspacePublicReviewsRouter({ database }));
   router.use(
     createAndroidUpdatesRouter({
