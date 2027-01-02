@@ -3,11 +3,12 @@ import { Link, useRouterState } from "@tanstack/react-router"
 import {
   BookOpenText,
   BriefcaseBusiness,
+  CalendarDays,
+  ChevronDown,
   CircleDollarSign,
   Ellipsis,
   Image as ImageIcon,
   LayoutDashboard,
-  CalendarDays,
   ListTodo,
   LogOut,
   MessageSquareQuote,
@@ -17,12 +18,18 @@ import {
   Timer,
   UsersRound,
 } from "lucide-react"
+import { useState } from "react"
 import type { ReactNode } from "react"
 import { toast } from "sonner"
 
 import { BrandMark } from "@/components/BrandMark"
 import { SakuraBackground } from "@/components/SakuraBackground"
 import { Button } from "@/components/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,28 +38,126 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { getAdminSession, logoutAdmin } from "@/features/auth/auth.api"
 
-const navigation = [
-  { to: "/workspace", label: "Сегодня", icon: LayoutDashboard, exact: true },
-  { to: "/projects", label: "Проекты", icon: BriefcaseBusiness },
-  { to: "/clients", label: "Клиенты", icon: UsersRound },
-  { to: "/money", label: "Деньги", icon: CircleDollarSign },
-  { to: "/price-list", label: "Прайс", icon: Tags },
-  { to: "/portfolio", label: "Работы", icon: ImageIcon },
-  { to: "/week", label: "Неделя", icon: CalendarDays },
-  { to: "/knowledge", label: "Знания", icon: BookOpenText },
-  { to: "/templates", label: "Шаблоны", icon: ListTodo },
-  { to: "/announcement", label: "Вывеска", icon: Timer },
-  { to: "/reviews", label: "Отзывы", icon: MessageSquareQuote },
-  { to: "/android-updates", label: "Android-приложение", icon: Smartphone },
+const navigationSections = [
+  {
+    label: "Работа",
+    items: [
+      {
+        to: "/workspace",
+        label: "Сегодня",
+        icon: LayoutDashboard,
+        exact: true,
+      },
+      { to: "/week", label: "План на неделю", icon: CalendarDays },
+      { to: "/projects", label: "Проекты", icon: BriefcaseBusiness },
+      { to: "/clients", label: "Клиенты", icon: UsersRound },
+    ],
+  },
+  {
+    label: "Финансы",
+    items: [
+      { to: "/money", label: "Деньги", icon: CircleDollarSign },
+      { to: "/price-list", label: "Прайс услуг", icon: Tags },
+    ],
+  },
+  {
+    label: "Сайт",
+    items: [
+      { to: "/portfolio", label: "Примеры работ", icon: ImageIcon },
+      { to: "/reviews", label: "Отзывы", icon: MessageSquareQuote },
+      { to: "/announcement", label: "Объявление и график", icon: Timer },
+    ],
+  },
+  {
+    label: "Инструменты",
+    items: [
+      { to: "/templates", label: "Шаблоны проектов", icon: ListTodo },
+      { to: "/knowledge", label: "База знаний", icon: BookOpenText },
+      { to: "/android-updates", label: "Обновления Android", icon: Smartphone },
+    ],
+  },
 ] as const
 
-const activeFor = (pathname: string, item: (typeof navigation)[number]) =>
+type NavigationItem = (typeof navigationSections)[number]["items"][number]
+
+const navigation = navigationSections.reduce<NavigationItem[]>(
+  (items, section) => {
+    items.push(...section.items)
+    return items
+  },
+  []
+)
+const primaryNavigationPaths = new Set<string>([
+  "/workspace",
+  "/projects",
+  "/clients",
+  "/money",
+])
+
+const activeFor = (pathname: string, item: NavigationItem) =>
   "exact" in item && item.exact
     ? pathname === item.to
     : pathname.startsWith(item.to)
 
-const primaryLinks = navigation.slice(0, 4)
-const additionalLinks = navigation.slice(4)
+const getOpenNavigationSection = (pathname: string) => {
+  const collapsedSections = getCollapsedNavigationSections()
+  const activeSection = navigationSections.find((section) =>
+    section.items.some((item) => activeFor(pathname, item))
+  )
+  if (activeSection && !collapsedSections.has(activeSection.label)) {
+    return activeSection.label
+  }
+  return (
+    navigationSections.find((section) => !collapsedSections.has(section.label))
+      ?.label ?? null
+  )
+}
+
+const primaryLinks = navigation.filter((item) =>
+  primaryNavigationPaths.has(item.to)
+)
+const additionalLinks = navigation.filter(
+  (item) => !primaryNavigationPaths.has(item.to)
+)
+
+const collapsedSectionsStorageKey =
+  "life-samurai.workspace.collapsed-navigation-sections"
+
+const getCollapsedNavigationSections = () => {
+  if (typeof window === "undefined") return new Set<string>()
+  try {
+    const stored: unknown = JSON.parse(
+      window.localStorage.getItem(collapsedSectionsStorageKey) ?? "[]"
+    )
+    if (!Array.isArray(stored)) return new Set<string>()
+    const sectionLabels = new Set<string>(
+      navigationSections.map((section) => section.label)
+    )
+    return new Set(
+      stored.filter(
+        (label): label is string =>
+          typeof label === "string" && sectionLabels.has(label)
+      )
+    )
+  } catch {
+    return new Set<string>()
+  }
+}
+
+const saveOpenNavigationSection = (openSection: string | null) => {
+  if (typeof window === "undefined") return
+  try {
+    const collapsedSections = navigationSections
+      .filter((section) => section.label !== openSection)
+      .map((section) => section.label)
+    window.localStorage.setItem(
+      collapsedSectionsStorageKey,
+      JSON.stringify(collapsedSections)
+    )
+  } catch {
+    // The navigation still works when browser storage is unavailable.
+  }
+}
 
 const LogoutButton = ({ mobile = false }: { mobile?: boolean }) => {
   const queryClient = useQueryClient()
@@ -117,11 +222,14 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
     staleTime: 60_000,
     retry: false,
   })
-  const visibleAdditionalLinks = additionalLinks.filter(
-    (item) => item.to !== "/reviews" || sessionQuery.data?.role === "OWNER"
+  const canViewItem = (item: NavigationItem) =>
+    item.to !== "/reviews" || sessionQuery.data?.role === "OWNER"
+  const visibleAdditionalLinks = additionalLinks.filter(canViewItem)
+  const [openSection, setOpenSection] = useState(() =>
+    getOpenNavigationSection(pathname)
   )
 
-  const renderLink = (item: (typeof navigation)[number]) => {
+  const renderLink = (item: NavigationItem) => {
     const Icon = item.icon
     const active = activeFor(pathname, item)
     return (
@@ -170,20 +278,37 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
             className="workspace-mobile-menu"
           >
             <p className="workspace-mobile-menu-heading">Другие разделы</p>
-            {visibleAdditionalLinks.map((item) => {
-              const Icon = item.icon
-              const active = activeFor(pathname, item)
+            {navigationSections.map((section) => {
+              const sectionItems = section.items.filter(
+                (item) =>
+                  !primaryNavigationPaths.has(item.to) && canViewItem(item)
+              )
+              if (sectionItems.length === 0) return null
               return (
-                <DropdownMenuItem
-                  key={item.to}
-                  asChild
-                  className={`workspace-mobile-menu-item ${active ? "workspace-mobile-menu-item-active" : ""}`}
-                >
-                  <Link to={item.to} aria-current={active ? "page" : undefined}>
-                    <Icon size={17} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
-                </DropdownMenuItem>
+                <div key={section.label}>
+                  <p className="workspace-mobile-menu-heading">
+                    {section.label}
+                  </p>
+                  {sectionItems.map((item) => {
+                    const Icon = item.icon
+                    const active = activeFor(pathname, item)
+                    return (
+                      <DropdownMenuItem
+                        key={item.to}
+                        asChild
+                        className={`workspace-mobile-menu-item ${active ? "workspace-mobile-menu-item-active" : ""}`}
+                      >
+                        <Link
+                          to={item.to}
+                          aria-current={active ? "page" : undefined}
+                        >
+                          <Icon size={17} aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )
+                  })}
+                </div>
               )
             })}
           </DropdownMenuContent>
@@ -193,48 +318,46 @@ const NavigationLinks = ({ mobile = false }: { mobile?: boolean }) => {
   }
 
   return (
-    <nav aria-label="Разделы рабочего пространства" className="grid gap-1.5">
-      {primaryLinks.map(renderLink)}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label="Ещё разделы"
-            className={`workspace-nav-link ${additionalActive ? "workspace-nav-link-active" : ""}`}
-          >
-            <Ellipsis
-              size={17}
-              className="workspace-nav-more-icon"
-              aria-hidden="true"
-            />
-            <span>Ещё</span>
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          side="right"
-          align="start"
-          sideOffset={8}
-          className="workspace-sidebar-menu"
-        >
-          <p className="workspace-sidebar-menu-heading">Другие разделы</p>
-          {visibleAdditionalLinks.map((item) => {
-            const Icon = item.icon
-            const active = activeFor(pathname, item)
-            return (
-              <DropdownMenuItem
-                key={item.to}
-                asChild
-                className={`workspace-sidebar-menu-item ${active ? "workspace-sidebar-menu-item-active" : ""}`}
-              >
-                <Link to={item.to} aria-current={active ? "page" : undefined}>
-                  <Icon size={17} aria-hidden="true" />
-                  <span>{item.label}</span>
-                </Link>
-              </DropdownMenuItem>
-            )
-          })}
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <nav
+      aria-label="Разделы рабочего пространства"
+      className="workspace-sidebar-navigation"
+    >
+      <div className="workspace-nav-sections">
+        {navigationSections.map((section) => (
+          <section key={section.label}>
+            <Collapsible
+              className="workspace-nav-section-disclosure"
+              open={openSection === section.label}
+              onOpenChange={(open) => {
+                const nextOpenSection = open ? section.label : null
+                setOpenSection(nextOpenSection)
+                saveOpenNavigationSection(nextOpenSection)
+              }}
+            >
+              <h2 className="workspace-nav-section-heading">
+                <CollapsibleTrigger asChild>
+                  <button
+                    type="button"
+                    className="workspace-nav-section-trigger"
+                  >
+                    <span className="workspace-nav-section-label">
+                      {section.label}
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      className="workspace-nav-section-chevron"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </CollapsibleTrigger>
+              </h2>
+              <CollapsibleContent className="workspace-nav-section-content overflow-hidden duration-200 data-open:animate-accordion-down data-closed:animate-accordion-up">
+                {section.items.filter(canViewItem).map(renderLink)}
+              </CollapsibleContent>
+            </Collapsible>
+          </section>
+        ))}
+      </div>
     </nav>
   )
 }
@@ -265,7 +388,6 @@ export const WorkspaceLayout = ({
           <ShieldCheck size={15} aria-hidden="true" />
           <span>Закрытая рабочая зона</span>
         </div>
-        <div className="workspace-nav-label">РАБОТА</div>
         <NavigationLinks />
         <div className="workspace-sidebar-bottom">
           <div className="workspace-account">
